@@ -69,9 +69,12 @@
  }
  function build(){
   const header=document.querySelector('header.top');if(!header)return;
-  const button=el('button','newsbtn');button.type='button';button.append(icon(),el('span',null,'Novidades'));button.setAttribute('aria-haspopup','dialog');
+  // Novidades e apoio num lugar só (revisão de 30/11/2026): um botão no cabeçalho, uma janela com as duas coisas.
+  const button=el('button','newsbtn');button.type='button';button.append(icon(),el('span',null,'Novidades e apoio'));button.setAttribute('aria-haspopup','dialog');
   const dialog=el('dialog','news'),head=el('div','newshead'),close=el('button','newsclose','Fechar');close.type='button';
-  dialog.setAttribute('aria-labelledby','news-title');const title=el('h2',null,'Novidades');title.id='news-title';head.append(title,close);dialog.append(head);
+  dialog.setAttribute('aria-labelledby','news-title');const title=el('h2',null,'Novidades e apoio');title.id='news-title';head.append(title,close);dialog.append(head);
+  const apoio=el('div','supportbox'),link=el('a','supportlink','Apoie o projeto');link.href='https://livepix.gg/briao';link.target='_blank';link.rel='noopener noreferrer';
+  apoio.append(el('p',null,'O site é gratuito, sem anúncios e feito por um jogador. Se ele te ajuda, você pode apoiar.'),link);dialog.append(apoio);
   for(const v of NOVIDADES){const list=el('ul');for(const t of v.itens){const li=el('li');if(t.riscado)li.append(el('s',null,t.riscado),' '+t.nota);else li.textContent=t;list.append(li);}dialog.append(el('h3',null,v.data),list);}
   button.addEventListener('click',()=>dialog.showModal());
   close.addEventListener('click',()=>dialog.close());

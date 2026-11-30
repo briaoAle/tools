@@ -37,15 +37,16 @@
  function lista(){
   const termo=$('busca').value.trim().toLowerCase(),box=$('lista');
   const todas=cadeias(),itens=todas.filter(c=>!termo||String(c.name).toLowerCase().includes(termo)||[...c.nomes].some(n=>n.includes(termo)));
-  $('status').textContent=`${todas.length} cadeias ${shiny?'shiny':'não shiny'} com vendas nos últimos 30 dias, ordenadas por Gemas/dia na última semana.`;
+  $('status').textContent=`${todas.length} cadeias ${shiny?'shiny':'não shiny'} com vendas nos últimos 30 dias, das que mais vendem em Gemas por dia (última semana) para as que menos vendem. Clique numa para ver o gráfico.`;
   if(!itens.length){box.replaceChildren(el('p','muted small','Nenhuma cadeia com esse nome.'));return;}
   const t=el('table','mkt'),head=el('tr');
-  for(const [txt,cls]of [['Cadeia',''],['Gemas/dia','num'],['Por venda','num']])head.append(el('th',cls||null,txt));
+  for(const [txt,cls,tip]of [['Cadeia',''],['Gemas/dia','num','Gemas vendidas por dia na última semana'],['Por venda','num','Gemas por venda, em média, na última semana']]){const th=el('th',cls||null,txt);if(tip)th.title=tip;head.append(th);}
   const thead=el('thead');thead.append(head);const tbody=el('tbody');t.append(thead,tbody);
   for(const c of itens){
    const tr=el('tr','pick'+(escolhida===c.family?' on':'')),td=el('td'),b=el('button','linkrow');b.type='button';
    const quem=el('span','mktwho');quem.append(sprite(c.family,shiny),el('span',null,c.name));b.append(quem);
-   b.addEventListener('click',()=>{escolhida=c.family;especie='';marcar();desenhar();});
+   // No celular o gráfico fica acima da lista (revisão visual de 30/11/2026): ao escolher, a página sobe até ele.
+   b.addEventListener('click',()=>{escolhida=c.family;especie='';marcar();desenhar();if(innerWidth<=900)$('painel').scrollIntoView({block:'start'});});
    td.append(b);tr.append(td,el('td','num',c.n7?gems(c.gemas7/7):'–'),el('td','num',c.n7?gems(c.gemas7/c.n7):'–'));tbody.append(tr);
   }
   box.replaceChildren(t);
@@ -82,7 +83,8 @@
  // Topo do eixo com 4 divisões redondas: o passo é 1, 2, 2,5 ou 5 × potência de 10 (inteiro para contagens).
  function topo(max,inteiro){if(!(max>0))return 4;const bruto=max/4,p=10**Math.floor(Math.log10(bruto)),f=bruto/p;let passo=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;if(inteiro)passo=Math.max(1,Math.ceil(passo));return passo*4;}
  function grafico(pontos){
-  const W=760,H=340,L=70,R=690,T=20,B=290;
+  // No celular o desenho é mais estreito (revisão visual de 30/11/2026), para o texto não encolher demais.
+  const W=innerWidth<600?420:760,H=340,L=70,R=W-70,T=20,B=290;
   const porDia=p=>p.n/GRUPO,maxMedia=topo(Math.max(...pontos.map(p=>p.n?p.gemas/p.n:0))),maxN=topo(Math.max(...pontos.map(porDia)),true);
   const X=i=>L+(pontos.length<2?0:i/(pontos.length-1))*(R-L),Y1=v=>B-v/maxMedia*(B-T),Y2=v=>B-v/maxN*(B-T);
   const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'trendchart',role:'img','aria-label':'Gemas por venda e vendas por dia, de 3 em 3 dias'});
@@ -91,7 +93,7 @@
    s.append(svg('text',{x:L-8,y:y+4,'text-anchor':'end',class:'axis left'},gems(maxMedia*k/4)));
    s.append(svg('text',{x:R+8,y:y+4,'text-anchor':'start',class:'axis right'},gems(maxN*k/4)));
   }
-  pontos.forEach((p,i)=>{if(i%2===0||i===pontos.length-1)s.append(svg('text',{x:X(i),y:B+18,'text-anchor':'middle',class:'axis'},rotuloDia(p.ate)));});
+  pontos.forEach((p,i)=>{if(i%2===0||i===pontos.length-1)s.append(svg('text',{x:X(i),y:B+24,'text-anchor':'middle',class:'axis'},rotuloDia(p.ate)));});
   // Gemas por venda: só nos grupos com venda; um grupo sem venda interrompe a linha.
   const trechos=[[]];pontos.forEach((p,i)=>{if(p.n)trechos.at(-1).push([X(i),Y1(p.gemas/p.n)]);else if(trechos.at(-1).length)trechos.push([]);});
   s.append(svg('path',{d:trechos.filter(t=>t.length).map(curva).join(' '),class:'serie media'}));
@@ -128,12 +130,12 @@
   if(Number.isInteger(c)&&c>0){escolhida=c;shiny=h.get('s')!=='0';}
  }
  async function start(){
-  for(const [id,valor]of [['gshiny',true],['gnormal',false]])$(id).addEventListener('click',()=>{if(shiny===valor)return;shiny=valor;especie='';marcar();desenhar();});
+  for(const [id,valor]of [['gshiny',true],['gnormal',false]])$(id).addEventListener('click',()=>{if(shiny===valor)return;shiny=valor;especie='';if(!cadeias().some(c=>c.family===escolhida))escolhida=cadeias()[0]?.family??null;marcar();desenhar();});
   $('busca').addEventListener('input',lista);
   try{
    const r=await fetch('precos.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);
    const precos=await r.json();vendas=PokeIdleCentral.vendas(precos);fim=Date.parse(precos.geradoEm);central=PokeIdleCentral.create(window);
-   lerLink();marcar();desenhar();
+   lerLink();if(escolhida==null)escolhida=cadeias()[0]?.family??null;marcar();desenhar();
   }catch(e){$('status').textContent='Não foi possível carregar as vendas. Recarregue a página.';$('status').classList.add('warn');}
  }
  start();

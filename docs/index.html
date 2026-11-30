@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Estimativa do preço de venda de um Pokémon do PokeIdle em Gemas, a partir das vendas recentes do mercado.">
 <title>Precificador de Pokémon</title>
-<link rel="stylesheet" href="app.css?v=a9a69d4c">
+<link rel="stylesheet" href="app.css?v=e5ca2690">
 </head>
 <body>
 <header class="top">
@@ -15,11 +15,10 @@
   <h1>Precificador de Pokémon</h1>
   <p class="muted">Quanto pedir em Gemas por um Pokémon do PokeIdle, a partir das vendas recentes do mercado.</p>
  </div>
- <a class="newsbtn mktbtn" href="mercado.html"><svg class="newsicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg><span>Tendências do mercado</span></a>
- <a class="newsbtn support" href="https://livepix.gg/briao" target="_blank" rel="noopener noreferrer"><svg class="newsicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-8.5-9A4.5 4.5 0 0 1 12 7.5 4.5 4.5 0 0 1 20.5 11C19 15.6 12 20 12 20z"/></svg><span>Apoie o projeto</span></a>
 </header>
-<main class="layout">
+<main class="layout" id="layout">
  <form id="form" class="card" novalidate>
+  <div class="fichabar" hidden><span class="fichalabel">Ficha</span><b id="fichanome"></b><button type="button" id="trocar">Trocar ficha</button></div>
   <h2>Ficha</h2>
   <ol class="steps muted">
    <li>No jogo, abra a ficha do Pokémon e clique em <b>Copiar p/ ChatGPT</b>.</li>
@@ -37,25 +36,8 @@
   <button type="submit" id="go" disabled>Precificar</button>
   <p id="status" class="muted small" role="status">Carregando vendas…</p>
  </form>
- <section class="card resultcard">
-  <div id="result" aria-live="polite">
-   <h2>Preço em Gemas</h2>
-   <p class="muted">Cole a ficha e clique em Precificar. O preço aparece nesta régua:</p>
-   <div class="pricerow">
-    <div class="gauge empty" aria-hidden="true">
-     <div class="price main"><span>Preço justo</span><b>–</b></div>
-     <div class="track"><i class="mark"></i></div>
-     <div class="ends"><div class="price"><span>Vender rápido</span><b>–</b></div><div class="price"><span>Esperar</span><b>–</b></div></div>
-    </div>
-    <div class="confblock">
-     <ul class="examplelist muted">
-      <li>A confiança do preço e o motivo quando ela é baixa.</li>
-      <li>Gráficos com as vendas da cadeia do Pokémon e o preço em outros níveis.</li>
-      <li>As vendas que mais pesaram e como o preço foi calculado.</li>
-     </ul>
-    </div>
-   </div>
-  </div>
+ <section class="card resultcard" id="resultcard" hidden>
+  <div id="result"></div>
   <div class="sidecols">
    <div id="extras"></div>
    <fieldset id="sim" hidden>
@@ -68,8 +50,9 @@
    </fieldset>
   </div>
  </section>
+ <section id="mercado" class="card mktpanel" hidden></section>
+ <p id="aviso" class="sr" role="status"></p>
  <section id="charts" class="card wide" hidden></section>
- <section id="mercado" class="card wide" hidden></section>
 </main>
 <footer class="foot muted small">
  <p>Projeto independente, sem relação com os criadores do PokeIdle. Os preços são estimativas feitas a partir de vendas públicas do mercado do jogo e não garantem nada.</p>
@@ -82,8 +65,8 @@
 <script src="js/central.js?v=5e19d35b" defer></script>
 <script src="js/ficha.js?v=67ae4d1b" defer></script>
 <script src="js/nota.js?v=f0647af1" defer></script>
-<script src="js/novidades.js?v=e56d1269" defer></script>
-<script src="js/mercado.js?v=2636164c" defer></script>
-<script src="js/app.js?v=0f617557" defer></script>
+<script src="js/novidades.js?v=f46fe7d7" defer></script>
+<script src="js/mercado.js?v=72d38056" defer></script>
+<script src="js/app.js?v=ffa3dbfa" defer></script>
 </body>
 </html>

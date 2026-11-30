@@ -27,11 +27,38 @@
   return box;
  }
  // No celular o resultado fica abaixo do formulário: rola até ele se estiver fora da tela.
- function show(nodes,below=[],extras=[]){const box=$('result'),wide=$('charts');box.replaceChildren(el('h2',null,'Preço em Gemas'),...nodes);
+ // Nova estrutura (revisão de 30/11/2026): o resultado só aparece depois de precificar; com um preço na tela, a ficha vira uma
+ // barra fina no topo (o nome do Pokémon e "Trocar ficha") e o preço fica ao lado do mercado da cadeia.
+ function compact(name){const on=name!=null;$('form').classList.toggle('compact',on);$('form').querySelector('.fichabar').hidden=!on;if(on)$('fichanome').textContent=name;}
+ // A troca acontece na hora e cada bloco anima a partir de onde estava (FLIP, Web Animations): a ficha muda de tamanho até a
+ // barra, o mercado desliza para o lugar novo e o que aparece entra com um fade. Curto, só posição, tamanho e opacidade, e sem
+ // depender do ajuste de animações do sistema (pedido do dono). Sem element.animate, muda direto.
+ const EASE='cubic-bezier(.2,0,0,1)',BLOCOS=['form','resultcard','mercado','charts'];
+ const visivel=e=>e&&!e.hidden&&e.getClientRects().length>0;
+ function transicao(fn){
+  const antes=new Map(BLOCOS.map(id=>[id,visivel($(id))?$(id).getBoundingClientRect():null]));
+  // Clique rápido no meio de outra troca: a animação anterior é cancelada antes de medir o destino (senão ele sai com o
+  // tamanho no meio da animação e o bloco pula no fim).
+  if(Element.prototype.getAnimations)for(const id of BLOCOS)for(const x of [$(id),...$(id).children])for(const an of x.getAnimations())an.cancel();
+  fn();
+  if(!Element.prototype.animate)return Promise.resolve();
+  for(const id of BLOCOS){
+   const e=$(id),a=antes.get(id);if(!visivel(e))continue;const b=e.getBoundingClientRect();
+   if(!a){e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:EASE});continue;}
+   const dx=a.left-b.left,dy=a.top-b.top,mudou=Math.abs(a.width-b.width)>2||Math.abs(a.height-b.height)>2;
+   if(mudou)e.animate([{width:a.width+'px',height:a.height+'px',overflow:'hidden'},{width:b.width+'px',height:b.height+'px',overflow:'hidden'}],{duration:320,easing:EASE});
+   if(Math.abs(dx)>1||Math.abs(dy)>1)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:320,easing:EASE,composite:'add'});
+   if(mudou)for(const c of e.children)c.animate([{opacity:0},{opacity:1}],{duration:200,delay:60,easing:EASE,fill:'backwards'});
+  }
+  return Promise.resolve();
+ }
+ function show(nodes,below=[],extras=[]){const box=$('result'),wide=$('charts');$('resultcard').hidden=false;$('layout').classList.add('hasresult');box.replaceChildren(el('h2',null,'Preço em Gemas'),...nodes);
   $('extras').replaceChildren(...extras);
   wide.replaceChildren(...below);wide.hidden=!below.length;
-  if(box.getBoundingClientRect().top>innerHeight*.6)box.scrollIntoView({block:'start'});}
- function error(text){show([el('p','error',text)]);}
+}
+ // No celular o resultado fica abaixo: rola até ele se estiver fora da tela (depois de a ficha virar barra ou não).
+ const revelar=()=>{const box=$('resultcard');if(box.getBoundingClientRect().top>innerHeight*.6)box.scrollIntoView({block:'start'});};
+ function error(text){show([el('p','error',text)]);compact(null);try{window.PokeIdleMercado?.cadeia(null);}catch(e){}$('aviso').textContent=text;revelar();}
 
  // Dispersão das vendas reais da cadeia evolutiva deste Pokémon (mesmo shiny, 30 dias): preço sem os Adicionais (escala log, no eixo vertical) ×
  // Poder (PvE, o que o cálculo compara: IV, qualidade e potência, no Nv 100, escala log) ou × Nota da Calculadora (0 a 10
@@ -43,7 +70,7 @@
  // Legenda de cores acima de um gráfico: [classe da amostra, texto].
  const chartKey=items=>{const list=el('ul','legend chartkey');for(const [cls,text]of items){const item=el('li');item.append(el('i','swatch '+cls),text);list.append(item);}return list;};
  const METRICS={
-  nota:{button:'Por nota',axis:'Nota (0 a 10)',mine:'a Nota deste Pokémon',near:'Nota parecida',of:x=>x.nota,from:3.5,fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2}),up:'nota maior',down:'nota menor',more:'com nota maior',less:'com nota menor'},
+  nota:{button:'Por nota',axis:'Nota (0 a 10)',mine:'a Nota deste Pokémon',near:'Nota parecida',of:x=>x.nota,from:3.5,fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),up:'nota maior',down:'nota menor',more:'com nota maior',less:'com nota menor'},
   pve:{button:'Por PvE',axis:'PvE',mine:'o PvE deste Pokémon',near:'PvE parecido',of:x=>x.pve,from:0,fmt:v=>gems(v),up:'mais forte',down:'mais fraco',more:'mais fortes',less:'mais fracas'}};
  // Gráfico abre em "Por nota" (04/11/2026); sem Nota na ficha, em "Por poder".
  let chartMode='nota',grouped=false;
@@ -57,7 +84,8 @@
   // O eixo do preço cobre 98% das vendas (centrado no Preço justo): as mais extremas ficam na borda, em círculo vazado.
   const outside=prices.filter(v=>Math.abs(Math.log(v)-lb)>dp).length;
   const vals=[...sales.map(m.of),mine],c0=Math.min(m.from,mine),top=Math.max(...vals),p0=Math.min(lb,Math.max(Math.log(MIN_GEMS),lb-dp)),p1=lb+dp,v0=c0,v1=top+(top-c0)*.06||c0+1;
-  const W=560,H=320,L=72,R=552,T=24,B=276,X=v=>L+(v-v0)/(v1-v0)*(R-L),Y=v=>B-(Math.min(p1,Math.max(p0,Math.log(v)))-p0)/(p1-p0)*(B-T);
+  // No celular o desenho é mais estreito (revisão visual de 30/11/2026): o SVG encolhe menos e o texto fica legível.
+  const W=innerWidth<600?380:560,H=320,L=72,R=W-8,T=24,B=276,X=v=>L+(v-v0)/(v1-v0)*(R-L),Y=v=>B-(Math.min(p1,Math.max(p0,Math.log(v)))-p0)/(p1-p0)*(B-T);
   const chart=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'scatter'+(sales.length>150?' dense':''),role:'img'}),cx=X(mine),cy=Y(r.base);
   const yh=Math.max(T,Y(hi)),yl=Math.min(B,Y(lo));
   chart.append(svg('rect',{class:'band',x:L,y:yh,width:R-L,height:Math.max(1,yl-yh)}),svg('rect',{class:'frame',x:L,y:T,width:R-L,height:B-T}));
@@ -88,7 +116,7 @@
   const above=sales.filter(s=>m.of(s)>mine),cheapAbove=above.filter(s=>s.base<r.base).length,below=sales.filter(s=>m.of(s)<mine),dearBelow=below.filter(s=>s.base>r.base).length;
   const inside=prices.filter(v=>v>=lo&&v<=hi).length;
   chart.setAttribute('aria-label',`${sales.length} vendas ${chainOf(r).of}${r.shiny?' shiny':''} por preço e ${m.axis}; ${above.length} ${m.more} que este, ${cheapAbove} delas mais baratas que o Preço justo`);
-  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in',`Entre Vender rápido e Esperar: ${inside} de ${gems(sales.length)} vendas`]]),chart,el('p','small',`${grouped?'Cada quadrado junta vendas da cadeia, de qualquer nível; cor mais forte, mais vendas.':'Cada ponto é uma venda da cadeia, de qualquer nível.'} Preços sem Adicionais${r.parts.length?` (com eles, o Preço justo deste Pokémon é ${gems(r.median)})`:''}.${m===METRICS.nota&&chainOf(r).forms.length>1?' Cada venda mostra a Nota da forma vendida.':''}${outside?` Círculo vazado: ${outside===1?'venda muito longe':'vendas muito longe'} do Preço justo.`:''}${hidden?` ${hidden===1?'1 venda com nota abaixo de 3,5 fica fora':`${hidden} vendas com nota abaixo de 3,5 ficam fora`}.`:''}`)];
+  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in',`Entre Vender rápido e Esperar: ${inside} de ${gems(sales.length)} vendas`]]),chart];
  }
  function familyChart(r){
   const all=rows.filter(x=>x.family===r.familyId&&x.shiny===r.shiny);
@@ -189,8 +217,15 @@
  // e vendida hoje). Abre pela Proximidade,
  // com 10 linhas e "Mostrar mais". Ordenação pelo cabeçalho: 1º clique do maior para o menor, 2º inverte.
  const share=x=>!Number.isFinite(x)?'–':x>=.001?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:x>=.1?0:1})+'%':'< 0,1%';
+ // Tempo até vender de cada venda (30/11/2026): minutos do último preço do anúncio até a venda (precos.json, espera); "–" nas
+ // vendas sem anúncio casado, que são as de antes de 25/11 ou as que o Coletor não viu anunciadas.
+ const espera=m=>m==null?'–':m<90?`${Math.max(1,m)} min`:m<48*60?`${Math.round(m/60)} h`:`${(m/1440).toFixed(1).replace('.',',')} dias`;
+ let esperaDe=null;
  function salesTable(comps,showForm){
-  const cols=[{key:'closeness',label:'Proximidade'},{key:'share',label:'Peso'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'price',label:'Gemas'}];
+  if(!esperaDe){esperaDe=new Map();for(const x of rows){const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:x.espera??null);}}
+  comps=comps.map(c=>({...c,espera:esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)??null}));
+  const cols=[{key:'closeness',label:'Parecida com a sua'},{key:'price',label:'Gemas'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'espera',label:'Tempo até vender'}];
+  showForm=showForm&&new Set(comps.map(c=>c.name)).size>1;
   let sort={key:'closeness',dir:'desc'},open=false;const FIRST=10;
   const table=el('table','sales'),head=el('tr'),body=el('tbody'),more=el('button','toggle');table.append(el('thead'),body);table.tHead.append(head);more.type='button';
   more.addEventListener('click',()=>{open=!open;draw();});
@@ -203,6 +238,7 @@
     if(c.key==='share')th.title='Quanto esta venda conta de fato no preço. É uma mediana: uma venda muito cara ou muito barata conta como uma venda acima ou abaixo do meio, não pelo valor.';
     if(c.key==='price')th.title='Valor pago na venda, com os Adicionais dela (pelo preço daquele dia)';
     if(c.key==='pve')th.title='PvE sem Adicionais, no Nv 100 e na última evolução. Por isso costuma ser diferente do Poder que a ficha mostra, calculado no nível e na forma atuais.';
+    if(c.key==='espera')th.title='Do último preço do anúncio até a venda. Só existe para vendas a partir de 25/11, quando os anúncios passaram a ser registrados.';
     if(c.key==='closeness')th.title='O quanto esta venda se parece com o seu Pokémon em nível, PvE, Nota, data e por ser Mega ou não (100% = idêntica e vendida hoje). Não olha o preço pago.';
     b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:sort.dir==='asc'?'desc':'asc'}:{key:c.key,dir:'desc'};draw();};th.append(b);return th;}),...(hasObs?[obsHead]:[]));
    body.replaceChildren(...list.slice(0,open?list.length:FIRST).map(c=>{
@@ -214,7 +250,7 @@
     marks.forEach((m,i)=>{if(i)obs.append(' · ');obs.append(m);});
     tr.title=`${c.name}${c.shiny?' shiny':''}`;
     if(showForm)tr.append(el('td',null,c.name));
-    tr.append(el('td',null,share(c.closeness)),el('td',null,share(c.share)),el('td',null,gems(c.level)),el('td',null,Number.isFinite(c.nota)?METRICS.nota.fmt(c.nota):'–'),el('td',null,Number.isFinite(c.pve)?gems(c.pve):'–'),el('td',null,when(c.at)),price);if(hasObs)tr.append(obs);return tr;}));
+    tr.append(el('td',null,share(c.closeness)),price,el('td',null,gems(c.level)),el('td',null,Number.isFinite(c.nota)?METRICS.nota.fmt(c.nota):'–'),el('td',null,Number.isFinite(c.pve)?gems(c.pve):'–'),el('td',null,when(c.at)),el('td',null,espera(c.espera)));if(hasObs)tr.append(obs);return tr;}));
    more.hidden=list.length<=FIRST;more.textContent=open?'Mostrar menos':`Mostrar mais (${list.length-FIRST})`;
   }
   draw();const wrap=el('div','tablewrap');wrap.append(table);const box=el('div');box.append(wrap,more);return box;
@@ -231,7 +267,7 @@
   // Só o Pokémon (sem Adicionais): é a parte que muda ao upar; os Adicionais somam o mesmo em qualquer nível.
   const add=r.median-r.base,pts=(r.byLevel||[]).map(p=>({...p,low:Math.max(MIN_GEMS,p.low-add),median:Math.max(MIN_GEMS,p.median-add),high:Math.max(MIN_GEMS,p.high-add)}));if(pts.length<3)return [];
   // Mesmo tamanho e margens do gráfico de vendas ao lado (scatter), para os quadros ficarem alinhados.
-  const W=560,H=320,L=72,R=552,T=24,B=276,lx0=Math.log(pts[0].level),lx1=Math.log(pts.at(-1).level),top=Math.max(...pts.map(p=>p.high))*1.05;
+  const W=innerWidth<600?380:560,H=320,L=72,R=W-8,T=24,B=276,lx0=Math.log(pts[0].level),lx1=Math.log(pts.at(-1).level),top=Math.max(...pts.map(p=>p.high))*1.05;
   const X=lv=>L+(Math.log(lv)-lx0)/(lx1-lx0||1)*(R-L),Y=v=>B-v/top*(B-T);
   const chart=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'scatter levels',role:'img'});
   chart.append(svg('rect',{class:'frame',x:L,y:T,width:R-L,height:B-T}));
@@ -249,12 +285,7 @@
   for(const lv of [100,1000,pts.at(-1).level,pts[0].level]){const p=pts.find(x=>x.level===lv);if(p&&!p.current&&!p.drop)label(p,gems(lv));}
   chart.append(svg('text',{x:L-6,y:B,'text-anchor':'end'},'0'),svg('text',{x:L-6,y:T+10,'text-anchor':'end'},gems(Math.round(top))));
   chart.append(svg('text',{class:'axisname',x:(L+R)/2,y:H-6,'text-anchor':'middle'},'Nível →'),svg('text',{class:'axisname',x:L,y:12},'↑ Pokémon (Gemas)'));
-  const up=pts.filter(p=>p.level>now.level&&[200,500,1000,2000,5000,10000].includes(p.level)).slice(0,3);
-  const nodes=[el('h4',null,'Preço por nível'),chartKey([['dot-mine','Nível atual'],['line-ok','Preço justo'],['in','Entre Vender rápido e Esperar']]),chart,el('p','small',`A mesma ficha em outros níveis, sem Adicionais${add>0?` (eles somam ${gems(add)} Gemas em qualquer nível)`:''}.${Number.isFinite(r.dropLevel)?` Começa no Nv ${gems(r.dropLevel)}, o nível da hunt.`:''} A curva é a mesma para todas as espécies.`)];
-  if(up.length)nodes.push(el('p','small',`Se upar antes de vender: ${up.map(p=>`Nv ${gems(p.level)} ≈ ${gems(p.median)} Gemas (+${pct(p.median/now.median-1)}%)`).join(' · ')}.`));
-  // As notas ficam juntas numa só linha da grade, para não acompanharem a altura da nota do gráfico ao lado.
-  const notes=el('div');notes.append(...nodes.splice(3));nodes.push(notes);
-  return nodes;
+  return [el('h4',null,'Preço por nível'),chartKey([['dot-mine','Nível atual'],['line-ok','Preço justo'],['in','Entre Vender rápido e Esperar']]),chart];
  }
  // "Como chegamos ao preço" (as vendas da cadeia evolutiva que mais pesaram, média ponderada pelo peso em escala log, com o nível e a Nota delas, contra este Pokémon).
  function priceStory(r){
@@ -282,19 +313,18 @@
  }
  // Mostrador de Vender rápido a Esperar: a marca e o Preço justo ficam onde o preço cai (escala log), e as notas dizem, pelo teste, quantas vendas saem fora de cada ponta.
  function gauge(r){
-  const box=el('div','gauge'),track=el('div','track'),ends=el('div','ends'),span=Math.log(r.high/r.low),t=precos.teste,hasTest=t?.abaixo&&t?.acima,one=x=>`1 em cada ${Math.round(1/x)} vendas`;
+  const box=el('div','gauge'),track=el('div','track'),ends=el('div','ends'),span=Math.log(r.high/r.low);
   box.style.setProperty('--at',`${span>0?Math.min(96,Math.max(4,Math.log(r.median/r.low)/span*100)):50}%`);
   track.append(el('i','mark'));track.setAttribute('role','img');track.setAttribute('aria-label',`Preço justo de ${gems(r.median)} Gemas, entre ${gems(r.low)} e ${gems(r.high)}`);
-  const cell=(key,label,cls,note)=>{const c=el('div','price'+cls);c.append(el('span',null,label),el('b',null,gems(r[key])));if(note)c.append(el('p','endnote small muted',note));return c;};
-  ends.append(cell('low','Vender rápido','',hasTest?`${one(t.abaixo)} sai abaixo de Vender rápido`:null),cell('high','Esperar','',hasTest?`${one(t.acima)} sai acima de Esperar`:null));
-  if(hasTest)ends.title='Pelo teste com vendas reais de todas as espécies, não só deste Pokémon';
+  const cell=(key,label,cls)=>{const c=el('div','price'+cls);c.append(el('span',null,label),el('b',null,gems(r[key])));return c;};
+  ends.append(cell('low','Vender rápido',''),cell('high','Esperar',''));
+  // A resposta em uma frase (revisão de 30/11/2026): o que a régua quer dizer, sem precisar ler as notas.
   box.append(cell('median','Preço justo',' main'),track,ends);return box;
  }
  function render(r){
   try{window.PokeIdleMercado?.cadeia(r);}catch(e){}
   const nodes=[],extras=[],who=el('div','who'),title=el('div');
   title.append(el('h3',null,`${r.name}${r.shiny?' shiny':''} · Nv ${gems(r.level)}`),types(r.types),sheetStats(r),tags(r));who.append(sprite(r.speciesId,r.shiny,false),title);nodes.push(who);
-  if(r.simFrom)nodes.push(el('p','small simnote',`Simulação a partir da ficha de ${r.simFrom.name} Nv ${gems(r.simFrom.level)}.${r.speciesId!==r.simFrom.id&&megaBaseOf(r.speciesId)!==r.simFrom.id?' Não inclui o custo de evoluir.':''}`));
   // Confiança sem medida (09/11/2026): sem preço até a pessoa pedir; depois, o preço com "Confiança baixa".
   const hidden=r.available&&r.confidence?.few&&!fewOpen,weak=r.confidence&&(r.confidence.few||r.confidence.percent<20),lowNote=()=>el('p','note small warn','Confiança baixa: use o preço só como referência.');
   if(!r.available)nodes.push(el('p','error','Poucas vendas para comparar este Pokémon.'));
@@ -313,10 +343,11 @@
    // Piso por nível (24/11/2026): no Simular, um nível maior não sai mais barato que um nível menor da mesma ficha.
    if(r.pisoNivel)nodes.push(el('p','small',`Preço igual ao desta ficha no Nv ${gems(r.pisoNivel)}: um nível maior não sai mais barato.`));
    // Composição com uma linha por parte, no mesmo formato do bloco Simular: rótulo à esquerda e valor à direita.
-   const box=el('fieldset','compose'),parts=el('ul','parts'),li=el('li'),value=el('div','partvalue');
+   // Composição só com Adicionais (revisão de 30/11/2026): sem eles, a linha "Pokémon" só repetia o Preço justo.
+   if(r.parts.length){const box=el('fieldset','compose'),parts=el('ul','parts'),li=el('li'),value=el('div','partvalue');
    value.append(el('b',null,gems(r.base)));li.append(el('span','partname','Pokémon'),value);parts.append(li);
    for(const p of r.parts)parts.append(addonRow(p));
-   box.append(el('legend',null,'Composição'),parts,el('p','muted small partnote',r.parts.length?'O valor por unidade vem da última cotação lida. Clique nele para trocar.':'Sem Adicionais marcados: o preço é só o do Pokémon.'));extras.push(box);
+   box.append(el('legend',null,'Composição'),parts,el('p','muted small partnote','O valor por unidade vem da última cotação lida. Clique nele para trocar.'));extras.push(box);}
   }
   const why=whyList(r);
   if(!r.available&&weak)nodes.push(lowNote());
@@ -411,6 +442,8 @@
   try{const r=P.priceSheet(central,{...sheet,nota:notaOf(sheet),tmElemental:$('zmove').checked?'NORMAL':null,tmAoe:$('aoe').checked},{rows,itemPrices:precos.itens,currentItems:loadItems(),now:Date.parse(precos.geradoEm),bias:precos.correcao?.bias,correcao:precos.correcao,minLevel:sim&&sim.level>lastSheet.level?lastSheet.level:undefined});
    render({...r,simFrom,nota:sheet.nota,notaPreco:notaOf(sheet),potencia:sheet.potencia,quality:sheet.quality,ivSum:Object.values(sheet.ivs||{}).reduce((s,v)=>s+v,0),parts:r.parts.map(p=>/^Z-Move/.test(p.label)?{...p,label:'Z-Move'}:p),missing:(r.missing||[]).map(l=>/^Z-Move/.test(l)?'Z-Move':l)});}
   catch(e){error(e.message);return false;}
+  compact(`${speciesOf(lastSheet)?.n||lastSheet.nome}${lastSheet.shiny?' shiny':''} · Nv ${gems(lastSheet.level)}`);revelar();
+  $('aviso').textContent=$('result').querySelector('.price.main')?`Preço justo: ${$('result').querySelector('.price.main b').textContent} Gemas.`:$('result').textContent.slice(0,200);
   return true;
  }
  // Linha de um Adicional com o preço por unidade editável (Enter ou sair do campo recalcula; "cotação" volta ao do dia).
@@ -430,10 +463,13 @@
   $('ficha').value=link.text;$('zmove').checked=link.zMove;$('aoe').checked=link.aoe;$('go').click();
  }
  async function start(){
-  $('form').addEventListener('submit',price);$('ficha').addEventListener('input',pasted);
+  // Transição (revisão de 30/11/2026): a troca de layout ao precificar e ao trocar a ficha anima (a ficha encolhe até a barra, o
+  // preço aparece e o mercado vai para o lado), em vez de a tela mudar de uma vez. Sem a API no navegador, muda direto.
+  $('form').addEventListener('submit',e=>{e.preventDefault();transicao(()=>price(e));});$('ficha').addEventListener('input',pasted);
   for(const id of ADDONS)$(id).addEventListener('change',()=>{$('reset').hidden=true;});
   $('simforma').addEventListener('change',compute);$('simnivel').addEventListener('change',compute);$('simlimpar').addEventListener('click',clearSim);
   $('simnivel').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();compute();}});
+  $('trocar').addEventListener('click',()=>{transicao(()=>compact(null)).then(()=>{const t=$('ficha');t.focus();t.select();});});
   try{
    const response=await fetch('precos.json',{cache:'no-cache'});if(!response.ok)throw Error(response.status);
    precos=await response.json();rows=PokeIdleCentral.linhas(precos);central=PokeIdleCentral.create(window);
