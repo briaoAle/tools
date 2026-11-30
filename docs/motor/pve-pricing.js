@@ -51,8 +51,8 @@ function prepare(central,sales,itemPrices){
   let addons=0,far=false;for(const a of d.addons){const q=quote.near(a.id,s.at,FAR_ITEM_DAYS);if(!q){addons=null;break;}addons+=q.price*a.quantity;far||=q.far;}
   if(addons==null){skip('sem cotação dos Adicionais');continue;}
   const base=s.price-addons;if(!(base>0)){skip('Adicionais acima do preço');continue;}
-  const uncertain=far||(!!s.ficha?.tmElemental||yes(s.ficha?.tmAoe))&&!(s.readAt>=s.at&&s.readAt-s.at<=LATE_READ_MS);
-  rows.push({at:s.at,price:s.price,base,logBase:Math.log(base),addons,hasAddons:d.addons.length>0,mega:d.addons.some(a=>a.id===MEGA||a.id===MEGA_SHINY),pve:d.pve,family:d.family,familyName:d.familyName,shiny:d.shiny,level:d.level,speciesId,name:s.name,nota:Number.isFinite(s.ficha?.nota)?s.ficha.nota:null,notaBase:d.notaBase,ivAtaque:d.ivAtaque,uncertain,refined,zmove:!!s.ficha?.tmElemental,aoe:yes(s.ficha?.tmAoe),
+  const uncertain=far||(!!s.ficha?.tmElemental||yes(s.ficha?.tmAoe))&&s.fichaOrigem!=='anuncio'&&!(s.readAt>=s.at&&s.readAt-s.at<=LATE_READ_MS);
+  rows.push({at:s.at,price:s.price,base,logBase:Math.log(base),addons,hasAddons:d.addons.length>0,mega:d.addons.some(a=>a.id===MEGA||a.id===MEGA_SHINY),pve:d.pve,family:d.family,familyName:d.familyName,shiny:d.shiny,level:d.level,speciesId,name:s.speciesChanged&&central.species.get(speciesId)?.n||s.name,nota:Number.isFinite(s.ficha?.nota)?s.ficha.nota:null,notaBase:d.notaBase,ivAtaque:d.ivAtaque,uncertain,refined,zmove:!!s.ficha?.tmElemental,aoe:yes(s.ficha?.tmAoe),
    ficha:{level:d.level,potencia:s.ficha.potencia,quality:s.ficha.quality,shiny:d.shiny,ivs:s.ficha.ivs,tmElemental:s.ficha.tmElemental||null,tmAoe:yes(s.ficha.tmAoe)}});
  }
  return {rows,skipped};
