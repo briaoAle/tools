@@ -216,10 +216,11 @@ table.mkt th{white-space:nowrap}
 th,td{overflow-wrap:normal;white-space:nowrap}table.mkt th{white-space:normal;vertical-align:bottom}.mktwho span{white-space:nowrap}
 @media (max-width:420px){.ends{grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}.ends .price:last-child{text-align:left}.mktsep{display:none}}
 @media (max-width:700px){.top .toptext{flex:1 1 100%}.top .newsbtn,.top .newsbtn.mktbtn,.top .newsbtn.support{margin-left:0}}
-/* Nova estrutura (revisão de 30/11/2026). Sem preço: a ficha grande e o "Mercado agora" lado a lado. Com preço: a ficha vira
-   uma barra fina no topo, e o preço fica ao lado do mercado da cadeia; gráficos e vendas embaixo, em largura total. */
-.layout.hasresult{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.layout.hasresult>#form{grid-column:1/-1}
-@media (max-width:820px){.layout.hasresult{grid-template-columns:minmax(0,1fr)}}
+/* Nova estrutura (revisão de 30/11/2026). A ficha fica sempre no topo, em largura total (pedido de 30/11/2026: a página já
+   abre no formato de depois do preço, sem mudar de layout). Sem preço: o "Mercado agora" embaixo dela, em largura total. Com
+   preço: a ficha vira uma barra fina, e o preço fica ao lado do mercado da cadeia; gráficos e vendas embaixo. */
+.layout{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.layout>#form{grid-column:1/-1}.layout:not(.hasresult)>#mercado{grid-column:1/-1}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
 .fichabar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-right:auto;min-width:0}.fichabar[hidden]{display:none}.fichalabel{color:var(--muted)}
 #trocar{padding:4px 12px;font-size:var(--fs-note)}
 #form.compact{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);padding:12px 20px}
@@ -255,8 +256,8 @@ header.top{view-transition-name:topo}
 @media (max-width:420px){#lista table.mkt td,#lista table.mkt th{padding:4px}#lista .mktwho span{white-space:normal}#lista .sprite.small,#lista .nosprite.small{width:24px;height:24px}}
 /* Cabeçalho com a mesma altura nas duas páginas. */
 @media (min-width:701px){.top{min-height:64px}}
-/* Ficha aberta de novo depois de um preço: caixa de texto alta e botão de largura normal. */
-.layout.hasresult>#form:not(.compact) textarea{flex:none;min-height:220px;resize:vertical}.layout.hasresult>#form:not(.compact) #go{max-width:320px}
+/* Ficha aberta (no começo ou de novo depois de um preço): caixa de texto alta e botão de largura normal. */
+.layout>#form:not(.compact) textarea{flex:none;min-height:220px;resize:vertical}.layout>#form:not(.compact) #go{max-width:320px}
 .steps b{white-space:nowrap}
 /* Janela Novidades e apoio: título e Fechar ficam no topo ao rolar. */
 .newshead{position:sticky;top:-20px;margin:-20px -20px 0;padding:20px 20px 8px;background:var(--surface);z-index:1}
