@@ -102,8 +102,7 @@
     if(fichaAberta()&&ficha.lado===lado&&ficha.i===i)b.classList.add('selecionada');
     b.setAttribute('aria-label',`${resumo(p.pk)}, no banco. Abrir a ficha; depois, clique numa casa para posicionar`);
     b.addEventListener('click',()=>{if(Date.now()>=ignorarCliqueAte)abrirFicha(lado,i,'pk',b);});arrastavel(b,lado,i);banco.append(b);});
-   if(!banco.children.length)banco.append(el('span','muted small','Banco vazio'));
-   $(lado?'contaB':'contaA').textContent=`${lados[lado].pecas.length} de ${MAX_TIME}${lados[lado].jogador?` · time do ${lados[lado].jogador}`:''}`;
+   $(lado?'contaB':'contaA').textContent=`${lados[lado].pecas.length}/${MAX_TIME}`;
   }
   voltarFoco(k);
  }
@@ -167,7 +166,8 @@
 
  // ---- painel da esquerda: uma coisa por vez (instruções, adicionar ou ficha). Ao fechar, o foco volta para quem abriu.
  function mostrar(id,origemEl){
-  for(const x of ['p-vazio','dlg','ficha'])$(x).hidden=x!==id;
+  for(const x of ['dlg','ficha'])$(x).hidden=x!==id;
+  const aberto=id!=='p-vazio';$('cmp-painel').hidden=!aberto;$('arena').classList.toggle('temficha',aberto);
   if(id==='p-vazio'){const k=origem;origem=null;desenhar();if(k)setTimeout(()=>{const e=[...document.querySelectorAll('button')].find(b=>chaveDe(b)===k);e?.focus();},0);return;}
   if(origemEl)origem=chaveDe(origemEl);
   if(innerWidth<1200)$('cmp-painel').scrollIntoView({block:'start'});
@@ -212,7 +212,7 @@
    tr.append(el('td','num',s?inteiro.format(s[key]):'—'));tb.append(tr);
   });
   const nv=nivelPvp(r.nivel),sl=statsDe(r,nv);
-  $('f-luta').textContent=sl?`Na luta: nível ${inteiro.format(nv)} do PvP · HP de combate ${inteiro.format(Math.round(sl.hp*12*1.5))} (HP × 12 × 1,5 do tabuleiro) · alcance ${T.alcance(e.b)}${T.alcance(e.b)===1?' (corpo a corpo)':''}`:'';
+  $('f-luta').textContent=sl?`Na luta: Nv ${inteiro.format(nv)} · HP ${inteiro.format(Math.round(sl.hp*12*1.5))} · Alcance ${T.alcance(e.b)}${T.alcance(e.b)===1?' (corpo a corpo)':''}`:'';$('f-luta').title='Nível do PvP: 150 × (nível ÷ 150)^0,45. HP de combate: HP × 12 × 1,5 no tabuleiro.';
   acoesFicha();voltarFoco(k);
  }
  // Refino: só por setas (▲ ▼) ou pela rodinha do mouse com o foco nele, de 0 a 9.999.
@@ -319,7 +319,7 @@
   const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,lados[0].pecas[i].casa)),b:timeB}));
   if(!worker){worker=new Worker('../js/luta-worker.js');worker.onerror=()=>{fimDaSimulacao();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;worker.onmessage=e=>receber(e.data,id,{versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk)});
-  $('prog').hidden=false;$('prog').value=0;$('cancelar').hidden=false;$('simular').disabled=true;avisoSim(`Simulando ${inteiro.format(LUTAS*confrontos.length)} lutas…`);$('veredito').replaceChildren();
+  $('prog').hidden=false;$('prog').value=0;$('cancelar').hidden=false;$('simular').disabled=true;avisoSim(`Simulando ${inteiro.format(LUTAS*confrontos.length)} lutas…`);
   worker.postMessage({t:'simular',id,n:LUTAS,confrontos});
  }
  function receber(m,id,ctx){
@@ -327,44 +327,54 @@
   if(m.t==='progresso'){$('prog').value=m.total?m.feitas/m.total:0;return;}
   fimDaSimulacao();
   if(m.t==='cancelado'){avisoSim('Simulação cancelada.');return;}
-  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};veredito();}
+  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};mostrarAba('aba-sim');veredito();if(innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});}
  }
  // Margem de 95% da % de vitória.
  const margem=(v,n)=>{const p=v/n;return 1.96*Math.sqrt(p*(1-p)/n)*100;};
  function chave(rotulo,opcoes,atual,muda){const sw=el('div','switch');sw.setAttribute('role','group');sw.setAttribute('aria-label',rotulo);
   for(const [v,t] of opcoes){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',String(v===atual));b.addEventListener('click',()=>muda(v));sw.append(b);}return sw;}
+ function regua(r,rotulo){
+  const p=r.vitoriasA/r.lutas*100,m=margem(r.vitoriasA,r.lutas),lo=Math.max(0,p-m),hi=Math.min(100,p+m);
+  const box=el('div',`gauge ${lo>50?'bom':hi<50?'ruim':'empate'}`),track=el('div','track'),ends=el('div','ends');
+  box.style.setProperty('--at',`${Math.min(96,Math.max(4,p))}%`);
+  track.append(el('i','mark'));track.setAttribute('role','img');track.setAttribute('aria-label',`${rotulo}: vence ${pct.format(p)}% das lutas, entre ${pct.format(lo)}% e ${pct.format(hi)}%`);
+  const cell=(label,valor,cls)=>{const c=el('div','price'+cls);c.append(el('span',null,label),el('b',null,valor));return c;};
+  ends.append(cell('Pelo menos',`${pct.format(lo)}%`,''),cell('Até',`${pct.format(hi)}%`,''));
+  box.append(cell(rotulo,`${pct.format(p)}%`,' main'),track,ends);return {box,lo,hi};
+ }
  function veredito(){
   const k=guardarFoco(),{resultados,cand}=ultimo,box=$('veredito');box.replaceChildren();
-  resultados.forEach(r=>{
-   const v=el('div','veredito'),p=r.vitoriasA/r.lutas*100;
-   v.append(el('b',null,cand<0?'Seu time':`Com ${r.rotulo}`),el('span','vpct',`venceu ${pct.format(p)}% ± ${pct.format(margem(r.vitoriasA,r.lutas))}%`));
-   v.append(el('span','muted small',`${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s em média · sobra ${pct.format(r.hpSobraA*100)}% do HP quando vence`));
-   box.append(v);
-  });
+  const reguas=resultados.map(r=>regua(r,cand<0?'Vitórias':`Com ${r.rotulo}`));
+  if(reguas.length>1){const duas=el('div','duasreguas');for(const g of reguas)duas.append(g.box);box.append(duas);}else box.append(reguas[0].box);
+  const conf=el('div','confblock'),r0=resultados[0];
+  conf.append(el('p','muted small',resultados.map(r=>`${cand<0?'':`Com ${r.rotulo}: `}${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s por luta · vence com ${pct.format(r.hpSobraA*100)}% de HP`).join(' · ')));
+  if(reguas.some(g=>g.lo<=50&&g.hi>=50))conf.append(el('p','note small',reguas.length>1?'Alguma das faixas cruza os 50%: empate técnico nessa versão.':'A faixa cruza os 50%: empate técnico.'));
+  conf.append(el('p','note small aviso2','Prévia: ainda sem passivas; os números podem mudar.'));box.append(conf);void r0;
   box.append(painelPokemon());
-  if(cand>=0){const a=ultimo.times[0][cand],b=ultimo.times[1][cand],d=el('details','glossary');d.append(el('summary',null,`${nomeDe(a)} × ${nomeDe(b)}, stat a stat`),tabelaStats(a,b));box.append(d);}
+  if(cand>=0){const a=ultimo.times[0][cand],b=ultimo.times[1][cand],d=el('details','sub');d.append(el('summary',null,`${nomeDe(a)} × ${nomeDe(b)}, stat a stat`),tabelaStats(a,b));box.append(d);}
   voltarFoco(k);
  }
- // Números por Pokémon (média das lutas), como o painel do fim da partida no jogo.
+ // Números por Pokémon (média das lutas) numa tabela que ordena pelo cabeçalho, como a de vendas do Precificador.
  function painelPokemon(){
   const box=el('div','porpk'),r=ultimo.resultados[ultimo.versao];
   if(ultimo.resultados.length>1)box.append(chave('Versão do time',ultimo.resultados.map((x,k)=>[k,`Com ${x.rotulo}`]),ultimo.versao,v=>{ultimo.versao=v;veredito();}));
-  const barra=el('div','porpkbar');
-  barra.append(chave('Lado',[[0,'Seu time'],[1,'Adversário']],ultimo.aba,v=>{ultimo.aba=v;veredito();}),chave('Ordenar por',[['dano','Dano'],['recebido','Recebido'],['abates','Abates']],ultimo.ordem,v=>{ultimo.ordem=v;veredito();}));
-  box.append(barra);
+  box.append(chave('Lado',[[0,'Seu time'],[1,'Adversário']],ultimo.aba,v=>{ultimo.aba=v;veredito();}));
   const lado=ultimo.aba===0?r.porPokemon.a:r.porPokemon.b,pks=ultimo.aba===0?ultimo.times[ultimo.versao]:ultimo.adversario;
   const totDano=lado.reduce((s,x)=>s+x.dano,0)||1,totRec=lado.reduce((s,x)=>s+x.recebido,0)||1;
   const linhas=lado.map((x,i)=>({...x,pk:pks[i]})).sort((a,b)=>b[ultimo.ordem]-a[ultimo.ordem]);
+  const t=el('table','cmp pktab'),th=el('thead'),hr=el('tr'),tb=el('tbody');
+  const c0=el('th',null,'Pokémon');c0.scope='col';hr.append(c0);
+  for(const [kk,rot] of [['dano','Dano'],['recebido','Recebido'],['abates','Abates']]){const c=el('th');c.scope='col';const b=el('button',null,rot+(ultimo.ordem===kk?' ↓':''));b.type='button';if(ultimo.ordem===kk)c.setAttribute('aria-sort','descending');b.addEventListener('click',()=>{ultimo.ordem=kk;veredito();});c.append(b);hr.append(c);}
+  th.append(hr);t.append(th,tb);
   for(const x of linhas){
-   const card=el('div','pkcard'),cab=el('div','pkcab');cab.append(sprite(x.pk));
-   const nome=el('div','pknome'),titulo=el('b',null,nomeDe(x.pk));if(x.pk.shiny)titulo.append(el('span','addon shiny','shiny'));
-   nome.append(titulo,el('span','muted small',`Nv ${inteiro.format(x.pk.nivel)} · caiu em ${pct.format(x.caiu*100)}% das lutas`));cab.append(nome);
-   if(x.tipoRecebido){const w=el('span','pktipo');w.append(el('span','muted small',`levou ${pct.format(x.tipoRecebido.pct*100)}% do dano de`),tipoTag(x.tipoRecebido.tipo));cab.append(w);}
-   cab.append(el('span','pkabates',`${decimal.format(x.abates)} abates`));card.append(cab);
-   const linha=(rot,v,tot,cls)=>{const l=el('div','pklinha'),f=el('span',`pkfill ${cls}`),trilho=el('span','pktrilho');f.style.width=`${Math.round(v/tot*100)}%`;trilho.append(f);l.append(el('span',`pkval ${cls}`,`${rot} ${compacto.format(v)}`),trilho,el('span','muted small',`${pct.format(v/tot*100)}%`));return l;};
-   card.append(linha('Dano',x.dano,totDano,'dano'),linha('Recebido',x.recebido,totRec,'rec'));box.append(card);
+   const tr=el('tr'),nome=el('td'),cab=el('div','pkcab');cab.append(sprite(x.pk),el('b',null,nomeDe(x.pk)));nome.append(cab);
+   const sub=el('div','pksub muted small');sub.append(`caiu ${pct.format(x.caiu*100)}%`);if(x.tipoRecebido){sub.append(' · mais levou ',tipoTag(x.tipoRecebido.tipo),` ${pct.format(x.tipoRecebido.pct*100)}%`);}nome.append(sub);
+   const dano=el('td'),barra=el('span','pktrilho'),fill=el('span','pkfill dano');fill.style.width=`${Math.round(x.dano/totDano*100)}%`;barra.append(fill);
+   dano.append(el('div',null,compacto.format(x.dano)),el('div','muted small',`${pct.format(x.dano/totDano*100)}%`),barra);
+   const rec=el('td');rec.append(el('div',null,compacto.format(x.recebido)),el('div','muted small',`${pct.format(x.recebido/totRec*100)}%`));
+   tr.append(nome,dano,rec,el('td',null,decimal.format(x.abates)));tb.append(tr);
   }
-  box.append(el('p','muted small','Médias por luta. A barra é a fatia de cada um no total do time.'));
+  const w=el('div','cmpscroll');w.append(t);box.append(w,el('p','muted small','Médias por luta; % = fatia do time.'));
   return box;
  }
  // A comparação stat a stat dos dois Candidatos, os dois no nível do mais alto.
@@ -382,12 +392,14 @@
  let fraqModo='adv',fraqVersao=0,topCache=null;const fraqAberta=new Map();
  const degrau=d=>d==='imune'?'imune (não usa o golpe)':d===2?'+2 (×5,5)':d===1?'+1 (×2,5)':d===-1?'−1 (×1/3)':'−2 (×1/6)';
  function timesDoTop(){return topCache??=(adversarios?.jogadores||[]).map(j=>j.time.map(pk=>praLuta(doTop(pk,j.nick),null)));}
- function secao(box,titulo,texto,aberta=true){const d=el('details','fsec');d.open=fraqAberta.get(titulo)??aberta;d.addEventListener('toggle',()=>fraqAberta.set(titulo,d.open));d.append(el('summary',null,titulo));if(texto)d.append(el('p','muted small',texto));box.append(d);return d;}
+ let fraqMais=false;
+ function secao(box,id,titulo,texto,aberta=false){const d=el('details','fsec');d.open=fraqAberta.get(id)??aberta;d.addEventListener('toggle',()=>fraqAberta.set(id,d.open));d.append(el('summary',null,titulo));if(texto)d.append(el('p','muted small',texto));box.append(d);return d;}
+ function sub(titulo,...filhos){const d=el('details','sub');d.append(el('summary',null,titulo),...filhos);return d;}
  function desenharFraquezas(){
   const box=$('fraq');if(box.hidden)return;const k=guardarFoco();box.replaceChildren();
-  box.append(chave('Contra quem',[['adv','Este adversário'],['top','Top 100'],['sim','Na simulação']],fraqModo,v=>{fraqModo=v;desenharFraquezas();}));
+  if(fraqModo==='sim')fraqModo='adv';
+  box.append(chave('Contra quem',[['adv','Este adversário'],['top','Top 100']],fraqModo,v=>{fraqModo=v;desenharFraquezas();}));
   const fim=()=>voltarFoco(k);
-  if(fraqModo==='sim'){box.append(el('p','muted','Aguardando o motor de luta ser conferido: aqui vai aparecer o dano que o seu time realmente recebeu de cada tipo nas lutas simuladas.'));return fim();}
   if(!lados[0].pecas.length){box.append(el('p','muted','Monte o seu time para ver as fraquezas dele.'));return fim();}
   const cand=lados[0].pecas.findIndex(p=>p.cand);
   if(cand>=0)box.append(chave('Versão do time',[[0,`Com ${nomeDe(lados[0].pecas[cand].pk)}`],[1,`Com ${nomeDe(lados[0].pecas[cand].cand)}`]],fraqVersao,v=>{fraqVersao=v;desenharFraquezas();}));else fraqVersao=0;
@@ -396,20 +408,22 @@
   if(fraqModo==='adv'){if(!lados[1].pecas.length){box.append(el('p','muted','Escolha o adversário para ver as fraquezas contra ele, ou veja contra o Top 100.'));return fim();}advTime=lados[1].pecas.map(p=>praLuta(p.pk,p.casa));P=F.pressao(advTime);}
   else{const tops=timesDoTop();if(!tops.length){box.append(el('p','muted','Times do top 100 indisponíveis agora.'));return fim();}P=F.pressaoMedia(tops);}
   // 1. Fraquezas
-  const s1=secao(box,'Fraquezas',fraqModo==='adv'?`Contra o time ${lados[1].jogador?`do ${lados[1].jogador}`:'adversário'}: quanto do dano dele vem de cada tipo, e quem do seu time sofre.`:'Contra a média dos times do top 100.');
-  for(const c of F.fraquezas(meu,P).slice(0,8)){
+  const frs=F.fraquezas(meu,P).slice(0,8),top=frs[0];
+  const s1=secao(box,'fraq',top?`Fraquezas · maior risco ${tipoPt(top.tipo)} (${top.fracos}/${meu.length} fracos)`:'Fraquezas',fraqModo==='adv'?'Dano dele por tipo e quem do seu time sofre.':'Dano médio dos times do top 100 por tipo.',true);
+  frs.forEach((c,i)=>{
    const row=el('div','frow'),cab=el('div','fcab');cab.append(tipoTag(c.tipo),el('b',null,`${pct.format(c.pct*100)}%`));
    const bar=el('span','pktrilho'),fill=el('span','pkfill fbar');fill.style.width=`${Math.round(c.pct*100)}%`;bar.append(fill);cab.append(bar);
    cab.append(el('span',c.fracos?'fruim':'muted small',`${c.fracos}/${meu.length} fracos${c.duplos?` (${c.duplos} ×5,5)`:''}`));row.append(cab);
+   const quem=c.quem.filter(q=>q.d!=='imune'&&q.d>=1);if(quem.length)row.append(el('div','small fruim',`Fracos: ${quem.map(q=>`${q.nome} ${degrau(q.d)}`).join(', ')}`));
    const det=[];if(c.resistem)det.push(`${c.resistem} resistem`);if(c.imunes)det.push(`${c.imunes} imune${c.imunes>1?'s':''}`);
    if(c.maior&&fraqModo==='adv')det.push(`maior fonte: ${golpePt(c.maior.nome)} do ${c.maior.de} (${pct.format(c.maior.p/P.total*100)}% do total)`);
-   if(det.length)row.append(el('div','muted small',det.join(' · ')));
-   const quem=c.quem.filter(q=>q.d!=='imune'&&q.d>=1);if(quem.length)row.append(el('div','small fruim',`Fracos: ${quem.map(q=>`${q.nome} ${degrau(q.d)}`).join(', ')}`));
-   const prot=el('div','fprot');prot.append(el('span','muted small','Protegem: '));for(const t of c.protegem.slice(0,7))prot.append(tipoTag(t));row.append(prot);
-   s1.append(row);
-  }
+   const prot=el('div','fprot');prot.append(el('span','muted small','Protegem: '));for(const t of c.protegem.slice(0,7))prot.append(tipoTag(t));
+   row.append(sub('Detalhes',...(det.length?[el('div','muted small',det.join(' · '))]:[]),prot));
+   if(i>=3&&!fraqMais)row.hidden=true;s1.append(row);
+  });
+  if(frs.length>3){const b=el('button','toggle',fraqMais?'Mostrar menos':`Mostrar mais (${frs.length-3})`);b.type='button';b.setAttribute('aria-expanded',String(fraqMais));b.addEventListener('click',()=>{fraqMais=!fraqMais;desenharFraquezas();});s1.append(b);}
   // 2. Físico × especial
-  const fis=P.fisico/(P.total||1),s2=secao(box,'Físico × especial',`O dano ${fraqModo==='adv'?'dele':'do top 100'} é ${pct.format(fis*100)}% físico (ATK) e ${pct.format((1-fis)*100)}% especial (SP.ATK).`);
+  const fis=P.fisico/(P.total||1),s2=secao(box,'fe',`Físico × especial · ${pct.format(fis*100)}% físico`,`O dano ${fraqModo==='adv'?'dele':'do top 100'} é ${pct.format(fis*100)}% físico (ATK) e ${pct.format((1-fis)*100)}% especial (SP.ATK).`);
   const fe=el('div','febar'),ff=el('span','feF'),fsp=el('span','feE');ff.style.width=`${Math.round(fis*100)}%`;fsp.style.width=`${Math.round((1-fis)*100)}%`;fe.append(ff,fsp);s2.append(fe);
   const advs=fraqModo==='adv'?[advTime]:timesDoTop();
   const res=meu.map(p=>{const lista=advs.map(t=>F.resistencia([p],t)[0]);return {...lista[0],vida:lista.reduce((s,x)=>s+x.vida,0)/lista.length};});
@@ -417,30 +431,34 @@
   const t=el('table','cmp fetab'),th=el('thead'),hr=el('tr'),tb=el('tbody');for(const x of ['','Físico','Especial','Aguenta*']){const c=el('th',null,x);c.scope='col';hr.append(c);}th.append(hr);t.append(th,tb);
   for(const r of res){const tr=el('tr'),nome=el('td');nome.append(el('div',null,r.nome));if(r.pior){const pior=el('div','fpior');pior.append(el('span','muted small','pior contra '),tipoTag(r.pior.tipo),el('span','muted small',r.pior.fisico?' físico':' especial'));nome.append(pior);}
    tr.append(nome,el('td',null,compacto.format(r.hpDef)),el('td',null,compacto.format(r.hpSpDef)),el('td',r.vida===minV?'fruim':null,`${decimal.format(r.vida)} s`));tb.append(tr);}
-  const w=el('div','cmpscroll');w.append(t);s2.append(w,el('p','muted small','Físico = HP × DEF; Especial = HP × SP.DEF (quanto maior, mais aguenta). * Segundos que ele aguenta se o time adversário inteiro batesse só nele, com os golpes que tem.'));
+  const w=el('div','cmpscroll');w.append(t);s2.append(sub('Por Pokémon',w,el('p','muted small','Físico = HP × DEF; Especial = HP × SP.DEF. * Segundos que ele aguenta se o time adversário inteiro batesse só nele.')));
   // 3. Cobertura
-  const s3=secao(box,'Cobertura',fraqModo==='adv'?'Os seus golpes contra cada Pokémon dele.':'Os seus golpes contra os Pokémon do top 100.');
-  if(fraqModo==='adv'){const cov=F.cobertura(meu,advTime),comSE=cov.filter(c=>c.melhor?.d>=1).length;s3.append(el('p',null,`${comSE} de ${cov.length} com resposta super efetiva.`));
-   for(const c of cov){const l=el('div','fcov');l.append(el('b',null,c.nome));for(const tp of c.tipos)l.append(tipoTag(tp));
-    l.append(el('span',c.melhor?.d>=1?'fbom small':'muted small',c.melhor?` ${c.melhor.d>=1?'tem':'não tem'} super efetivo · melhor: ${golpePt(c.melhor.golpe)} (${c.melhor.de}) ×${decimal.format(F.MULT[c.melhor.d])}`:' sem golpe'));s3.append(l);}}
-  else{const todos=timesDoTop().flat(),cov=F.cobertura(meu,todos);s3.append(el('p',null,`${pct.format(cov.filter(c=>c.melhor?.d>=1).length/(cov.length||1)*100)}% dos ${inteiro.format(cov.length)} Pokémon do top 100 levam golpe super efetivo do seu time.`));}
+  if(fraqModo==='adv'){const cov=F.cobertura(meu,advTime),comSE=cov.filter(c=>c.melhor?.d>=1),semSE=cov.filter(c=>!(c.melhor?.d>=1));
+   const s3=secao(box,'cob',`Cobertura · ${comSE.length} de ${cov.length} com super efetivo`,null);
+   s3.append(el('p',semSE.length?'fruim small':'fbom small',semSE.length?`Sem super efetivo: ${semSE.map(c=>c.nome).join(', ')}`:'O seu time tem golpe super efetivo contra todos.'));
+   const lista=el('div');for(const c of cov){const l=el('div','fcov');l.append(el('b',null,c.nome));for(const tp of c.tipos)l.append(tipoTag(tp));
+    l.append(el('span',c.melhor?.d>=1?'fbom small':'muted small',c.melhor?` ${golpePt(c.melhor.golpe)} (${c.melhor.de}) ×${decimal.format(F.MULT[c.melhor.d])}`:' sem golpe'));lista.append(l);}
+   s3.append(sub('Lista completa',lista));}
+  else{const todos=timesDoTop().flat(),cov=F.cobertura(meu,todos),fr=cov.filter(c=>c.melhor?.d>=1).length/(cov.length||1);
+   secao(box,'cob',`Cobertura · ${pct.format(fr*100)}% do top 100`,`${pct.format(fr*100)}% dos ${inteiro.format(cov.length)} Pokémon do top 100 levam golpe super efetivo do seu time.`);}
   // 4. Mapa dos 18 tipos
-  const s4=secao(box,'Mapa dos 18 tipos','Golpe recebido × quantos do seu time são fracos, resistem ou são imunes.',false);
+  const s4=secao(box,'mapa','Mapa dos 18 tipos','Golpe recebido × quantos do seu time são fracos, resistem ou são imunes.');
   const t4=el('table','cmp fmapa'),h4=el('thead'),r4=el('tr'),b4=el('tbody');for(const x of ['Golpe','Fracos','Resistem','Imunes']){const c=el('th',null,x);c.scope='col';r4.append(c);}h4.append(r4);t4.append(h4,b4);
   for(const c of F.mapa(meu)){const tr=el('tr'),td=el('td');td.append(tipoTag(c.tipo));tr.append(td,el('td',c.fracos?'fruim':'muted',`${c.fracos}/${meu.length}`),el('td',null,String(c.resistem)),el('td',null,String(c.imunes)));b4.append(tr);}
   s4.append(t4);
-  box.append(el('p','muted small',`Estimativa pelos golpes de cada espécie numa luta de ${F.D} s, com a tabela de tipos do PokeIdle (×2,5 e ×5,5; imunidade só faz o golpe não ser usado). Não considera quem bate em quem nem as casas; isso fica para a simulação.`));
+  box.append(sub('Como é calculado',el('p','muted small',`Estimativa pelos golpes de cada espécie numa luta de ${F.D} s, com a tabela de tipos do PokeIdle (×2,5 e ×5,5; imunidade só faz o golpe não ser usado). Não considera quem bate em quem nem as casas; isso fica para a simulação.`)));
   fim();
  }
 
+ function mostrarAba(aba){for(const [a,m] of [['aba-sim','cmp-sim'],['aba-fraq','fraq']]){$(a).setAttribute('aria-pressed',String(a===aba));$(m).hidden=a!==aba;}desenharFraquezas();}
  function atualizar(){
   desenhar();gravarEndereco();desenharFraquezas();$('simular').disabled=!pronto();
-  avisoSim(pronto()?'':lados[0].pecas.length&&lados[1].pecas.length?'Posicione todos os Pokémon dos dois lados para simular.':'Monte os dois times para simular.');
+  avisoSim(pronto()?'':lados[0].pecas.length&&lados[1].pecas.length?'Posicione todos os Pokémon dos dois lados para simular (ou use Posicionar).':'Escolha os dois times para simular.');
  }
  async function carregarAdversarios(){
   try{const r=await fetch('adversarios.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);adversarios=await r.json();}catch{adversarios=null;$('advinfo').textContent='Times do top 100 indisponíveis agora; dá para colar fichas.';return;}
   for(const id of ['advjog','meunick'])for(const [i,j] of adversarios.jogadores.entries()){const o=el('option',null,`${j.posicao}º ${j.nick}`);o.value=String(i);$(id).append(o);}
-  $('advinfo').textContent=`Top ${adversarios.jogadores.length} do Ranqueado da semana, lido em ${new Date(adversarios.lidoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.`;
+  {const d=new Date(adversarios.lidoEm);$('advinfo').textContent=`Top ${adversarios.jogadores.length} da semana, lido em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;}
   if(lados[1].jogador){const i=adversarios.jogadores.findIndex(j=>j.nick===lados[1].jogador);if(i>=0)$('advjog').value=String(i);}
   desenharFraquezas();
  }
@@ -455,7 +473,7 @@
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
-  for(const [aba,mostra] of [['aba-sim','cmp-sim'],['aba-fraq','fraq']])$(aba).addEventListener('click',()=>{for(const [a,m] of [['aba-sim','cmp-sim'],['aba-fraq','fraq']]){$(a).setAttribute('aria-pressed',String(a===aba));$(m).hidden=m!==mostra;}desenharFraquezas();});
+  for(const aba of ['aba-sim','aba-fraq'])$(aba).addEventListener('click',()=>mostrarAba(aba));
   $('dlg-modo-lista').addEventListener('click',()=>modo('lista'));$('dlg-modo-ficha').addEventListener('click',()=>modo('ficha'));
   $('dlg-busca').addEventListener('input',listar);$('dlg-ok').addEventListener('click',confirmar);$('dlg-sel').addEventListener('dblclick',confirmar);
   for(const id of ['f-especie','f-nivel','f-qualidade','f-potencia','f-shiny','f-zmove','f-fisico'])$(id).addEventListener('change',lerCamposFicha);

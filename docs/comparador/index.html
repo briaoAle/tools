@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Comparador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=069fc582">
+<link rel="stylesheet" href="../app.css?v=97858600">
 </head>
 <body>
 <header class="top">
@@ -18,17 +18,10 @@
 </header>
 <div class="pagehead">
  <h1>Comparador</h1>
- <p class="muted">Monte o seu time e o do adversário no tabuleiro e simule lutas do Ranqueado.</p>
+ <p class="muted">Seu time contra um time do top 100, no tabuleiro do Ranqueado.</p>
 </div>
-<main class="arena">
- <section class="card arenaside" id="cmp-painel">
-  <p id="cmp-aviso" class="error" role="status"></p>
-  <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
-  <div id="p-vazio">
-   <h2>Ficha</h2>
-   <p class="muted">Arraste os Pokémon para as casas do lado de cada um, ou clique num Pokémon e depois numa casa do mesmo lado. A ficha de quem você clicar aparece aqui; a do seu time pode ser mudada. Clique numa casa vazia do seu lado para adicionar um Pokémon nela.</p>
-   <p class="muted small">No teclado: setas para andar pelas casas, Enter para escolher e Esc para fechar.</p>
-  </div>
+<main class="arena" id="arena">
+ <section class="card arenaside" id="cmp-painel" hidden>
   <div id="dlg" hidden>
    <div class="painelhead"><h2 id="dlg-titulo" tabindex="-1">Adicionar Pokémon</h2><button type="button" class="link" id="dlg-fechar">Fechar</button></div>
    <div class="switch" role="group" aria-label="De onde vem o Pokémon">
@@ -78,7 +71,7 @@
   <div class="ladobar">
    <label class="sr" for="advjog">Adversário: time de um jogador do top 100</label>
    <select id="advjog"><option value="">Adversário do top 100</option></select>
-   <span class="muted small" id="contaB"></span><button type="button" id="autoB">Posição automática</button>
+   <span class="muted small conta" id="contaB"></span><button type="button" id="autoB" aria-label="Posição automática do adversário">Posicionar</button>
   </div>
   <div class="banco" id="bancoB" role="group" aria-label="Banco do adversário"></div>
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
@@ -86,26 +79,29 @@
   <div class="ladobar">
    <label class="sr" for="meunick">Seu time: puxar um time do top 100</label>
    <select id="meunick"><option value="">Puxar do top 100</option></select>
-   <button type="button" id="addA">Adicionar Pokémon</button>
-   <span class="muted small" id="contaA"></span><button type="button" id="autoA">Posição automática</button>
+   <button type="button" id="addA">Adicionar</button>
+   <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button>
   </div>
-  <p class="muted small legendatab">A linha amarela marca a frente do seu lado.</p>
+  <p id="cmp-aviso" class="error" role="status"></p>
+  <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
+  <div class="simbar">
+   <button type="button" id="simular" disabled>Simular</button>
+   <button type="button" id="cancelar" class="link" hidden>Cancelar</button>
+   <progress id="prog" max="1" value="0" aria-label="Progresso da simulação" hidden></progress>
+   <p class="muted small" id="simstatus" role="status"></p>
+  </div>
+  <details class="sub"><summary>Como usar</summary>
+   <p class="muted small">Arraste um Pokémon para outra casa, ou clique nele e depois na casa. Clique num Pokémon para ver a ficha; numa casa vazia do seu lado, para adicionar. Linha amarela: a frente do seu time. Teclado: setas, Enter e Esc.</p>
+  </details>
   <p class="muted small" id="advinfo"></p>
  </section>
  <section class="card arenasim">
   <div class="switch" role="group" aria-label="O que mostrar">
-   <button type="button" id="aba-sim" aria-pressed="true">Simulação</button>
+   <button type="button" id="aba-sim" aria-pressed="true">Resultado</button>
    <button type="button" id="aba-fraq" aria-pressed="false">Fraquezas</button>
   </div>
   <div id="cmp-sim">
-   <p class="aviso" id="mentira">Prévia: o motor de luta está em conferência com lutas de verdade do jogo. Ainda sem passivas; os números podem mudar.</p>
-   <div class="simrow2">
-    <button type="button" id="simular" disabled>Simular</button>
-    <button type="button" id="cancelar" class="link" hidden>Cancelar</button>
-   </div>
-   <progress id="prog" max="1" value="0" aria-label="Progresso da simulação" hidden></progress>
-   <p class="muted small" id="simstatus" role="status"></p>
-   <div id="veredito"></div>
+   <div id="veredito"><p class="muted">Escolha os dois times e clique em Simular.</p></div>
   </div>
   <div id="fraq" hidden></div>
  </section>
@@ -121,6 +117,6 @@
 <script src="../js/tabuleiro.js?v=a21e1f0a" defer></script>
 <script src="../js/novidades.js?v=e5627221" defer></script>
 <script src="../js/fraquezas.js?v=05e51202" defer></script>
-<script src="../js/comparador.js?v=91e9cbe8" defer></script>
+<script src="../js/comparador.js?v=aa32cf62" defer></script>
 </body>
 </html>
