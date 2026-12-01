@@ -262,7 +262,7 @@ header.top{view-transition-name:topo}
 /* Janela Novidades e apoio: título e Fechar ficam no topo ao rolar. */
 .newshead{position:sticky;top:-20px;margin:-20px -20px 0;padding:20px 20px 8px;background:var(--surface);z-index:1}
 /* Tabela de vendas sem colunas espalhadas em tela larga. */
-table.sales{width:auto;min-width:60%}table.sales th,table.sales td{padding:6px 16px}
+table.sales{width:100%}table.sales th,table.sales td{padding:6px 16px}
 /* Cabeçalho sem botão (Forma) igual aos que ordenam; Observação é texto: à esquerda, como o cabeçalho. */
 table.sales th{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}table.sales .obs{text-align:left}
 @media (max-width:600px){.trendchart.mini .axis{font-size:15px}}
