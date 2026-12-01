@@ -6,17 +6,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Tendências do mercado do PokeIdle: Gemas por venda e quantidade de vendas por dia em cada cadeia evolutiva.">
-<title>Mercado · Precificador de Pokémon</title>
-<link rel="stylesheet" href="app.css?v=495cb1dd">
+<title>Tendências do mercado · Tools</title>
+<link rel="stylesheet" href="../app.css?v=c8a57695">
 </head>
 <body>
 <header class="top">
- <div class="toptext">
-  <h1>Precificador de Pokémon</h1>
-  <p class="muted">Tendências do mercado: quanto cada cadeia evolutiva vende por dia e o preço médio por venda, nos últimos 30 dias.</p>
- </div>
- <a class="newsbtn mktbtn" href="index.html"><span>Voltar ao Precificador</span></a>
+ <nav class="toolnav" aria-label="Ferramentas">
+  <a class="brand" href="../">Tools</a>
+  <a href="../precificador-pokemon/">Precificador</a>
+  <a href="../tendencias/" aria-current="page">Tendências</a>
+  <a href="../comparador/">Comparador</a>
+ </nav>
 </header>
+<div class="pagehead">
+ <h1>Tendências do mercado</h1>
+ <p class="muted">Quanto cada cadeia evolutiva vende por dia e o preço médio por venda, nos últimos 30 dias.</p>
+</div>
 <main class="trendlayout">
  <section class="card">
   <div class="trendtools">
@@ -38,9 +43,9 @@
 <footer class="foot muted small">
  <p>Projeto independente, sem relação com os criadores do PokeIdle. Os números vêm de vendas públicas do mercado do jogo. Sprites da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
 </footer>
-<script src="catalogo/especies.js?v=5d0b0d33" defer></script>
-<script src="js/central.js?v=5e19d35b" defer></script>
-<script src="js/novidades.js?v=f46fe7d7" defer></script>
-<script src="js/tendencias.js?v=1afd3827" defer></script>
+<script src="../catalogo/especies.js?v=5d0b0d33" defer></script>
+<script src="../js/central.js?v=5e19d35b" defer></script>
+<script src="../js/novidades.js?v=e6436657" defer></script>
+<script src="../js/tendencias.js?v=434c39af" defer></script>
 </body>
 </html>

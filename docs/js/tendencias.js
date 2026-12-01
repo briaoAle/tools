@@ -133,7 +133,7 @@
   for(const [id,valor]of [['gshiny',true],['gnormal',false]])$(id).addEventListener('click',()=>{if(shiny===valor)return;shiny=valor;especie='';if(!cadeias().some(c=>c.family===escolhida))escolhida=cadeias()[0]?.family??null;marcar();desenhar();});
   $('busca').addEventListener('input',lista);
   try{
-   const r=await fetch('precos.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);
+   const r=await fetch('../precos.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);
    const precos=await r.json();vendas=PokeIdleCentral.vendas(precos);fim=Date.parse(precos.geradoEm);central=PokeIdleCentral.create(window);
    lerLink();if(escolhida==null)escolhida=cadeias()[0]?.family??null;marcar();desenhar();
   }catch(e){$('status').textContent='Não foi possível carregar as vendas. Recarregue a página.';$('status').classList.add('warn');}

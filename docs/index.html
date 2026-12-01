@@ -5,68 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Estimativa do preço de venda de um Pokémon do PokeIdle em Gemas, a partir das vendas recentes do mercado.">
-<title>Precificador de Pokémon</title>
-<link rel="stylesheet" href="app.css?v=495cb1dd">
+<meta name="description" content="Ferramentas para o PokeIdle: preço de um Pokémon em Gemas, tendências do mercado e comparação entre dois Pokémon.">
+<title>Tools · PokeIdle</title>
+<link rel="stylesheet" href="app.css?v=c8a57695">
 </head>
 <body>
 <header class="top">
- <div class="toptext">
-  <h1>Precificador de Pokémon</h1>
-  <p class="muted">Quanto pedir em Gemas por um Pokémon do PokeIdle, a partir das vendas recentes do mercado.</p>
- </div>
+ <nav class="toolnav" aria-label="Ferramentas">
+  <a class="brand" href="./" aria-current="page">Tools</a>
+  <a href="precificador-pokemon/">Precificador</a>
+  <a href="tendencias/">Tendências</a>
+  <a href="comparador/">Comparador</a>
+ </nav>
 </header>
-<main class="layout" id="layout">
- <form id="form" class="card" novalidate>
-  <div class="fichabar" hidden><span class="fichalabel">Ficha</span><b id="fichanome"></b><button type="button" id="trocar">Trocar ficha</button></div>
-  <h2>Ficha</h2>
-  <ol class="steps muted">
-   <li>No jogo, abra a ficha do Pokémon e clique em <b>Copiar p/ ChatGPT</b>.</li>
-   <li>Cole o texto abaixo.</li>
-   <li>Marque o Z-Move e o AoE, se ele tiver: eles não vêm no texto.</li>
-  </ol>
-  <label for="ficha">Texto da ficha</label>
-  <textarea id="ficha" rows="10" spellcheck="false" autocomplete="off" placeholder="Cole aqui o texto do botão Copiar p/ ChatGPT"></textarea>
-  <fieldset class="checkrow">
-   <legend>Adicionais</legend>
-   <label class="check"><input type="checkbox" id="zmove"> Z-Move</label>
-   <label class="check"><input type="checkbox" id="aoe"> AoE</label>
-   <p id="reset" class="hint warn" role="status" hidden>Outro Pokémon colado: Z-Move e AoE foram desmarcados. Marque os que este tem.</p>
-  </fieldset>
-  <button type="submit" id="go" disabled>Precificar</button>
-  <p id="status" class="muted small" role="status">Carregando vendas…</p>
- </form>
- <section class="card resultcard" id="resultcard" hidden>
-  <div id="result"></div>
-  <div class="sidecols">
-   <div id="extras"></div>
-   <fieldset id="sim" hidden>
-    <legend>Simular</legend>
-    <div class="simrow">
-     <div id="simformabox"><label for="simforma">Evolução</label><select id="simforma"></select></div>
-     <div><label for="simnivel">Nível</label><input type="number" id="simnivel" step="1" inputmode="numeric"></div>
-    </div>
-    <button type="button" id="simlimpar" class="link" hidden>Voltar à ficha</button>
-   </fieldset>
-  </div>
- </section>
- <section id="mercado" class="card mktpanel" hidden></section>
- <p id="aviso" class="sr" role="status"></p>
- <section id="charts" class="card wide" hidden></section>
+<div class="pagehead">
+ <h1>Tools</h1>
+ <p class="muted">Ferramentas para o PokeIdle, feitas por um jogador.</p>
+</div>
+<main class="hub">
+ <a class="card" href="precificador-pokemon/">
+  <h2>Precificador</h2>
+  <p>Cole a ficha de um Pokémon e veja quanto pedir em Gemas, a partir das vendas recentes do mercado.</p>
+ </a>
+ <a class="card" href="tendencias/">
+  <h2>Tendências</h2>
+  <p>Quanto cada cadeia evolutiva vende por dia e o preço médio por venda, nos últimos 30 dias.</p>
+ </a>
+ <a class="card" href="comparador/">
+  <h2>Comparador</h2>
+  <p>Cole as fichas de dois Pokémon e compare os stats e quanto cada um aguenta, no nível atual ou no mesmo nível.</p>
+ </a>
 </main>
 <footer class="foot muted small">
- <p>Projeto independente, sem relação com os criadores do PokeIdle. Os preços são estimativas feitas a partir de vendas públicas do mercado do jogo e não garantem nada.</p>
- <p>O texto que você cola é lido só no seu navegador: nada é enviado a nenhum servidor, e a página não acessa o jogo nem a sua conta. Sprites da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
+ <p>Projeto independente, sem relação com os criadores do PokeIdle. Sprites da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
 </footer>
-<script src="catalogo/especies.js?v=5d0b0d33" defer></script>
-<script src="catalogo/pve-power.js?v=91e6c4a9" defer></script>
-<script src="motor/market-bonuses.js?v=2b8fb2c3" defer></script>
-<script src="motor/pve-pricing.js?v=e8e37862" defer></script>
-<script src="js/central.js?v=5e19d35b" defer></script>
-<script src="js/ficha.js?v=67ae4d1b" defer></script>
-<script src="js/nota.js?v=f0647af1" defer></script>
-<script src="js/novidades.js?v=f46fe7d7" defer></script>
-<script src="js/mercado.js?v=72d38056" defer></script>
-<script src="js/app.js?v=40a27a3c" defer></script>
+<script src="js/novidades.js?v=e6436657" defer></script>
 </body>
 </html>

@@ -51,7 +51,7 @@
   if(sid)img.src=`${SPRITES}${shiny?'shiny/':''}${sid}.png`;else queueMicrotask(img.onerror);
   return img;
  }
- const linkCadeia=(c,shiny)=>`mercado.html#c=${c}&s=${shiny?1:0}`;
+ const linkCadeia=(c,shiny)=>`../tendencias/#c=${c}&s=${shiny?1:0}`;
  let alvo=null,vendas=null,fim=0,cadeiaAtual=null,listaShiny=true;
 
  // As cadeias que mais vendem (Gemas vendidas por dia na última semana), com a variação contra a semana anterior.
@@ -120,7 +120,7 @@
    nodes.push(el('h2',null,'Mercado agora'),el('p','muted small','Últimos 7 dias, comparados com os 7 anteriores.'));
    const grupos=el('div','mktgroups');grupos.append(grupo('Shiny',semanas(vendas,fim,v=>v.shiny===true)),grupo('Não shiny',semanas(vendas,fim,v=>v.shiny!==true)));
    nodes.push(grupos,tabelaTop());
-   const a=el('a','mktlink','Ver todas as cadeias');a.href='mercado.html';const p=el('p','mktfoot');p.append(a);nodes.push(p);
+   const a=el('a','mktlink','Ver todas as cadeias');a.href='../tendencias/';const p=el('p','mktfoot');p.append(a);nodes.push(p);
   }
   alvo.replaceChildren(...nodes);alvo.hidden=false;
  }

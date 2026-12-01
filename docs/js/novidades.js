@@ -3,6 +3,9 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'01/12/2026',itens:[
+   'O site agora se chama Tools e reúne as ferramentas para o PokeIdle, com um menu no topo: Precificador, Tendências e Comparador. Cada ferramenta tem o próprio endereço.',
+   'Nova ferramenta: Comparador. Cole as fichas de dois Pokémon e veja os stats lado a lado e quanto cada um aguenta contra golpes físicos e especiais, no nível atual ou com os dois no mesmo nível. Golpes, Z-Move e uma luta simulada no Ranqueado vêm depois.']},
   {data:'26/11/2026',itens:[
    'Nova página Tendências do mercado, no botão do topo: para cada cadeia evolutiva, shiny ou não shiny, um gráfico com as Gemas por venda e as vendas por dia dos últimos 30 dias, de 3 em 3 dias. Dá para ver a cadeia toda ou uma forma só, e buscar a cadeia pelo nome de qualquer forma.',
    'Embaixo do preço, o quadro Mercado mostra quantas Gemas o mercado shiny e o não shiny venderam por dia na última semana e as Gemas por venda (Gemas vendidas ÷ quantidade de vendas), com a variação contra a semana anterior. Depois de precificar, aparece também a cadeia do Pokémon colado.']},

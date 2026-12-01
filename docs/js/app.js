@@ -494,7 +494,7 @@
   $('simnivel').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();compute();}});
   $('trocar').addEventListener('click',()=>{transicao(()=>compact(null)).then(()=>{const t=$('ficha');t.focus();t.select();});});
   try{
-   const response=await fetch('precos.json',{cache:'no-cache'});if(!response.ok)throw Error(response.status);
+   const response=await fetch('../precos.json',{cache:'no-cache'});if(!response.ok)throw Error(response.status);
    precos=await response.json();rows=PokeIdleCentral.linhas(precos);central=PokeIdleCentral.create(window);
    $('status').textContent=`Vendas lidas em ${when(Date.parse(precos.geradoEm))} · ${gems(rows.length)} vendas dos últimos ${precos.janelaDias} dias.`;
    $('go').disabled=false;

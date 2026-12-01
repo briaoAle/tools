@@ -1,20 +1,26 @@
-# Precificador de Pokémon
+# Tools
 
-Estima o preço de venda, em Gemas, de um Pokémon do [PokeIdle](https://pokeidle.io). Você cola o texto do botão
-**Copiar p/ ChatGPT** da ficha do Pokémon e vê três preços: **Vender rápido**, **Preço justo** e **Esperar**, com a
-confiança do resultado e as vendas usadas na conta.
+Ferramentas para o [PokeIdle](https://pokeidle.io), num site só, com um menu no topo:
+
+- **Precificador** (`/precificador-pokemon/`): estima o preço de venda, em Gemas, de um Pokémon. Você cola o texto do
+  botão **Copiar p/ ChatGPT** da ficha do Pokémon e vê três preços: **Vender rápido**, **Preço justo** e **Esperar**,
+  com a confiança do resultado e as vendas usadas na conta.
+- **Tendências** (`/tendencias/`): quanto cada cadeia evolutiva vende por dia e o preço médio por venda, nos últimos
+  30 dias.
+- **Comparador** (`/comparador/`): cole as fichas de dois Pokémon e veja os stats lado a lado e quanto cada um aguenta
+  contra golpes físicos e especiais, no nível atual ou com os dois no mesmo nível.
 
 **Projeto independente, sem relação com os criadores do PokeIdle.**
 
-## Como usar
+## Como usar o Precificador
 
 1. No jogo, abra a ficha do Pokémon e clique em **Copiar p/ ChatGPT**. A ficha em inglês também funciona.
 2. Cole o texto na página.
 3. Marque o Z-Move e o AoE, se ele tiver: eles não vêm no texto. Mega e Mega Shiny vêm da própria ficha.
 4. Clique em **Precificar**.
 
-O texto colado é lido só no seu navegador: nada é enviado a nenhum servidor, e a página não acessa o jogo nem a
-conta de ninguém.
+O texto colado, no Precificador e no Comparador, é lido só no seu navegador: nada é enviado a nenhum servidor, e a
+página não acessa o jogo nem a conta de ninguém.
 
 ## De onde vêm os preços
 
@@ -55,7 +61,8 @@ lidas, e o botão **Novidades** lista o que mudou no site.
 
 ## Arquivos
 
-- `docs/index.html`, `docs/app.css`, `docs/js/`: a página.
+- `docs/index.html`: a página inicial. `docs/precificador-pokemon/`, `docs/tendencias/` e `docs/comparador/`: a
+  página de cada ferramenta. `docs/app.css` e `docs/js/`: o visual e os scripts, comuns a todas.
 - `docs/motor/`: o cálculo do preço.
 - `docs/catalogo/`: espécies (status base, tipos, golpes e evoluções) e a fórmula de PvE do jogo.
 - Sprites da [PokeAPI](https://github.com/PokeAPI/sprites).

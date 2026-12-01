@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Compare dois Pokémon do PokeIdle: stat a stat e quanto cada um aguenta, no nível atual ou no mesmo nível.">
+<title>Comparador · Tools</title>
+<link rel="stylesheet" href="../app.css?v=c8a57695">
+</head>
+<body>
+<header class="top">
+ <nav class="toolnav" aria-label="Ferramentas">
+  <a class="brand" href="../">Tools</a>
+  <a href="../precificador-pokemon/">Precificador</a>
+  <a href="../tendencias/">Tendências</a>
+  <a href="../comparador/" aria-current="page">Comparador</a>
+ </nav>
+</header>
+<div class="pagehead">
+ <h1>Comparador</h1>
+ <p class="muted">Dois Pokémon lado a lado no PvP: stat a stat e quanto cada um aguenta.</p>
+</div>
+<main class="cmplayout">
+ <section class="card">
+  <label for="fichaA">Pokémon A</label>
+  <textarea id="fichaA" rows="8" spellcheck="false" autocomplete="off" placeholder="Cole aqui o texto do botão Copiar p/ ChatGPT da ficha"></textarea>
+  <div class="cmpwho" id="whoA" aria-live="polite"></div>
+ </section>
+ <section class="card">
+  <label for="fichaB">Pokémon B</label>
+  <textarea id="fichaB" rows="8" spellcheck="false" autocomplete="off" placeholder="Cole aqui o texto do botão Copiar p/ ChatGPT da ficha"></textarea>
+  <div class="cmpwho" id="whoB" aria-live="polite"></div>
+ </section>
+ <section class="card wide" id="resultado" aria-live="polite">
+  <h2>Comparação</h2>
+  <p class="muted">No jogo, abra a ficha de cada Pokémon, clique em <b>Copiar p/ ChatGPT</b> e cole o texto acima.</p>
+ </section>
+</main>
+<footer class="foot muted small">
+ <p>Projeto independente, sem relação com os criadores do PokeIdle. Os stats seguem a regra de cálculo que a própria ficha do jogo descreve. Sprites da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
+ <p>O texto que você cola é lido só no seu navegador: nada é enviado a nenhum servidor, e a página não acessa o jogo nem a sua conta.</p>
+</footer>
+<script src="../catalogo/especies.js?v=5d0b0d33" defer></script>
+<script src="../catalogo/pve-power.js?v=91e6c4a9" defer></script>
+<script src="../js/central.js?v=5e19d35b" defer></script>
+<script src="../js/ficha.js?v=67ae4d1b" defer></script>
+<script src="../js/novidades.js?v=e6436657" defer></script>
+<script src="../js/comparador.js?v=60cb20f5" defer></script>
+</body>
+</html>
