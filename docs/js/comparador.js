@@ -164,10 +164,31 @@
  function cancelarArrasto(){const a=arrasto;arrasto=null;if(a){limparArrasto(a);a.fantasma?.remove();}}
  document.addEventListener('pointercancel',cancelarArrasto);
 
+ // ---- transições (02/12/2026), as mesmas do Precificador (app.js, transicao): a troca acontece na hora e cada bloco anima a
+ // partir de onde estava. O que aparece entra com fade; o que muda de tamanho cresce até o novo e o conteúdo surge por cima;
+ // o que muda de lugar desliza. Curto, só posição, tamanho e opacidade, sem depender do ajuste de animações do sistema.
+ const EASE='cubic-bezier(.2,0,0,1)',blocos=()=>[$('cmp-painel'),document.querySelector('.arenaboard'),document.querySelector('.arenasim')];
+ const visivel=e=>e&&!e.hidden&&e.getClientRects().length>0;
+ function transicao(fn){
+  const bs=blocos(),antes=new Map(bs.map(e=>[e,visivel(e)?e.getBoundingClientRect():null]));
+  if(Element.prototype.getAnimations)for(const e of bs)for(const x of [e,...e.children])for(const an of x.getAnimations())an.cancel();
+  fn();
+  if(!Element.prototype.animate)return;
+  for(const e of bs){
+   const a=antes.get(e);if(!visivel(e))continue;const b=e.getBoundingClientRect();
+   if(!a){e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:EASE});continue;}
+   const dx=a.left-b.left,dy=a.top-b.top,mudou=Math.abs(a.width-b.width)>2||Math.abs(a.height-b.height)>2;
+   if(mudou)e.animate([{width:a.width+'px',height:a.height+'px',overflow:'hidden'},{width:b.width+'px',height:b.height+'px',overflow:'hidden'}],{duration:320,easing:EASE});
+   if(Math.abs(dx)>1||Math.abs(dy)>1)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:320,easing:EASE,composite:'add'});
+   if(mudou)for(const c of e.children)c.animate([{opacity:0},{opacity:1}],{duration:200,delay:60,easing:EASE,fill:'backwards'});
+  }
+ }
  // ---- painel da esquerda: uma coisa por vez (instruções, adicionar ou ficha). Ao fechar, o foco volta para quem abriu.
  function mostrar(id,origemEl){
-  for(const x of ['dlg','ficha'])$(x).hidden=x!==id;
-  const aberto=id!=='p-vazio';$('cmp-painel').hidden=!aberto;$('arena').classList.toggle('temficha',aberto);
+  const aberto=id!=='p-vazio';
+  // Só anima quando o painel abre ou fecha (as colunas mudam); trocar de Pokémon com a ficha aberta é direto.
+  const muda=()=>{for(const x of ['dlg','ficha'])$(x).hidden=x!==id;$('cmp-painel').hidden=!aberto;$('arena').classList.toggle('temficha',aberto);};
+  if($('cmp-painel').hidden===aberto)transicao(muda);else muda();
   if(id==='p-vazio'){const k=origem;origem=null;desenhar();if(k)setTimeout(()=>{const e=[...document.querySelectorAll('button')].find(b=>chaveDe(b)===k);e?.focus();},0);return;}
   if(origemEl)origem=chaveDe(origemEl);
   if(innerWidth<1200)$('cmp-painel').scrollIntoView({block:'start'});
@@ -327,7 +348,7 @@
   if(m.t==='progresso'){$('prog').value=m.total?m.feitas/m.total:0;return;}
   fimDaSimulacao();
   if(m.t==='cancelado'){avisoSim('Simulação cancelada.');return;}
-  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};mostrarAba('aba-sim');veredito();if(innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});}
+  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};transicao(()=>{mostrarAba('aba-sim');veredito();});if(innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});}
  }
  // Margem de 95% da % de vitória.
  const margem=(v,n)=>{const p=v/n;return 1.96*Math.sqrt(p*(1-p)/n)*100;};
@@ -421,7 +442,7 @@
    row.append(sub('Detalhes',...(det.length?[el('div','muted small',det.join(' · '))]:[]),prot));
    if(i>=3&&!fraqMais)row.hidden=true;s1.append(row);
   });
-  if(frs.length>3){const b=el('button','toggle',fraqMais?'Mostrar menos':`Mostrar mais (${frs.length-3})`);b.type='button';b.setAttribute('aria-expanded',String(fraqMais));b.addEventListener('click',()=>{fraqMais=!fraqMais;desenharFraquezas();});s1.append(b);}
+  if(frs.length>3){const b=el('button','toggle',fraqMais?'Mostrar menos':`Mostrar mais (${frs.length-3})`);b.type='button';b.setAttribute('aria-expanded',String(fraqMais));b.addEventListener('click',()=>transicao(()=>{fraqMais=!fraqMais;desenharFraquezas();}));s1.append(b);}
   // 2. Físico × especial
   const fis=P.fisico/(P.total||1),s2=secao(box,'fe',`Físico × especial · ${pct.format(fis*100)}% físico`,`O dano ${fraqModo==='adv'?'dele':'do top 100'} é ${pct.format(fis*100)}% físico (ATK) e ${pct.format((1-fis)*100)}% especial (SP.ATK).`);
   const fe=el('div','febar'),ff=el('span','feF'),fsp=el('span','feE');ff.style.width=`${Math.round(fis*100)}%`;fsp.style.width=`${Math.round((1-fis)*100)}%`;fe.append(ff,fsp);s2.append(fe);
@@ -473,7 +494,9 @@
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
-  for(const aba of ['aba-sim','aba-fraq'])$(aba).addEventListener('click',()=>mostrarAba(aba));
+  for(const aba of ['aba-sim','aba-fraq'])$(aba).addEventListener('click',()=>{if($(aba).getAttribute('aria-pressed')!=='true')transicao(()=>mostrarAba(aba));});
+  // Abrir e fechar as seções da coluna da direita também anima (o details nativo abriria de uma vez).
+  document.querySelector('.arenasim').addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm||sm.parentElement.tagName!=='DETAILS')return;e.preventDefault();const d=sm.parentElement;transicao(()=>{d.open=!d.open;});});
   $('dlg-modo-lista').addEventListener('click',()=>modo('lista'));$('dlg-modo-ficha').addEventListener('click',()=>modo('ficha'));
   $('dlg-busca').addEventListener('input',listar);$('dlg-ok').addEventListener('click',confirmar);$('dlg-sel').addEventListener('dblclick',confirmar);
   for(const id of ['f-especie','f-nivel','f-qualidade','f-potencia','f-shiny','f-zmove','f-fisico'])$(id).addEventListener('change',lerCamposFicha);

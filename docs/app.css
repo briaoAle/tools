@@ -360,9 +360,7 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .simrow2{display:flex;gap:12px;align-items:center}
 #simular{width:100%;padding:8px 16px;background:var(--primary);border-color:var(--primary-line);font-weight:600}.simbar{margin-top:12px}
 #prog{width:100%;margin:10px 0 4px;accent-color:var(--ok)}
-#veredito .gauge{margin:4px 0 0;transition:opacity 150ms ease-out}
-@starting-style{#veredito .gauge{opacity:0}}
-@media (prefers-reduced-motion:reduce){#veredito .gauge{transition:none}}
+#veredito .gauge{margin:4px 0 0}
 .gauge.ruim .price.main b{color:var(--bad)}.gauge.ruim .track{background:linear-gradient(90deg,var(--line),var(--bad) var(--at,50%),var(--line))}
 .gauge.empate .price.main b{color:var(--warning)}.gauge.empate .track{background:linear-gradient(90deg,var(--line),var(--warning) var(--at,50%),var(--line))}
 .duasreguas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-4)}
