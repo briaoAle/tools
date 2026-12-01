@@ -143,7 +143,7 @@ th[aria-sort] button{color:var(--text)}
 .confidence .meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--line),var(--ok))}
 .confidence.low .meter i{background:linear-gradient(90deg,var(--line),var(--bad))}.confidence.mid .meter i{background:linear-gradient(90deg,var(--line),var(--warning))}
 .summary{margin:8px 0;padding-left:20px}details.sub{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px}details.sub>summary{cursor:pointer;font-weight:600}
-table.sales .sprite.small,table.sales .nosprite.small{width:28px;height:28px}table.sales td{padding-top:4px;padding-bottom:4px}
+table.sales .sprite.small,table.sales .nosprite.small{width:28px;height:28px}
 table.sales+.toggle,div>.toggle{margin-top:8px}
 .scatter .sale.over{fill:none;stroke:var(--muted);stroke-width:1.5}.scatter.dense .sale.over{fill:none;stroke:var(--muted);fill-opacity:1}
 .sheetstats{margin:4px 0;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -265,6 +265,10 @@ header.top{view-transition-name:topo}
 table.sales{width:100%}table.sales th,table.sales td{padding:6px 16px}
 /* Cabeçalho sem botão (Forma) igual aos que ordenam; Observação é texto: à esquerda, como o cabeçalho. */
 table.sales th{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}table.sales .obs{text-align:left}
+/* Revisão de UI (30/11/2026): números sempre à direita, mesmo na 1ª coluna; só Forma e Observação à esquerda. No celular,
+   menos espaço entre colunas para rolar menos de lado. */
+table.sales th:first-child,table.sales td:first-child{text-align:right}table.sales th.name,table.sales td.name{text-align:left}
+@media (max-width:600px){table.sales th,table.sales td{padding:6px 8px}}
 @media (max-width:600px){.trendchart.mini .axis{font-size:15px}}
 /* Celular: áreas de toque de 44 px. */
 @media (pointer:coarse){button,.newsbtn,.switch button,.toggle,th button{min-height:44px}.check{padding:10px 0}.check input{width:18px;height:18px}button.linkrow{padding:8px 0}}

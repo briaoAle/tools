@@ -217,39 +217,43 @@
  // e vendida hoje). Abre pela Proximidade,
  // com 10 linhas e "Mostrar mais". Ordenação pelo cabeçalho: 1º clique do maior para o menor, 2º inverte.
  const share=x=>!Number.isFinite(x)?'–':x>=.001?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:x>=.1?0:1})+'%':'< 0,1%';
- // Tempo até vender de cada venda (30/11/2026): minutos do último preço do anúncio até a venda (precos.json, espera); "–" nas
- // vendas sem anúncio casado, que são as de antes de 25/11 ou as que o Coletor não viu anunciadas. Quando o Pokémon esteve à
- // venda antes, com outro preço ou em outro anúncio do mesmo vendedor, vem também o tempo total desde o 1º anúncio
- // (esperaTotal), com quantos anúncios e mudanças de preço houve.
- const espera=m=>m==null?'–':m<90?`${Math.max(1,m)} min`:m<48*60?`${Math.round(m/60)} h`:`${(m/1440).toFixed(1).replace('.',',')} dias`;
+ // Tempo até vender de cada venda (30/11/2026), em duas colunas: "À venda por" é o tempo total desde o 1º anúncio do mesmo
+ // Pokémon pelo mesmo vendedor e moeda (precos.json, esperaTotal, somando reanúncios e mudanças de preço); "Último preço" é do
+ // último preço do anúncio até a venda (espera). "–" quando não se sabe: vendas de antes de 25/11, anúncios que o Coletor não
+ // viu, ou corrente que começa antes do registro.
+ // Até 90 min em minutos; depois horas (uma casa abaixo de 10 h) e dias, sem ",0".
+ const dec=x=>x.toFixed(1).replace(/\.0$/,'').replace('.',',');
+ const espera=m=>m==null?'–':m<90?`${Math.max(1,m)} min`:m<48*60?`${m<600?dec(m/60):Math.round(m/60)} h`:`${dec(m/1440)} dias`;
  const plural=(n,um,varios)=>`${n} ${n===1?um:varios}`;
- function esperaCell(c){
-  const td=el('td',null,espera(c.espera));
-  if(c.espera==null||c.esperaTotal==null||c.esperaTotal-c.espera<5)return td;
-  td.append(el('span','muted small',` · ${espera(c.esperaTotal)} no total`));
+ // Sem tempo total, diz o porquê: venda de antes do registro dos anúncios ou anúncio não visto.
+ let registroDesde=Infinity;
+ function totalCell(c){
+  // Último preço conhecido mas início antes do registro: o total é pelo menos o último preço.
+  if(c.esperaTotal==null)return c.espera!=null?el('td',null,'≥ '+espera(c.espera)):el('td','muted',c.at<registroDesde?'sem registro':'não visto');
+  const td=el('td',null,espera(c.esperaTotal));
   const parts=[];if(c.anuncios>1)parts.push(plural(c.anuncios,'anúncio','anúncios')+' do mesmo vendedor');if(c.edicoes>0)parts.push(plural(c.edicoes,'mudança de preço','mudanças de preço'));
-  td.title=`${espera(c.espera)} no último preço; ${espera(c.esperaTotal)} desde o 1º anúncio deste Pokémon`+(parts.length?` (${parts.join(', ')})`:'')+'. Uma venda rápida logo depois de baixar o preço ou de anunciar de novo diz pouco sobre o preço justo.';
+  if(parts.length)td.title=parts.join(', ');
   return td;
  }
  let esperaDe=null;
- function salesTable(comps,showForm){
-  if(!esperaDe){esperaDe=new Map();for(const x of rows){const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,anuncios:x.anuncios??null,edicoes:x.edicoes??null});}}
+ function salesTable(comps,showForm,labelId){
+  if(!esperaDe){esperaDe=new Map();for(const x of rows){if(x.espera!=null&&x.at<registroDesde)registroDesde=x.at;const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,anuncios:x.anuncios??null,edicoes:x.edicoes??null});}}
   comps=comps.map(c=>({...c,espera:null,esperaTotal:null,anuncios:null,edicoes:null,...esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)}));
-  const cols=[{key:'closeness',label:'Parecida com a sua'},{key:'price',label:'Gemas'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'espera',label:'Tempo até vender'}];
+  const cols=[{key:'closeness',label:'Parecida com a sua'},{key:'price',label:'Gemas'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'esperaTotal',label:'À venda por'},{key:'espera',label:'Último preço'}];
   showForm=showForm&&new Set(comps.map(c=>c.name)).size>1;
   let sort={key:'closeness',dir:'desc'},open=false;const FIRST=10;
   const table=el('table','sales'),head=el('tr'),body=el('tbody'),more=el('button','toggle');table.append(el('thead'),body);table.tHead.append(head);more.type='button';
   more.addEventListener('click',()=>{open=!open;draw();});
   function draw(){
    // A coluna Observação só aparece quando alguma venda da lista completa tem observação: assim ela não some ao ordenar.
-   const sign=sort.dir==='asc'?1:-1,list=[...comps].sort((a,b)=>((a[sort.key]??-1)-(b[sort.key]??-1))*sign||b.at-a.at),hasObs=comps.some(c=>c.uncertain||c.zmove||c.aoe),obsHead=el('th','obs','Observação');obsHead.scope='col';
-   const formHead=el('th',null,'Forma');formHead.scope='col';
-   head.replaceChildren(...(showForm?[formHead]:[]),...cols.map(c=>{const th=el('th');th.scope='col';const b=el('button',null,c.label+(sort.key===c.key?(sort.dir==='asc'?' ↑':' ↓'):''));b.type='button';
+   const sign=sort.dir==='asc'?1:-1,list=[...comps].sort((a,b)=>{const x=a[sort.key],y=b[sort.key];return (x==null||y==null?(x==null)-(y==null):(x-y)*sign)||b.at-a.at;}),hasObs=comps.some(c=>c.uncertain||c.zmove||c.aoe),obsHead=el('th','obs','Observação');obsHead.scope='col';
+   const formHead=el('th','name','Forma');formHead.scope='col';
+   head.replaceChildren(...(showForm?[formHead]:[]),...cols.map(c=>{const th=el('th');th.scope='col';const b=el('button',null,c.label);b.type='button';if(sort.key===c.key){const arrow=el('span',null,sort.dir==='asc'?' ↑':' ↓');arrow.setAttribute('aria-hidden','true');b.append(arrow);}
     if(sort.key===c.key)th.setAttribute('aria-sort',sort.dir==='asc'?'ascending':'descending');
-    if(c.key==='share')th.title='Quanto esta venda conta de fato no preço. É uma mediana: uma venda muito cara ou muito barata conta como uma venda acima ou abaixo do meio, não pelo valor.';
     if(c.key==='price')th.title='Valor pago na venda, com os Adicionais dela (pelo preço daquele dia)';
     if(c.key==='pve')th.title='PvE sem Adicionais, no Nv 100 e na última evolução. Por isso costuma ser diferente do Poder que a ficha mostra, calculado no nível e na forma atuais.';
-    if(c.key==='espera')th.title='Do último preço do anúncio até a venda; quando o Pokémon já estava à venda antes (outro preço ou outro anúncio do mesmo vendedor), também o tempo total desde o 1º anúncio. Só existe para vendas a partir de 25/11, quando os anúncios passaram a ser registrados.';
+    if(c.key==='esperaTotal')th.title='Tempo desde o 1º anúncio deste Pokémon pelo mesmo vendedor até a venda, somando reanúncios e mudanças de preço. Só existe para vendas a partir de 25/11, quando os anúncios passaram a ser registrados.';
+    if(c.key==='espera')th.title='Tempo do último preço do anúncio até a venda. Muito menor que "À venda por" quer dizer que o preço mudou pouco antes de vender, o que pode ser venda combinada.';
     if(c.key==='closeness')th.title='O quanto esta venda se parece com o seu Pokémon em nível, PvE, Nota, data e por ser Mega ou não (100% = idêntica e vendida hoje). Não olha o preço pago.';
     b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:sort.dir==='asc'?'desc':'asc'}:{key:c.key,dir:'desc'};draw();};th.append(b);return th;}),...(hasObs?[obsHead]:[]));
    body.replaceChildren(...list.slice(0,open?list.length:FIRST).map(c=>{
@@ -259,12 +263,21 @@
     for(const [on,label]of [[c.zmove,'Z-Move'],[c.aoe,'AoE']])if(on){const m=el('span',c.uncertain?'warn':null,label+(c.uncertain?' (incerto)':''));m.title=c.uncertain?late:'A venda tinha este Adicional; o valor dele já está somado em Gemas';marks.push(m);}
     if(c.uncertain&&!c.zmove&&!c.aoe){const m=el('span','warn','Adicional incerto');m.title='A cotação dos Adicionais desta venda é de outro dia';marks.push(m);}
     marks.forEach((m,i)=>{if(i)obs.append(' · ');obs.append(m);});
-    tr.title=`${c.name}${c.shiny?' shiny':''}`;
-    if(showForm)tr.append(el('td',null,c.name));
-    tr.append(el('td',null,share(c.closeness)),price,el('td',null,gems(c.level)),el('td',null,Number.isFinite(c.nota)?METRICS.nota.fmt(c.nota):'–'),el('td',null,Number.isFinite(c.pve)?gems(c.pve):'–'),el('td',null,when(c.at)),esperaCell(c));if(hasObs)tr.append(obs);return tr;}));
-   more.hidden=list.length<=FIRST;more.textContent=open?'Mostrar menos':`Mostrar mais (${list.length-FIRST})`;
+    if(showForm)tr.append(el('td','name',c.name));
+    tr.append(el('td',null,share(c.closeness)),price,el('td',null,gems(c.level)),el('td',null,Number.isFinite(c.nota)?METRICS.nota.fmt(c.nota):'–'),el('td',null,Number.isFinite(c.pve)?gems(c.pve):'–'),el('td',null,when(c.at)),totalCell(c),el('td',null,espera(c.espera)));if(hasObs)tr.append(obs);return tr;}));
+   more.hidden=list.length<=FIRST;more.setAttribute('aria-expanded',String(open));more.textContent=open?'Mostrar menos':`Mostrar mais (${list.length-FIRST})`;
   }
-  draw();const wrap=el('div','tablewrap');wrap.append(table);const box=el('div');box.append(wrap,more);return box;
+  if(labelId)table.setAttribute('aria-labelledby',labelId);
+  // O que cada coluna quer dizer, visível também no celular (o title dos cabeçalhos só aparece com mouse).
+  const help=el('details','sub colhelp'),items=el('ul','summary small');help.append(el('summary',null,'O que significa cada coluna'),items);
+  for(const [t,d] of [['Parecida com a sua','o quanto a venda se parece com o seu Pokémon em nível, PvE, Nota, data e por ser Mega ou não (100% = idêntica e vendida hoje). Não olha o preço pago.'],
+   ['Gemas','valor pago, com os Adicionais da venda (pelo preço daquele dia).'],
+   ['PvE','sem Adicionais, no Nv 100 e na última evolução; por isso difere do Poder da ficha.'],
+   ['À venda por','do 1º anúncio deste Pokémon pelo mesmo vendedor até a venda, somando reanúncios e mudanças de preço. Registrado desde 25/11: antes disso aparece "sem registro"; "≥" quando o 1º anúncio é de antes do registro; "não visto" é anúncio que não chegou a ser lido.'],
+   ['Último preço','do último preço do anúncio até a venda. Bem menor que "À venda por" quer dizer que o preço mudou pouco antes de vender, o que pode ser venda combinada.'],
+   ['Observação','Z-Move e AoE que a venda tinha (já somados em Gemas). "Incerto": a venda foi lida depois e eles podem ter sido aplicados pelo comprador, ou a cotação dos Adicionais é de outro dia.']]){
+   const li=el('li');li.append(el('b',null,t+': '),d);items.append(li);}
+  draw();const wrap=el('div','tablewrap');wrap.append(table);const box=el('div');box.append(wrap,more,help);return box;
  }
 
  // Números da ficha ao lado da sprite, os mesmos dos tooltips do gráfico e da tabela de vendas.
@@ -373,10 +386,10 @@
    if(chart){const [tools,...rest]=chart;left.append(head(`Vendas ${chainOf(r).of}`,tools),...rest);}else if(precos.teste?.precificadas){const all=el('div','chartfallback');all.append(...generic(precos.teste,'h4'));left.append(all);}
    row.append(left);if(levels.length){const [,...rest]=levels;right.append(head('Preço por nível'),...rest);row.append(right);}
    below.push(row);}
-  if(r.comps?.length){below.push(el("h4",'saleshead',`Vendas ${chainOf(r).of} que mais pesaram no preço`));
+  if(r.comps?.length){{const h=el("h4",'saleshead',`Vendas ${chainOf(r).of} que mais pesaram no preço`);h.id='saleshead';below.push(h);}
    // Cadeia evolutiva com pouco peso (04/11/2026): avisa que o preço veio de outras espécies, para a tabela não parecer a base dele.
    if((r.weight||0)<.1)below.push(el('p','small muted',`Só ${pct(r.weight||0)<1?'menos de 1':pct(r.weight||0)}% do preço vem destas vendas ${chainOf(r).of}: o resto vem de outras espécies, primeiro as com os mesmos tipos.`));
-   below.push(salesTable(r.comps,chainOf(r).hasChain));}
+   below.push(salesTable(r.comps,chainOf(r).hasChain,'saleshead'));}
   // Auditoria por último na página (04/11/2026), depois dos gráficos e da tabela de vendas.
   if(r.available)below.push(confidence(precos.teste,r));
   show(nodes,below,extras);
