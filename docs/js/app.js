@@ -217,10 +217,10 @@
  // e vendida hoje). Abre pela Proximidade,
  // com 10 linhas e "Mostrar mais". Ordenação pelo cabeçalho: 1º clique do maior para o menor, 2º inverte.
  const share=x=>!Number.isFinite(x)?'–':x>=.001?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:x>=.1?0:1})+'%':'< 0,1%';
- // Tempo até vender de cada venda (30/11/2026), em duas colunas: "À venda por" é o tempo total desde o 1º anúncio do mesmo
- // Pokémon pelo mesmo vendedor e moeda (precos.json, esperaTotal, somando reanúncios e mudanças de preço); "Último preço" é do
- // último preço do anúncio até a venda (espera). "–" quando não se sabe: vendas de antes de 25/11, anúncios que o Coletor não
- // viu, ou corrente que começa antes do registro.
+ // Tempo até vender de cada venda (30/11/2026), em duas colunas: "À venda por" é da criação do anúncio vendido até a venda
+ // (precos.json, esperaTotal, com as mudanças de preço dentro dele; anúncio tirado e feito de novo conta do novo); "Último
+ // preço" é do último preço do anúncio até a venda (espera). Sem dado: vendas de antes de 25/11 ou anúncios que o Coletor não
+ // viu.
  // Até 90 min em minutos; depois horas (uma casa abaixo de 10 h) e dias, sem ",0".
  const dec=x=>x.toFixed(1).replace(/\.0$/,'').replace('.',',');
  const espera=m=>m==null?'–':m<90?`${Math.max(1,m)} min`:m<48*60?`${m<600?dec(m/60):Math.round(m/60)} h`:`${dec(m/1440)} dias`;
@@ -231,14 +231,13 @@
   // Último preço conhecido mas início antes do registro: o total é pelo menos o último preço.
   if(c.esperaTotal==null)return c.espera!=null?el('td',null,'≥ '+espera(c.espera)):el('td','muted',c.at<registroDesde?'sem registro':'não visto');
   const td=el('td',null,espera(c.esperaTotal));
-  const parts=[];if(c.anuncios>1)parts.push(plural(c.anuncios,'anúncio','anúncios')+' do mesmo vendedor');if(c.edicoes>0)parts.push(plural(c.edicoes,'mudança de preço','mudanças de preço'));
-  if(parts.length)td.title=parts.join(', ');
+  if(c.edicoes>0)td.title=plural(c.edicoes,'mudança de preço','mudanças de preço')+' neste anúncio';
   return td;
  }
  let esperaDe=null;
  function salesTable(comps,showForm,labelId){
-  if(!esperaDe){esperaDe=new Map();for(const x of rows){if(x.espera!=null&&x.at<registroDesde)registroDesde=x.at;const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,anuncios:x.anuncios??null,edicoes:x.edicoes??null});}}
-  comps=comps.map(c=>({...c,espera:null,esperaTotal:null,anuncios:null,edicoes:null,...esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)}));
+  if(!esperaDe){esperaDe=new Map();for(const x of rows){if(x.espera!=null&&x.at<registroDesde)registroDesde=x.at;const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,edicoes:x.edicoes??null});}}
+  comps=comps.map(c=>({...c,espera:null,esperaTotal:null,edicoes:null,...esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)}));
   const cols=[{key:'closeness',label:'Parecida com a sua'},{key:'price',label:'Gemas'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'esperaTotal',label:'À venda por'},{key:'espera',label:'Último preço'}];
   showForm=showForm&&new Set(comps.map(c=>c.name)).size>1;
   let sort={key:'closeness',dir:'desc'},open=false;const FIRST=10;
@@ -252,7 +251,7 @@
     if(sort.key===c.key)th.setAttribute('aria-sort',sort.dir==='asc'?'ascending':'descending');
     if(c.key==='price')th.title='Valor pago na venda, com os Adicionais dela (pelo preço daquele dia)';
     if(c.key==='pve')th.title='PvE sem Adicionais, no Nv 100 e na última evolução. Por isso costuma ser diferente do Poder que a ficha mostra, calculado no nível e na forma atuais.';
-    if(c.key==='esperaTotal')th.title='Tempo desde o 1º anúncio deste Pokémon pelo mesmo vendedor até a venda, somando reanúncios e mudanças de preço. Só existe para vendas a partir de 25/11, quando os anúncios passaram a ser registrados.';
+    if(c.key==='esperaTotal')th.title='Tempo da criação do anúncio até a venda, contando as mudanças de preço dentro dele (um anúncio tirado e feito de novo conta do novo). Só existe para vendas a partir de 25/11, quando os anúncios passaram a ser registrados.';
     if(c.key==='espera')th.title='Tempo do último preço do anúncio até a venda. Muito menor que "À venda por" quer dizer que o preço mudou pouco antes de vender, o que pode ser venda combinada.';
     if(c.key==='closeness')th.title='O quanto esta venda se parece com o seu Pokémon em nível, PvE, Nota, data e por ser Mega ou não (100% = idêntica e vendida hoje). Não olha o preço pago.';
     b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:sort.dir==='asc'?'desc':'asc'}:{key:c.key,dir:'desc'};draw();};th.append(b);return th;}),...(hasObs?[obsHead]:[]));
@@ -273,7 +272,7 @@
   for(const [t,d] of [['Parecida com a sua','o quanto a venda se parece com o seu Pokémon em nível, PvE, Nota, data e por ser Mega ou não (100% = idêntica e vendida hoje). Não olha o preço pago.'],
    ['Gemas','valor pago, com os Adicionais da venda (pelo preço daquele dia).'],
    ['PvE','sem Adicionais, no Nv 100 e na última evolução; por isso difere do Poder da ficha.'],
-   ['À venda por','do 1º anúncio deste Pokémon pelo mesmo vendedor até a venda, somando reanúncios e mudanças de preço. Registrado desde 25/11: antes disso aparece "sem registro"; "≥" quando o 1º anúncio é de antes do registro; "não visto" é anúncio que não chegou a ser lido.'],
+   ['À venda por','da criação do anúncio até a venda, contando as mudanças de preço dentro dele. Se o vendedor tirou o anúncio e anunciou de novo, conta do anúncio novo. Registrado desde 25/11: antes disso aparece "sem registro"; "≥" quando o 1º anúncio é de antes do registro; "não visto" é anúncio que não chegou a ser lido.'],
    ['Último preço','do último preço do anúncio até a venda. Bem menor que "À venda por" quer dizer que o preço mudou pouco antes de vender, o que pode ser venda combinada.'],
    ['Observação','Z-Move e AoE que a venda tinha (já somados em Gemas). "Incerto": a venda foi lida depois e eles podem ter sido aplicados pelo comprador, ou a cotação dos Adicionais é de outro dia.']]){
    const li=el('li');li.append(el('b',null,t+': '),d);items.append(li);}
