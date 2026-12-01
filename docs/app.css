@@ -430,3 +430,16 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .flutua:not(.folha){max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
 #ficha .fichatab input{width:3.6em;height:26px;padding:1px 4px}#ficha .passo button{line-height:18px}#ficha .fichatab td{padding:3px 5px}
 .fcaixa{padding:5px 7px}#ficha .fsub{margin-top:10px}
+/* Botões e 'colar' da ficha no mesmo padrão das caixas (02/12/2026). */
+#ficha details.colar{margin:10px 0 0;padding:0;border:0;background:none}
+#ficha details.colar>summary{padding:4px 0;font-size:var(--fs-note);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer}
+#ficha details.colar>summary:hover{color:var(--text)}
+#ficha details.colar textarea{font-size:12px}
+#ficha .acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#ficha .acoes button,#f-usar{padding:5px 8px;font-size:13px;line-height:20px;border-radius:6px;border:1px solid var(--line);background:var(--raised);color:var(--text)}
+#ficha .acoes button:hover:not(:disabled),#f-usar:hover{background:var(--hover);border-color:var(--box)}
+#ficha .acoes .principal{grid-column:1/-1;background:var(--primary);border-color:var(--primary-line)}
+#ficha .acoes .principal:disabled{background:var(--raised);border-color:var(--line);color:var(--faint);opacity:1}
+#ficha .acoes .perigo{color:var(--bad)}
+#ficha .acoes .pendente{grid-column:1/-1;margin:-2px 0 2px;font-size:12px}
+@media (max-width:420px){#ficha .acoes{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -309,7 +309,7 @@
    if(ficha.qual==='cand')botao('Tirar o Candidato',()=>{guardarDesfazer(`Candidato ${nomeDe(p.cand)} tirado.`);p.cand=null;atualizar();abrirFicha(ficha.lado,ficha.i,'pk');});
   }else botao('Trocar Pokémon',()=>abrirDialogo({tipo:'trocar',lado:1,i:ficha.i}));
   if(p.casa!=null)botao('Voltar ao banco',()=>{p.casa=null;atualizar();abrirFicha(ficha.lado,ficha.i,ficha.qual);});
-  botao('Tirar do time',()=>{guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);lados[ficha.lado].pecas.splice(ficha.i,1);ficha=null;mostrar('p-vazio');atualizar();});
+  botao('Tirar do time',()=>{guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);lados[ficha.lado].pecas.splice(ficha.i,1);ficha=null;mostrar('p-vazio');atualizar();},'perigo');
  }
  function lerCamposFicha(){
   const r=ficha.rascunho;if(ficha.lado!==0)return;
