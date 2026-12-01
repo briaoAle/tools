@@ -134,7 +134,8 @@
  // banco, sempre no mesmo lado. Sem arrastar, o clique abre a ficha. Um dedo por vez.
  let arrasto=null,ignorarCliqueAte=0;
  function arrastavel(node,lado,i){node.addEventListener('pointerdown',e=>{if(e.button!==0||arrasto)return;arrasto={lado,i,x:e.clientX,y:e.clientY,id:e.pointerId,node,ativo:false,fantasma:null,alvo:null};});}
- function alvoDoPonto(x,y){const t=document.elementFromPoint(x,y)?.closest('[data-casa],[data-banco]');if(!t||!arrasto)return null;const lado=Number(t.dataset.lado??t.dataset.banco);return lado===arrasto.lado?t:null;}
+ // A casa ou o banco do mesmo lado embaixo do ponto (o lado vem do arrasto, que já pode ter terminado).
+ function alvoDoPonto(x,y,ladoArrasto){const t=document.elementFromPoint(x,y)?.closest('[data-casa],[data-banco]');if(!t)return null;const lado=Number(t.dataset.lado??t.dataset.banco);return lado===ladoArrasto?t:null;}
  const moverFantasma=(f,x,y)=>{f.style.transform=`translate3d(${x-28}px,${y-28}px,0)`;};
  function limparArrasto(a){a.node.classList.remove('arrastando');document.body.classList.remove('arrastando-agora');a.alvo?.classList.remove('alvo');try{a.node.releasePointerCapture?.(a.id);}catch{}}
  document.addEventListener('pointermove',e=>{
@@ -142,12 +143,12 @@
   if(!a.ativo){if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return;a.ativo=true;a.fantasma=sprite(lados[a.lado].pecas[a.i].pk,'fantasma');document.body.append(a.fantasma);
    a.node.classList.add('arrastando');document.body.classList.add('arrastando-agora');try{a.node.setPointerCapture?.(a.id);}catch{}}
   e.preventDefault();moverFantasma(a.fantasma,e.clientX,e.clientY);
-  const alvo=alvoDoPonto(e.clientX,e.clientY);if(alvo!==a.alvo){a.alvo?.classList.remove('alvo');alvo?.classList.add('alvo');a.alvo=alvo;}
+  const alvo=alvoDoPonto(e.clientX,e.clientY,a.lado);if(alvo!==a.alvo){a.alvo?.classList.remove('alvo');alvo?.classList.add('alvo');a.alvo=alvo;}
  },{passive:false});
  document.addEventListener('pointerup',e=>{
   const a=arrasto;if(!a||e.pointerId!==a.id)return;arrasto=null;if(!a.ativo)return;
   limparArrasto(a);ignorarCliqueAte=Date.now()+350;
-  const alvo=alvoDoPonto(e.clientX,e.clientY);
+  const alvo=alvoDoPonto(e.clientX,e.clientY,a.lado);
   if(!alvo){
    // Soltou fora: a figura volta para onde saiu e some.
    const r=a.node.getBoundingClientRect(),f=a.fantasma;f.classList.add('volta');moverFantasma(f,r.left+r.width/2,r.top+r.height/2);
