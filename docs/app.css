@@ -381,7 +381,7 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .fsec{padding:8px 10px;border:1px solid var(--line);border-radius:8px}.fsec[open]>summary{margin-bottom:6px}
 #fraq .toggle{margin-top:6px}.frow[hidden]{display:none}
 .ladobar .conta{font-variant-numeric:tabular-nums}
-body.arrastando-agora .banco{min-height:44px}.banco:empty{min-height:0;margin:2px 0}
+.ladobar.soltavel,.banco.soltavel:not(:empty){outline:1px dashed var(--box);outline-offset:3px;border-radius:6px}.ladobar.alvo{outline:2px dashed var(--ok);outline-offset:3px}.banco:empty{min-height:0;margin:2px 0}
 .simbar #cancelar{margin-top:6px}
 .pktab .pkcab{flex-wrap:nowrap;gap:4px}.pktab .pkcab img{width:28px;height:28px}.pktab .pkcab b{font-size:13px}
 .pktab .pksub{font-size:12px}

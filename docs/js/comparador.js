@@ -8,7 +8,7 @@
  'use strict';
  const SPRITES='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
  const ORDEM=['hp','atk','def','spAtk','spDef','speed'],ROTULOS=['HP','ATK','DEF','SP.ATK','SP.DEF','SPD'];
- const LUTAS=500,MAX_TIME=5;
+ const LUTAS=1000,MAX_TIME=5;
  const $=id=>document.getElementById(id);
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
  const inteiro=new Intl.NumberFormat('pt-BR'),pct=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}),compacto=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}),decimal=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
@@ -137,11 +137,12 @@
  // A casa ou o banco do mesmo lado embaixo do ponto (o lado vem do arrasto, que já pode ter terminado).
  function alvoDoPonto(x,y,ladoArrasto){const t=document.elementFromPoint(x,y)?.closest('[data-casa],[data-banco]');if(!t)return null;const lado=Number(t.dataset.lado??t.dataset.banco);return lado===ladoArrasto?t:null;}
  const moverFantasma=(f,x,y)=>{f.style.transform=`translate3d(${x-28}px,${y-28}px,0)`;};
- function limparArrasto(a){a.node.classList.remove('arrastando');document.body.classList.remove('arrastando-agora');a.alvo?.classList.remove('alvo');try{a.node.releasePointerCapture?.(a.id);}catch{}}
+ const soltaveis=lado=>document.querySelectorAll(`[data-banco="${lado}"]`);
+ function limparArrasto(a){a.node.classList.remove('arrastando');document.body.classList.remove('arrastando-agora');for(const e of soltaveis(a.lado))e.classList.remove('soltavel');a.alvo?.classList.remove('alvo');try{a.node.releasePointerCapture?.(a.id);}catch{}}
  document.addEventListener('pointermove',e=>{
   const a=arrasto;if(!a||e.pointerId!==a.id)return;
   if(!a.ativo){if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return;a.ativo=true;a.fantasma=sprite(lados[a.lado].pecas[a.i].pk,'fantasma');document.body.append(a.fantasma);
-   a.node.classList.add('arrastando');document.body.classList.add('arrastando-agora');try{a.node.setPointerCapture?.(a.id);}catch{}}
+   a.node.classList.add('arrastando');document.body.classList.add('arrastando-agora');for(const e of soltaveis(a.lado))e.classList.add('soltavel');try{a.node.setPointerCapture?.(a.id);}catch{}}
   e.preventDefault();moverFantasma(a.fantasma,e.clientX,e.clientY);
   const alvo=alvoDoPonto(e.clientX,e.clientY,a.lado);if(alvo!==a.alvo){a.alvo?.classList.remove('alvo');alvo?.classList.add('alvo');a.alvo=alvo;}
  },{passive:false});
@@ -538,6 +539,7 @@
  }
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
+  {const lb=document.querySelectorAll('.arenaboard .ladobar');lb[0].dataset.banco='1';lb[1].dataset.banco='0';}
   $('advjog').addEventListener('change',e=>{if(e.target.value!=='')carregarTime(1,Number(e.target.value));});
   $('meunick').addEventListener('change',e=>{if(e.target.value!=='')carregarTime(0,Number(e.target.value));e.target.value='';});
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_TIME)aviso('O time já tem 5 Pokémon. Tire um para adicionar outro.');else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
