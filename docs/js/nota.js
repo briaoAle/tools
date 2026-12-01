@@ -1,12 +1,13 @@
 // Nota da Calculadora (0 a 10 dentro da espécie), pela fórmula do código público do jogo (shared/nota-pokemon.mjs),
-// sem refino. Uma espécie evoluída nunca tem nota menor que a das anteriores: cada passo de evolução vale +0,1 sobre a
+// sem refino (o refino entra se vier em p.refino: cada ponto soma 1 no status base; medido em 02/12/2026 nos 496
+// Pokémon do top 100, todos iguais à nota do jogo). Uma espécie evoluída nunca tem nota menor que a das anteriores: cada passo de evolução vale +0,1 sobre a
 // nota calculada com os status base da anterior. O site usa para a trava de nota mínima (3,5) na última evolução.
 (function(root){
  'use strict';
  const STATS=['hp','atk','def','spAtk','spDef','speed'],EXPONENT=[.95,.8,.8,.8,.8,.95],POTENCIA=[0,.05,.1,.25,1];
  const round=n=>Math.round(n*1000)/1000,clamp=n=>Math.min(1,Math.max(0,n)),all=n=>Object.fromEntries(STATS.map(k=>[k,n]));
- // Soma dos status de nascimento (Nv 100), na régua da nota.
- const birth=(base,p)=>base.reduce((sum,v,i)=>sum+Math.round((v+2*p.ivs[STATS[i]])*p.quality**EXPONENT[i]*(1+POTENCIA[p.potencia-1])*(p.shiny?3:1)),0);
+ // Soma dos status de nascimento (Nv 100), na régua da nota; p.refino é opcional.
+ const birth=(base,p)=>base.reduce((sum,v,i)=>sum+Math.round((v+(p.refino?.[STATS[i]]||0)+2*p.ivs[STATS[i]])*p.quality**EXPONENT[i]*(1+POTENCIA[p.potencia-1])*(p.shiny?3:1)),0);
  const NEUTRAL=Array(6).fill(80),WORST={ivs:all(1),quality:.8,potencia:1,shiny:false},BEST={ivs:all(32),quality:1.8,potencia:5,shiny:true};
  const LOW=Math.log(birth(NEUTRAL,WORST)),HIGH=Math.log(birth(NEUTRAL,BEST));
  const scale=(base,p)=>round(10*clamp((Math.log(birth(base,p))-LOW)/(HIGH-LOW)))/10;
