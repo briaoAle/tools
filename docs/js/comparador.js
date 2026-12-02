@@ -336,7 +336,10 @@
   dlgAlvo=alvo;$('dlg-erro').hidden=true;$('dlg-texto').value='';$('dlg-busca').value='';
   $('dlg-titulo').textContent=alvo.tipo==='cand'?'Adicionar Candidato':alvo.tipo==='trocar'?'Trocar Pokémon':'Adicionar Pokémon';
   $('dlg-ok').textContent=alvo.tipo==='trocar'?'Trocar':'Adicionar';
-  modo(adversarios?'lista':'ficha');listar();mostrar('dlg',origemEl);
+  // A lista do top 100 só para trocar um Pokémon do adversário; o seu lado vem pelas fichas coladas (02/12/2026).
+  const comLista=alvo.lado===1&&!!adversarios;$('dlg-modo-lista').parentElement.hidden=!comLista;
+  $('dlg-ficha-dica').hidden=alvo.tipo!=='novo';
+  modo(comLista?'lista':'ficha');listar();mostrar('dlg',origemEl);
  }
  function modo(m){dlgModo=m;$('dlg-lista').hidden=m!=='lista';$('dlg-ficha').hidden=m!=='ficha';$('dlg-modo-lista').setAttribute('aria-pressed',String(m==='lista'));$('dlg-modo-ficha').setAttribute('aria-pressed',String(m==='ficha'));}
  function listar(){
@@ -351,12 +354,33 @@
  function confirmar(){
   let pk=null;
   if(dlgModo==='lista'){const v=$('dlg-sel').value;if(!v){mostrarErro('Escolha um Pokémon da lista.');return;}const [a,i]=v.split(':').map(Number),j=adversarios.jogadores[a];pk=doTop(j.time[i],j.nick);}
-  else{const r=daFicha($('dlg-texto').value);if(r.erro){mostrarErro(r.erro);return;}pk=r.pk;}
+  else{
+   const fichas=separarFichas($('dlg-texto').value);
+   if(fichas.length>1){if(dlgAlvo.tipo!=='novo'){mostrarErro('Aqui vai uma ficha só.');return;}return confirmarVarias(fichas);}
+   const r=daFicha($('dlg-texto').value);if(r.erro){mostrarErro(r.erro);return;}pk=r.pk;}
   const alvo=dlgAlvo,ps=lados[alvo.lado].pecas;
   if(alvo.tipo==='novo'){if(ps.length>=maxLado(alvo.lado)){mostrarErro(`Já são ${maxLado(alvo.lado)} Pokémon.`);return;}ps.push({pk,cand:null,casa:noCampo(alvo.lado).length<MAX_TIME?alvo.casa??null:null});lados[alvo.lado].jogador=null;}
   else if(alvo.tipo==='trocar'){guardarDesfazer(`${nomeDe(ps[alvo.i].pk)} trocado por ${nomeDe(pk)}.`);ps[alvo.i].pk=pk;}
   else if(alvo.tipo==='cand')ps[alvo.i].cand=pk;
   mostrar('p-vazio');atualizar();
+ }
+ // Várias fichas coladas seguidas (o texto do Copiar p/ ChatGPT de cada uma): separa pela linha "Espécie:" de cada uma.
+ function separarFichas(texto){
+  const linhas=String(texto||'').split(/\r?\n/),inicios=[];
+  linhas.forEach((l,i)=>{if(/^\s*[-*]?\s*(?:esp[ée]cie|species)\s*:/i.test(l))inicios.push(i);});
+  if(inicios.length<2)return [String(texto||'')];
+  return inicios.map((ini,k)=>linhas.slice(k?ini:0,inicios[k+1]??linhas.length).join('\n'));
+ }
+ function confirmarVarias(fichas){
+  const ps=lados[0].pecas,vagas=MAX_SEU-ps.length,erros=[],novos=[];
+  fichas.forEach((t,k)=>{const r=daFicha(t);if(r.erro)erros.push(`ficha ${k+1}: ${r.erro}`);else novos.push(r.pk);});
+  if(!novos.length){mostrarErro(erros.join(' '));return;}
+  if(vagas<=0){mostrarErro(`Já são ${MAX_SEU} Pokémon.`);return;}
+  if(ps.length)guardarDesfazer(`${Math.min(novos.length,vagas)} Pokémon adicionados das fichas.`);
+  for(const pk of novos.slice(0,vagas))ps.push({pk,cand:null,casa:null});
+  lados[0].jogador=null;
+  const sobra=novos.length-vagas,partes=[`${Math.min(novos.length,vagas)} adicionados`];if(sobra>0)partes.push(`${sobra} não couberam (máximo ${MAX_SEU})`);if(erros.length)partes.push(`${erros.length} com erro: ${erros.join(' ')}`);
+  mostrar('p-vazio');automatica(0);aviso(partes.join(' · ')+'.');
  }
  function mostrarErro(t){const e=$('dlg-erro');e.textContent=t;e.hidden=false;}
 
