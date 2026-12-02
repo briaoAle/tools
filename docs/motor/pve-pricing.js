@@ -25,7 +25,8 @@ function biasFor(correcao,shiny){
  const g=correcao?.[shiny?'shiny':'normal']?.bias;
  return Number.isFinite(g)?g:Number.isFinite(correcao?.bias)?correcao.bias:undefined;
 }
-const notaOf=r=>r?.mega&&Number.isFinite(r.notaBase)?r.notaBase:r?.nota;
+const NOTA_FINAL_MIN=7;
+const notaOf=r=>Number.isFinite(r?.notaBase)?r.notaBase:r?.nota;
 function describe(central,p){
  if(!p||!STATS.every(k=>Number.isInteger(p.ivs?.[k])&&p.ivs[k]>=1&&p.ivs[k]<=32)||!Number.isFinite(p.quality)||!Number.isInteger(p.potencia)||!(p.level>0))return null;
  if(STATS.some(k=>Number(p.refino?.[k])>0))return null;
@@ -38,7 +39,7 @@ function describe(central,p){
  if(yes(p.tmAoe))addons.push({id:B.AOE_FRAGMENT,label:'AoE',quantity:PER_ADDON});
  if(mega)addons.push({id:p.shiny===true?MEGA_SHINY:MEGA,label:p.shiny===true?'Mega Shiny':'Mega',quantity:PER_ADDON});
  return {pve:final.pve,family:final.id,familyName:final.name,shiny:p.shiny===true,level:p.level,addons,mega,
-  ivAtaque:attackIv(central.species.get(final.id),p.ivs),notaBase:mega&&Number.isFinite(final.grade)?final.grade:null};
+  ivAtaque:attackIv(central.species.get(final.id),p.ivs),notaBase:Number.isFinite(final.grade)&&(mega||final.grade>=NOTA_FINAL_MIN)?final.grade:null};
 }
 function prepare(central,sales,itemPrices){
  const quote=itemQuotes(itemPrices),find=speciesLookup(central),rows=[],skipped={};
