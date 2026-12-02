@@ -2,11 +2,13 @@
 // Web Worker, js/luta-worker.js) e no Node (o comparador com as fitas do Treinamento, pvp-ranqueado/analise).
 // Regras, todas medidas (pvp-ranqueado/analise/RELATORIO.md e RELATORIO-FITAS.md) ou do código público do jogo:
 //  - relógio de 250 ms; cada Pokémon age quando chega a vez dele;
-//  - alvo: o inimigo vivo mais perto (distância de Chebyshev); empate, o de menor número (fitas: 99,8% e 99,2%);
+//  - alvo: o inimigo vivo mais perto (distância de Chebyshev) entre os que algum golpe dele atinge; empate, o de menor
+//    número (fitas de 02/12/2026: 99,8% dos 135.264 golpes);
 //  - no alcance, bate; fora, anda 1 casa (sem diagonal, para uma casa livre) e pode bater 250 ms depois; o próximo
 //    passo vem 500 ms depois do anterior (fitas: 100% de passos de 1 casa, 500 ms);
-//  - golpe: o de maior power × eficácia entre os prontos, pulando o que o alvo anula (imunidade clássica); nenhum
-//    pronto, Investida (power 30, física, do 1º tipo) (logs: 96,9%);
+//  - golpe: o de maior power × ATK/DEF da categoria × eficácia^1,5 entre os prontos, pulando o que o alvo anula
+//    (imunidade clássica); nenhum pronto, Investida (power 30, física, do 1º tipo, ou do 2º se o alvo anula o 1º)
+//    (fitas 02/12/2026: 99,98%); Z-Move só se for de um tipo da espécie;
 //  - intervalo entre golpes: 750 ms com IV de Speed ≥ 15, senão 1.000; Investida depois de Investida: 1.750 ms com
 //    IV ≥ 25, senão 2.000 (logs: sem exceção);
 //  - recarga do golpe × (1 − desconto da Speed), arredondada para cima no passo de 250 ms; Z-Move: 60 s, pronto no
@@ -26,16 +28,22 @@
  const K=0.01121,PASSO=250,ANDAR=500,LIMITE=300000,SEM_STAB=2/3,PRIMEIRO_PASSO=500;
  const passos=(g,def)=>Math.max(-2,Math.min(2,def.reduce((s,t)=>s+(SE[g]?.includes(t)?1:0)-(NVE[g]?.includes(t)?1:0),0)));
  const imune=(g,def)=>def.some(t=>IMUNE[g]?.includes(t));
- // Tabuleiro: casas (cx, cy) do lado 0; o lado 1 é girado. A área de caminhada: cx 11–18, cy 7–18 (hipótese).
+ // Tabuleiro: casas (cx, cy) do lado 0; o lado 1 é girado.
  const FILEIRAS=[{cy:13,de:12,ate:17},{cy:14,de:11,ate:18},{cy:15,de:11,ate:18},{cy:16,de:13,ate:16},{cy:17,de:13,ate:16}];
  const CASAS=[];FILEIRAS.forEach(f=>{for(let cx=f.de;cx<=f.ate;cx++)CASAS.push({cx,cy:f.cy});});
  const noMapa=(casa,lado)=>{const c=CASAS[casa];return lado===1?{cx:29-c.cx,cy:25-c.cy}:{cx:c.cx,cy:c.cy};};
- const AREA={x0:11,x1:18,y0:7,y1:18};
+ // Onde se anda (fitas de 02/12/2026, 6.729 passos em 448 fitas): só nas casas dos dois lados e na fileira do treinador
+ // (cy 18: cx 13–14; espelhada, cy 7: cx 15–16). Nenhum passo caiu fora disso (cx 12 em cy 16–17, por exemplo); quem
+ // está atrás de um aliado nessas pontas espera em vez de dar a volta por fora.
+ const ANDAVEL=new Set();[...FILEIRAS,{cy:18,de:13,ate:14}].forEach(f=>{for(let cx=f.de;cx<=f.ate;cx++){ANDAVEL.add(cx*64+f.cy);ANDAVEL.add((29-cx)*64+25-f.cy);}});
+ const andavel=(x,y)=>ANDAVEL.has(x*64+y);
  const cheb=(a,b)=>Math.max(Math.abs(a.cx-b.cx),Math.abs(a.cy-b.cy));
  // Desconto da recarga pela Speed (cooldown-golpes.mjs): potencial = Speed base ÷ 20 até 120, 6 + (base − 120) ÷ 40
  // acima, no máximo 7 (%); desconto = potencial × IV de Speed ÷ 32.
  function desconto(baseSpd,ivSpd){const pot=Math.min(7,baseSpd<=120?baseSpd/20:6+(baseSpd-120)/40);return pot*ivSpd/32/100;}
- const recarga=(ms,u)=>Math.ceil(ms*(1-u.desconto)/PASSO)*PASSO;
+ // O jogo arredonda a recarga com desconto para ms (cooldownGolpeComSpeed) e o golpe sai no 1º passo de 250 ms depois
+ // (fitas 02/12/2026: 9.207 pares Pokémon×golpe com o reuso mínimo exato e nenhum abaixo).
+ const recarga=(ms,u)=>Math.ceil(Math.round(ms*(1-u.desconto))/PASSO)*PASSO;
  // Sorteio com semente (as lutas se repetem com a mesma semente).
  function sorteador(semente){let s=semente>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 
@@ -46,36 +54,46 @@
    pos:noMapa(p.casa,lado),desconto:desconto(p.baseSpeed??0,p.ivSpeed??1),intervalo:(p.ivSpeed??1)>=15?750:1000,investidaIntervalo:(p.ivSpeed??1)>=25?1750:2000};
   u.hp=u.hpMax;u.vivo=true;
   u.golpes=(p.golpes||[]).filter(m=>(m[5]??1)<=(p.nivelReal??9999)).map(m=>({nome:m[0],tipo:m[1],fisico:m[2]!==1,power:m[3],cd:m[4],pronto:0}));
-  if(p.zmove)u.golpes.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,cd:60000,pronto:0,z:true});
+  // Z-Move só de um tipo da própria espécie: nas fitas, Z de outro tipo nunca sai (Mega Charizard Y com Z DRAGON e
+  // Mega Gyarados com Z FLYING: 30 Pokémon, 0 usos; os Z do próprio tipo saem em todas as espécies).
+  if(p.zmove&&p.tipos.includes(p.zmove))u.golpes.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,cd:60000,pronto:0,z:true});
   u.investida={nome:'Investida',tipo:p.tipos[0],fisico:true,power:30};
+  // Investida: do 1º tipo; se o alvo anula esse tipo, do 2º (fitas: 51.268 de 51.268).
+  u.investidaDe=(alvo)=>imune(p.tipos[0],alvo.tipos)&&p.tipos[1]?{...u.investida,tipo:p.tipos[1]}:u.investida;
   u.investidaPronta=0;
+  // Tipos dos golpes que tem (para o alvo: não mira quem anula todos eles; fitas de 02/12/2026).
+  u.tiposGolpe=[...new Set([...u.golpes.map(g=>g.tipo),u.investida.tipo])];
   u.est={dano:0,recebido:0,abates:0,caiu:0,tipos:{},golpes:{},primeiro:null,morte:null};
   return u;
  }
+ // Escolha do golpe: power × (ATK ÷ DEF ou SP.ATK ÷ SP.DEF, pela categoria) × eficácia^1,5 (fitas 02/12/2026: 99,98%
+ // de 84.472 golpes sem passiva; power × eficácia acertava 96,6%).
+ const valorGolpe=(a,d,g)=>g.power*(g.fisico?a.stats.atk/Math.max(1,d.stats.def):a.stats.spAtk/Math.max(1,d.stats.spDef))*Math.pow(MULT[passos(g.tipo,d.tipos)],1.5);
  function dano(a,d,g,rnd){
   const ataque=g.fisico?a.stats.atk:a.stats.spAtk,defesa=g.fisico?d.stats.def:d.stats.spDef;
   const stab=a.tipos.includes(g.tipo)?1:SEM_STAB;
   return Math.max(1,Math.round(K*g.power*(ataque/Math.max(1,defesa))*a.nivel*MULT[passos(g.tipo,d.tipos)]*stab*(0.915+0.17*rnd())));
  }
  // O 1º passo do caminho mais curto (4 direções, só casas livres da área) até uma casa a até `alcance` do alvo, ou
- // null. Empate entre caminhos: a ordem dos vizinhos. O lado de cima (1) prefere descer e ir para +x, o de baixo (0)
- // subir e ir para −x (o mesmo espelhado; nas fitas, o lado de cima contornou pela direita). Hipótese a conferir.
+ // null. Empate entre caminhos: a ordem dos vizinhos — para a frente, depois +x, depois −x, por último para trás, nos dois
+ // lados (fitas de 02/12/2026: entre +x e −x empatados, +x em 75 de 76; frente × lado, frente em ~90%).
  function caminho(u,alvo,ocupada){
-  const viz=u.lado===1?[[0,1],[1,0],[-1,0],[0,-1]]:[[0,-1],[-1,0],[1,0],[0,1]];
+  const viz=u.lado===1?[[0,1],[1,0],[-1,0],[0,-1]]:[[0,-1],[1,0],[-1,0],[0,1]];
   const chave=(x,y)=>x*64+y,origem=chave(u.pos.cx,u.pos.cy),pai=new Map([[origem,null]]),fila=[[u.pos.cx,u.pos.cy]];
   for(let i=0;i<fila.length;i++){
    const [x,y]=fila[i];
    if(i>0&&Math.max(Math.abs(x-alvo.foto.cx),Math.abs(y-alvo.foto.cy))<=u.alcance){
     let k=chave(x,y);while(pai.get(k)!==origem)k=pai.get(k);return {cx:Math.floor(k/64),cy:k%64};
    }
-   for(const [dx,dy] of viz){const nx=x+dx,ny=y+dy,k=chave(nx,ny);if(nx<AREA.x0||nx>AREA.x1||ny<AREA.y0||ny>AREA.y1||pai.has(k)||ocupada(nx,ny,u))continue;pai.set(k,chave(x,y));fila.push([nx,ny]);}
+   for(const [dx,dy] of viz){const nx=x+dx,ny=y+dy,k=chave(nx,ny);if(!andavel(nx,ny)||pai.has(k)||ocupada(nx,ny,u))continue;pai.set(k,chave(x,y));fila.push([nx,ny]);}
   }
   return null;
  }
  // Uma luta. ladoA e ladoB: listas de Pokémon (ver unidade). Devolve {venceuA, ms, motivo, unidades}.
  function lutar(ladoA,ladoB,semente=1,registro=null){
   const rnd=sorteador(semente),us=[...ladoA.map((p,i)=>unidade(p,0,i)),...ladoB.map((p,i)=>unidade(p,1,5+i))];
-  const ATRASO=[[.17,750],[.43,1000],[.72,1250],[1,1500]];
+  // Atraso do 1º golpe (fitas, 3.263 Pokémon que bateram sem andar antes: 18/29/27,5/25,5%).
+  const ATRASO=[[.18,750],[.47,1000],[.745,1250],[1,1500]];
   // inicio: a hora em que o Pokémon começa a agir; golpe: quando pode bater de novo; passo: quando pode andar de novo;
   // ultimoGolpe: anda só 250 ms depois de bater (fitas de 01/12/2026).
   for(const u of us){const r=rnd();u.inicio=ATRASO.find(([c])=>r<c)[1];u.golpePronto=u.inicio;u.passoPronto=PRIMEIRO_PASSO;u.ultimoGolpe=-Infinity;}
@@ -89,14 +107,17 @@
     // O 1º passo é aos 500 ms para todos; o atraso sorteado (inicio) só segura o 1º golpe (148 fitas, 02/12/2026).
     if(!u.vivo)continue;
     const inimigos=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inimigos.length)break;
-    let alvo=null,dmin=Infinity;for(const o of inimigos){const d=cheb(u.foto,o.foto);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
+    // Alvo: o mais perto entre os que algum golpe dele atinge (pula quem anula todos os tipos dos golpes dele, como
+    // Psychic × Dark); se todos anulam, o mais perto de todos. Fitas: 99,8% dos golpes (v3: 98,2%).
+    const atingiveis=inimigos.filter(o=>!u.tiposGolpe.every(tp=>imune(tp,o.tipos)));
+    let alvo=null,dmin=Infinity;for(const o of (atingiveis.length?atingiveis:inimigos)){const d=cheb(u.foto,o.foto);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
     if(dmin<=u.alcance){
      // No alcance: bate quando puder e não anda enquanto espera.
      if(t<u.golpePronto)continue;
      // Golpe: o de maior power × eficácia entre os prontos, sem os que o alvo anula; senão, Investida.
      let g=null,melhor=-1;
-     for(const x of u.golpes){if(x.pronto>t||imune(x.tipo,alvo.tipos))continue;const v=x.power*MULT[passos(x.tipo,alvo.tipos)];if(v>melhor){melhor=v;g=x;}}
-     if(!g){if(t<u.investidaPronta)continue;g=u.investida;u.investidaPronta=t+u.investidaIntervalo;}
+     for(const x of u.golpes){if(x.pronto>t||imune(x.tipo,alvo.tipos))continue;const v=valorGolpe(u,alvo,x);if(v>melhor){melhor=v;g=x;}}
+     if(!g){if(t<u.investidaPronta)continue;g=u.investidaDe(alvo);u.investidaPronta=t+u.investidaIntervalo;}
      else g.pronto=t+recarga(g.cd,u);
      const v=Math.min(alvo.hp,dano(u,alvo,g,rnd));
      u.est.golpes[g.nome]=(u.est.golpes[g.nome]||0)+1;u.est.primeiro??=t;registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot,dano:v,hp:alvo.hp});
@@ -118,6 +139,6 @@
   const hp=l=>us.filter(u=>u.lado===l&&u.vivo).reduce((s,u)=>s+u.hp,0);
   return {venceuA:hp(0)>hp(1),ms:LIMITE,motivo:'tempo',unidades:us};
  }
- root.PokeIdleMotor={lutar,versao:3};
+ root.PokeIdleMotor={lutar,versao:4};
  if(typeof module==='object'&&module.exports)module.exports=root.PokeIdleMotor;
 })(typeof self!=='undefined'?self:typeof window!=='undefined'?window:globalThis);
