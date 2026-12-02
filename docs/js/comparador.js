@@ -364,7 +364,9 @@
   if(!j)return;
   if(lados[lado].pecas.length)guardarDesfazer(`${lado?'Time adversário':'Seu time'} trocado pelo time do ${j.nick}.`);
   lados[lado].pecas=j.time.slice(0,MAX_TIME).map(pk=>({pk:doTop(pk,j.nick),cand:null,casa:null}));
-  lados[lado].jogador=j.nick;if(fichaAberta()&&ficha.lado===lado){ficha=null;mostrar('p-vazio');}atualizar();
+  lados[lado].jogador=j.nick;if(fichaAberta()&&ficha.lado===lado){ficha=null;mostrar('p-vazio');}
+  // Já entra posicionado (posição automática), para dar para simular em seguida (02/12/2026).
+  automatica(lado);
  }
 
  // ---- endereço: o confronto inteiro depois do "#"
@@ -411,6 +413,8 @@
   const p=total?feitas/total:0,linha=reguaVazia('…',`Simulando ${inteiro.format(total)} lutas · ${pct.format(p*100)}% `,p),c=el('button','link','Cancelar');
   c.type='button';c.addEventListener('click',()=>worker?.postMessage({t:'cancelar',id:simId}));linha.append(c);
  }
+ // O confronto como texto: o seu lado só com quem está no tabuleiro, e o adversário inteiro.
+ const chaveConfronto=()=>codLado({pecas:noCampo(0)})+'|'+codLado(lados[1]);
  function simular(){
   if(!pronto())return;
   const campo=noCampo(0),timeB=lados[1].pecas.map(p=>praLuta(p.pk,p.casa)),cand=campo.findIndex(p=>p.cand);
@@ -418,7 +422,7 @@
   const times=versoes.map(v=>campo.map((p,i)=>i===cand&&v.troca==='cand'?p.cand:p.pk));
   const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,campo[i].casa)),b:timeB}));
   if(!worker){worker=new Worker('../js/luta-worker.js');worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
-  const id=++simId;worker.onmessage=e=>receber(e.data,id,{versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk)});
+  const id=++simId;worker.onmessage=e=>receber(e.data,id,{versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk),chave:chaveConfronto()});
   simulando=true;ultimo=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS*confrontos.length);});
   if(innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});
@@ -560,6 +564,8 @@
   const j=lados[1].jogador,pos=j?adversarios?.jogadores?.find(x=>x.nick===j)?.posicao:null;
   $('sim-titulo').textContent=lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Resultado';
   estadoVazio();
+  {const i=adversarios?.jogadores?.findIndex(x=>x.nick===lados[1].jogador)??-1;$('advjog').value=i>=0?String(i):'';}
+  const velho=!!ultimo&&!simulando&&ultimo.chave!==chaveConfronto();$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
  }
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
  // arquivo daquele nick é baixado (64 arquivos pelo código do nick, o mesmo do gerador dos arquivos).
@@ -581,8 +587,7 @@
   // O seu time vem pelo nick ou pelas fichas coladas (01/12/2026); a lista do top 100 é só para o adversário.
   for(const id of ['advjog'])for(const [i,j] of adversarios.jogadores.entries()){const o=el('option',null,`${j.posicao}º ${j.nick}`);o.value=String(i);$(id).append(o);}
   {const d=new Date(adversarios.lidoEm);$('advinfo').textContent=`Top ${adversarios.jogadores.length} da semana, lido em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;}
-  if(lados[1].jogador){const i=adversarios.jogadores.findIndex(j=>j.nick===lados[1].jogador);if(i>=0)$('advjog').value=String(i);}
-  desenharFraquezas();
+  atualizar();
  }
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
