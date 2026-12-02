@@ -23,7 +23,7 @@
  const NVE={NORMAL:['ROCK','STEEL'],FIRE:['FIRE','WATER','ROCK','DRAGON'],WATER:['WATER','GRASS','DRAGON'],ELECTRIC:['ELECTRIC','GRASS','DRAGON'],GRASS:['FIRE','GRASS','POISON','FLYING','BUG','DRAGON','STEEL'],ICE:['FIRE','WATER','ICE','STEEL'],FIGHTING:['POISON','FLYING','PSYCHIC','BUG','FAIRY'],POISON:['POISON','GROUND','ROCK','GHOST'],GROUND:['GRASS','BUG'],FLYING:['ELECTRIC','ROCK','STEEL'],PSYCHIC:['PSYCHIC','STEEL'],BUG:['FIRE','FIGHTING','POISON','FLYING','GHOST','STEEL','FAIRY'],ROCK:['FIGHTING','GROUND','STEEL'],GHOST:['DARK'],DRAGON:['STEEL'],DARK:['FIGHTING','DARK','FAIRY'],STEEL:['FIRE','WATER','ELECTRIC','STEEL'],FAIRY:['FIRE','POISON','STEEL']};
  const IMUNE={NORMAL:['GHOST'],FIGHTING:['GHOST'],ELECTRIC:['GROUND'],POISON:['STEEL'],GROUND:['FLYING'],PSYCHIC:['DARK'],GHOST:['NORMAL'],DRAGON:['FAIRY']};
  const MULT={'-2':1/6,'-1':1/3,0:1,1:2.5,2:5.5};
- const K=0.01121,PASSO=250,ANDAR=500,LIMITE=300000,SEM_STAB=2/3;
+ const K=0.01121,PASSO=250,ANDAR=500,LIMITE=300000,SEM_STAB=2/3,PRIMEIRO_PASSO=500;
  const passos=(g,def)=>Math.max(-2,Math.min(2,def.reduce((s,t)=>s+(SE[g]?.includes(t)?1:0)-(NVE[g]?.includes(t)?1:0),0)));
  const imune=(g,def)=>def.some(t=>IMUNE[g]?.includes(t));
  // Tabuleiro: casas (cx, cy) do lado 0; o lado 1 é girado. A área de caminhada: cx 11–18, cy 7–18 (hipótese).
@@ -65,7 +65,7 @@
   const chave=(x,y)=>x*64+y,origem=chave(u.pos.cx,u.pos.cy),pai=new Map([[origem,null]]),fila=[[u.pos.cx,u.pos.cy]];
   for(let i=0;i<fila.length;i++){
    const [x,y]=fila[i];
-   if(i>0&&Math.max(Math.abs(x-alvo.pos.cx),Math.abs(y-alvo.pos.cy))<=u.alcance){
+   if(i>0&&Math.max(Math.abs(x-alvo.foto.cx),Math.abs(y-alvo.foto.cy))<=u.alcance){
     let k=chave(x,y);while(pai.get(k)!==origem)k=pai.get(k);return {cx:Math.floor(k/64),cy:k%64};
    }
    for(const [dx,dy] of viz){const nx=x+dx,ny=y+dy,k=chave(nx,ny);if(nx<AREA.x0||nx>AREA.x1||ny<AREA.y0||ny>AREA.y1||pai.has(k)||ocupada(nx,ny,u))continue;pai.set(k,chave(x,y));fila.push([nx,ny]);}
@@ -78,14 +78,18 @@
   const ATRASO=[[.17,750],[.43,1000],[.72,1250],[1,1500]];
   // inicio: a hora em que o Pokémon começa a agir; golpe: quando pode bater de novo; passo: quando pode andar de novo;
   // ultimoGolpe: anda só 250 ms depois de bater (fitas de 01/12/2026).
-  for(const u of us){const r=rnd();u.inicio=ATRASO.find(([c])=>r<c)[1];u.golpePronto=u.inicio;u.passoPronto=u.inicio;u.ultimoGolpe=-Infinity;}
+  for(const u of us){const r=rnd();u.inicio=ATRASO.find(([c])=>r<c)[1];u.golpePronto=u.inicio;u.passoPronto=PRIMEIRO_PASSO;u.ultimoGolpe=-Infinity;}
   const ocupada=(x,y,eu)=>us.some(o=>o!==eu&&o.vivo&&o.pos.cx===x&&o.pos.cy===y);
   let t=0;
   for(;t<=LIMITE;t+=PASSO){
+   // Todos decidem pela foto do começo do instante (alvo, distância, caminho), como no jogo: nas fitas, quem anda no
+   // mesmo quadro ainda é visto onde estava (02/12/2026). A ocupação das casas é a de agora.
+   for(const u of us)u.foto=u.pos;
    for(const u of us){
-    if(!u.vivo||t<u.inicio)continue;
+    // O 1º passo é aos 500 ms para todos; o atraso sorteado (inicio) só segura o 1º golpe (148 fitas, 02/12/2026).
+    if(!u.vivo)continue;
     const inimigos=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inimigos.length)break;
-    let alvo=null,dmin=Infinity;for(const o of inimigos){const d=cheb(u.pos,o.pos);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
+    let alvo=null,dmin=Infinity;for(const o of inimigos){const d=cheb(u.foto,o.foto);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
     if(dmin<=u.alcance){
      // No alcance: bate quando puder e não anda enquanto espera.
      if(t<u.golpePronto)continue;
@@ -95,7 +99,7 @@
      if(!g){if(t<u.investidaPronta)continue;g=u.investida;u.investidaPronta=t+u.investidaIntervalo;}
      else g.pronto=t+recarga(g.cd,u);
      const v=Math.min(alvo.hp,dano(u,alvo,g,rnd));
-     u.est.golpes[g.nome]=(u.est.golpes[g.nome]||0)+1;u.est.primeiro??=t;registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot});
+     u.est.golpes[g.nome]=(u.est.golpes[g.nome]||0)+1;u.est.primeiro??=t;registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot,dano:v,hp:alvo.hp});
      alvo.hp-=v;u.est.dano+=v;alvo.est.recebido+=v;alvo.est.tipos[g.tipo]=(alvo.est.tipos[g.tipo]||0)+v;
      if(alvo.hp<=0){alvo.vivo=false;alvo.est.caiu=1;alvo.est.morte=t;u.est.abates++;}
      u.golpePronto=t+u.intervalo;u.ultimoGolpe=t;
@@ -114,6 +118,6 @@
   const hp=l=>us.filter(u=>u.lado===l&&u.vivo).reduce((s,u)=>s+u.hp,0);
   return {venceuA:hp(0)>hp(1),ms:LIMITE,motivo:'tempo',unidades:us};
  }
- root.PokeIdleMotor={lutar,versao:2};
+ root.PokeIdleMotor={lutar,versao:3};
  if(typeof module==='object'&&module.exports)module.exports=root.PokeIdleMotor;
 })(typeof self!=='undefined'?self:typeof window!=='undefined'?window:globalThis);
