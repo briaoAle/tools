@@ -430,9 +430,9 @@
   const box=el('div',`gauge ${lo>50?'bom':hi<50?'ruim':'empate'}`),track=el('div','track'),ends=el('div','ends');
   box.style.setProperty('--at',`${Math.min(96,Math.max(4,p))}%`);
   track.append(el('i','mark'));track.setAttribute('role','img');track.setAttribute('aria-label',`${rotulo}: vence ${pct.format(p)}% das lutas, entre ${pct.format(lo)}% e ${pct.format(hi)}%`);
-  const cell=(label,valor,cls)=>{const c=el('div','price'+cls);c.append(el('span',null,label),el('b',null,valor));return c;};
-  ends.append(cell('Pelo menos',`${pct.format(lo)}%`,''),cell('Até',`${pct.format(hi)}%`,''));
-  box.append(cell(rotulo,`${pct.format(p)}%`,' main'),track,ends);return {box,lo,hi};
+  // O número com a margem de 95% da simulação ao lado (o "Pelo menos / Até" do Precificador não cabe aqui, 02/12/2026).
+  const main=el('div','price main'),num=el('b',null,`${pct.format(p)}%`);num.append(el('small','margem',m<1?' ± <1%':` ± ${pct.format(m)}%`));
+  main.append(el('span',null,rotulo),num);box.append(main,track);void ends;return {box,lo,hi};
  }
  function veredito(){
   const k=guardarFoco(),{resultados,cand}=ultimo,box=$('veredito');box.replaceChildren();
@@ -440,7 +440,7 @@
   if(reguas.length>1){const duas=el('div','duasreguas');for(const g of reguas)duas.append(g.box);box.append(duas);}else box.append(reguas[0].box);
   const conf=el('div','confblock'),r0=resultados[0];
   conf.append(el('p','muted small',resultados.map(r=>`${cand<0?'':`Com ${r.rotulo}: `}${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s por luta${r.vitoriasA/r.lutas>=.05?` · quando vence, sobra ${pct.format(r.hpSobraA*100)}% de HP`:''}`).join(' · ')+' · Prévia, sem passivas.'));
-  if(reguas.some(g=>g.lo<=50&&g.hi>=50))conf.append(el('p','note small',reguas.length>1?'Alguma das faixas cruza os 50%: empate técnico nessa versão.':'A faixa cruza os 50%: empate técnico.'));
+  if(reguas.some(g=>g.lo<=50&&g.hi>=50))conf.append(el('p','note small',reguas.length>1?'Numa das versões, a margem cruza os 50%: empate técnico nela.':'Com a margem, pode dar para qualquer lado: empate técnico.'));
   box.append(conf);void r0;
   box.append(painelPokemon());
   if(cand>=0){const a=ultimo.times[0][cand],b=ultimo.times[1][cand],d=el('details','sub');d.append(el('summary',null,`${nomeDe(a)} × ${nomeDe(b)}, stat a stat`),tabelaStats(a,b));box.append(d);}

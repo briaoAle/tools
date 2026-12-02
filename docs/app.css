@@ -462,3 +462,4 @@ details.sub.plano>summary{font-weight:600}
  .ladobar select{flex:1 1 100%}
  .pkml{display:none}
 }
+.price.main b .margem{margin-left:6px;font-size:var(--fs-read,16px);font-weight:500;color:var(--muted)}
