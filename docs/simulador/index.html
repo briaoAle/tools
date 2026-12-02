@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=6943aa84">
+<link rel="stylesheet" href="../app.css?v=89eb05ad">
 </head>
 <body>
 <header class="top">
@@ -28,7 +28,7 @@
    <select id="advjog"><option value="" disabled selected>Adversário do top 100</option><option value="top">Top 100 inteiro (todos os times)</option></select>
    <span class="muted small conta" id="contaB"></span><button type="button" id="autoB" aria-label="Posição automática do adversário">Posicionar</button>
   </div>
-  <p class="muted small advnota"><em>Você pode mudar o posicionamento do adversário.</em></p>
+  <p class="muted small advnota"><em id="advnota-texto">Você pode mudar o posicionamento do adversário.</em></p>
   <div class="banco" id="bancoB" role="group" aria-label="Banco do adversário"></div>
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
   <div class="banco" id="bancoA" role="group" aria-label="Seu banco"></div>
@@ -59,7 +59,7 @@
    <button type="button" id="aba-fraq" aria-pressed="false">Fraquezas</button>
   </div>
   <div id="cmp-sim">
-   <p class="note small velho" id="velho" hidden>O confronto mudou desde esta simulação: clique em Simular para atualizar.</p>
+   <p class="aviso velho" id="velho" hidden>O confronto mudou desde esta simulação: clique em Simular para atualizar.</p>
    <div id="veredito"></div>
    <p class="muted small" id="simstatus" role="status"></p>
   </div>
@@ -70,7 +70,7 @@
  <div class="card flutua" id="cmp-painel" hidden>
   <div class="alca" aria-hidden="true"></div>
   <div id="dlg" hidden>
-   <div class="painelhead"><h2 id="dlg-titulo" tabindex="-1">Adicionar Pokémon</h2><button type="button" class="link" id="dlg-fechar">Fechar</button></div>
+   <div class="painelhead"><h2 id="dlg-titulo" tabindex="-1">Adicionar Pokémon</h2><button type="button" class="fx" id="dlg-fechar" aria-label="Fechar">✕</button></div>
    <div class="switch" role="group" aria-label="De onde vem o Pokémon">
     <button type="button" id="dlg-modo-lista" aria-pressed="true">Do top 100</button>
     <button type="button" id="dlg-modo-ficha" aria-pressed="false">Colar ficha</button>
@@ -140,6 +140,6 @@
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=ca382603"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=e9fb6191"></script>
-<script src="../js/comparador.js?v=da9424f0" defer></script>
+<script src="../js/comparador.js?v=78a0e68c" defer></script>
 </body>
 </html>
