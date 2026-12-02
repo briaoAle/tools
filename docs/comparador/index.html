@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Comparador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=af8d5709">
+<link rel="stylesheet" href="../app.css?v=c0ece5c4">
 </head>
 <body>
 <header class="top">
@@ -36,6 +36,12 @@
    <button type="button" id="addA">Adicionar</button>
    <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button>
   </div>
+  <div class="nickbar">
+   <label class="sr" for="nickbusca">Seu nick no Ranqueado do mês</label>
+   <input type="search" id="nickbusca" placeholder="Seu nick no Ranqueado" autocomplete="off" spellcheck="false" maxlength="40" enterkeyhint="search">
+   <button type="button" id="nickpuxar">Puxar meu time</button>
+  </div>
+  <p class="muted small" id="nickinfo" role="status"></p>
   <p id="cmp-aviso" class="error" role="status"></p>
   <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
   <div class="simbar">
@@ -130,6 +136,6 @@
 <script src="../js/novidades.js?v=e5627221" defer></script>
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/fraquezas.js?v=05e51202" defer></script>
-<script src="../js/comparador.js?v=42016bdf" defer></script>
+<script src="../js/comparador.js?v=16659040" defer></script>
 </body>
 </html>

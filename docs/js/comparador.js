@@ -349,8 +349,9 @@
  function mostrarErro(t){const e=$('dlg-erro');e.textContent=t;e.hidden=false;}
 
  // ---- times do top 100
- function carregarTime(lado,indice){
-  const j=adversarios?.jogadores?.[indice];if(!j)return;
+ function carregarTime(lado,indice){usarTime(lado,adversarios?.jogadores?.[indice]);}
+ function usarTime(lado,j){
+  if(!j)return;
   if(lados[lado].pecas.length)guardarDesfazer(`${lado?'Time adversário':'Seu time'} trocado pelo time do ${j.nick}.`);
   lados[lado].pecas=j.time.slice(0,MAX_TIME).map(pk=>({pk:doTop(pk,j.nick),cand:null,casa:null}));
   lados[lado].jogador=j.nick;if(fichaAberta()&&ficha.lado===lado){ficha=null;mostrar('p-vazio');}atualizar();
@@ -530,6 +531,21 @@
   desenhar();gravarEndereco();desenharFraquezas();$('simular').disabled=!pronto();
   avisoSim(pronto()?'':lados[0].pecas.length&&lados[1].pecas.length?'Posicione todos os Pokémon dos dois lados para simular (ou use Posicionar).':'Escolha os dois times para simular.');
  }
+ // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
+ // arquivo daquele nick é baixado (64 arquivos pelo código do nick, o mesmo do gerador dos arquivos).
+ const treinadorArquivo=nick=>{let h=0x811c9dc5;for(const c of String(nick).trim().toLowerCase()){h^=c.codePointAt(0);h=Math.imul(h,0x01000193)>>>0;}return (h%64).toString(16).padStart(2,'0');};
+ async function puxarPorNick(){
+  const nick=$('nickbusca').value.trim(),info=$('nickinfo');if(!nick){info.textContent='Digite o seu nick.';return;}
+  const b=$('nickpuxar');b.disabled=true;info.textContent='Procurando…';
+  try{
+   const arquivo=treinadorArquivo(nick),r=await fetch(`treinadores/${arquivo}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);
+   const dados=await r.json(),j=(dados.jogadores||[]).find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+   const d=new Date(dados.lidoEm),quando=`${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
+   if(!j){info.textContent=`${nick} não está entre os treinadores do Ranqueado do mês com time montado (lido em ${quando}). Dá para adicionar colando as fichas.`;return;}
+   usarTime(0,j);info.textContent=`Time do Ranqueado de ${j.nick}, lido em ${quando}.`;
+  }catch{info.textContent='Não deu para buscar agora; tente de novo em instantes.';}
+  finally{b.disabled=false;}
+ }
  async function carregarAdversarios(){
   try{const r=await fetch('adversarios.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);adversarios=await r.json();}catch{adversarios=null;$('advinfo').textContent='Times do top 100 indisponíveis agora; dá para colar fichas.';return;}
   for(const id of ['advjog','meunick'])for(const [i,j] of adversarios.jogadores.entries()){const o=el('option',null,`${j.posicao}º ${j.nick}`);o.value=String(i);$(id).append(o);}
@@ -543,6 +559,7 @@
   $('advjog').addEventListener('change',e=>{if(e.target.value!=='')carregarTime(1,Number(e.target.value));});
   $('meunick').addEventListener('change',e=>{if(e.target.value!=='')carregarTime(0,Number(e.target.value));e.target.value='';});
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_TIME)aviso('O time já tem 5 Pokémon. Tire um para adicionar outro.');else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
+  $('nickpuxar').addEventListener('click',puxarPorNick);$('nickbusca').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();puxarPorNick();}});
   $('autoA').addEventListener('click',()=>automatica(0));$('autoB').addEventListener('click',()=>automatica(1));
   $('simular').addEventListener('click',simular);
   $('cancelar').addEventListener('click',()=>worker?.postMessage({t:'cancelar',id:simId}));
