@@ -381,7 +381,7 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .fsec{padding:8px 10px;border:1px solid var(--line);border-radius:8px}.fsec[open]>summary{margin-bottom:6px}
 #fraq .toggle{margin-top:6px}.frow[hidden]{display:none}
 .ladobar .conta{font-variant-numeric:tabular-nums}
-.ladobar.soltavel,.banco.soltavel:not(:empty){outline:1px dashed var(--box);outline-offset:3px;border-radius:6px}.ladobar.alvo{outline:2px dashed var(--ok);outline-offset:3px}.banco:empty{min-height:0;margin:2px 0}
+.ladobar.soltavel,.banco.soltavel{outline:1px dashed var(--box);outline-offset:3px;border-radius:6px}.ladobar.alvo{outline:2px dashed var(--ok);outline-offset:3px}
 .simbar #cancelar{margin-top:6px}
 .pktab .pkcab{flex-wrap:nowrap;gap:4px}.pktab .pkcab img{width:28px;height:28px}.pktab .pkcab b{font-size:13px}
 .pktab .pksub{font-size:12px}
@@ -463,3 +463,10 @@ details.sub.plano>summary{font-weight:600}
  .pkml{display:none}
 }
 .price.main b .margem{margin-left:6px;font-size:var(--fs-read,16px);font-weight:500;color:var(--muted)}
+/* Banco de tamanho fixo e área para tirar arrastando (02/12/2026). */
+.banco{min-height:44px;border:1px dashed var(--line-soft);border-radius:8px}
+.lixeira{position:fixed;left:50%;bottom:20px;transform:translate(-50%,0);z-index:60;padding:14px 26px;border:2px dashed var(--bad);border-radius:10px;background:rgb(42 24 24 / .94);color:var(--bad);font-weight:600;pointer-events:auto;box-shadow:0 8px 24px rgb(0 0 0 / .45)}
+.lixeira[hidden]{display:none}.lixeira.alvo{background:rgb(90 34 34 / .96);outline:none}
+.pecabanco{padding:2px;width:44px;height:44px;justify-content:center}.pecabanco .sprite{width:38px;height:38px}
+.banco{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:0 4px}
+.banco{min-height:50px}
