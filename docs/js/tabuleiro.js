@@ -22,5 +22,28 @@
   pedidas.forEach((c,i)=>{if(saida[i]!=null)return;const livre=PRIORIDADE[alcances[i]||1].find(k=>!usadas.has(k));saida[i]=livre;usadas.add(livre);});
   return saida;
  }
- root.PokeIdleTabuleiro={CASAS,FILEIRAS,alcance,noMapa,casaDaTile,automaticas,colunas:[11,18],linhas:[8,17]};
+ // Posição automática do Comparador (02/12/2026): papéis pela distribuição dos status base, escolhida no Treinamento
+ // (300 lutas: com o time posicionado assim o A venceu 69%, contra 59% na regra do jogo e 61% na formação real).
+ // Ranged = alcance > 1 (sempre DPS), atrás conforme o alcance. Alcance 1 pelo índice (HP + média das defesas) ÷ maior
+ // ataque: ≥ 1,6 tank (centro da frente), < 1,3 melee DPS (2ª fileira) e, entre os dois, fighter (laterais da frente).
+ // Sem ninguém de alcance 1 no time, o ranged mais resistente segura a frente. Quem já tem casa fica nela.
+ const resist=b=>(b[0]+(b[2]+b[4])/2)/Math.max(b[1],b[3]);
+ const papel=b=>alcance(b)>1?'ranged':resist(b)>=1.6?'tank':resist(b)<1.3?'dps':'fighter';
+ const P0C=[2,3,1,4,0,5],P0L=[1,4,0,5,2,3],P1=[9,10,8,11,7,12,6,13],P2=[17,18,16,19,15,20,14,21],P3=[23,24,22,25],P4=[27,28,26,29];
+ const MAPA={tank:[...P0C,...P1,...P2,...P3,...P4],fighter:[...P0L,...P1,...P2,...P3,...P4],dps:[...P1,...P0C,...P2,...P3,...P4],
+  2:[...P1,...P2,...P3,...P4,...P0C],3:[...P2,...P3,...P1,...P4,...P0C],4:[...P3,...P4,...P2,...P1,...P0C]};
+ const ORDEM={tank:0,fighter:1,dps:2,ranged:3};
+ function posicionar(pedidas,bases){
+  const saida=pedidas.map(()=>null),usadas=new Set();
+  pedidas.forEach((c,i)=>{if(Number.isInteger(c)&&c>=0&&c<30&&!usadas.has(c)){saida[i]=c;usadas.add(c);}});
+  const semMelee=bases.every(b=>alcance(b)>1);let primeiro=true;
+  const ordem=bases.map((b,i)=>i).filter(i=>saida[i]==null).sort((a,b)=>ORDEM[papel(bases[a])]-ORDEM[papel(bases[b])]||resist(bases[b])-resist(bases[a]));
+  for(const i of ordem){
+   const b=bases[i],p=papel(b);let lista=p==='ranged'?MAPA[alcance(b)]:MAPA[p];
+   if(p==='ranged'&&semMelee&&primeiro&&!saida.some(c=>c!=null&&CASAS[c].fileira===0))lista=MAPA.tank;
+   primeiro=false;const c=lista.find(k=>!usadas.has(k));saida[i]=c;usadas.add(c);
+  }
+  return saida;
+ }
+ root.PokeIdleTabuleiro={CASAS,FILEIRAS,alcance,noMapa,casaDaTile,automaticas,posicionar,papel,colunas:[11,18],linhas:[8,17]};
 })(typeof window==='object'?window:globalThis);

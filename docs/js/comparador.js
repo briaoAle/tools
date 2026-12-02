@@ -132,7 +132,7 @@
  }
  function automatica(lado){
   const ps=lados[lado].pecas,vagas=MAX_TIME-noCampo(lado).length,entram=ps.filter(p=>p.casa!=null).concat(ps.filter(p=>p.casa==null).slice(0,Math.max(0,vagas)));
-  const casas=T.automaticas(entram.map(p=>p.casa),entram.map(p=>alcanceDe(p.pk)));
+  const casas=T.posicionar(entram.map(p=>p.casa),entram.map(p=>especie(p.pk).b));
   entram.forEach((p,i)=>p.casa=casas[i]);atualizar();
  }
 
@@ -569,7 +569,7 @@
  // Os adversários em posição automática; o que está no tabuleiro usa a posição que você deu a ele.
  function timeDoTop(j){
   if(lados[1].jogador===j.nick&&lados[1].pecas.length&&lados[1].pecas.every(p=>p.casa!=null))return lados[1].pecas.map(p=>praLuta(p.pk,p.casa));
-  const pks=j.time.slice(0,MAX_TIME).map(pk=>doTop(pk,j.nick)),casas=T.automaticas(pks.map(()=>null),pks.map(alcanceDe));
+  const pks=j.time.slice(0,MAX_TIME).map(pk=>doTop(pk,j.nick)),casas=T.posicionar(pks.map(()=>null),pks.map(pk=>especie(pk).b));
   return pks.map((pk,i)=>praLuta(pk,casas[i]));
  }
  function simularTop(){
@@ -625,7 +625,7 @@
    tr.append(c1,c2,el('td',cls,`${pct.format(x.pct*100)}%`));if(i>=10&&!topMais)tr.hidden=true;tb.append(tr);});
   const w=el('div','cmpscroll');w.append(t);box.append(w);
   if(ord.length>10){const b=el('button','toggle',topMais?'Mostrar menos':`Mostrar mais (${ord.length-10})`);b.type='button';b.setAttribute('aria-expanded',String(topMais));b.addEventListener('click',()=>transicao(()=>{topMais=!topMais;vereditoTop();}));box.append(b);}
-  const conf=el('div','confblock');conf.append(el('p','muted small',`${n} times · ${inteiro.format(LUTAS_TOP)} lutas cada · adversários em posição automática · Prévia, sem passivas.`));box.append(conf);
+  const conf=el('div','confblock');conf.append(el('p','muted small',`${n} times · ${inteiro.format(LUTAS_TOP)} lutas cada · adversários na posição automática do Comparador · Prévia, sem passivas.`));box.append(conf);
   voltarFoco(k);
  }
  function mudarModo(m){
