@@ -638,7 +638,7 @@
   $('sim-titulo').textContent=modoSim==='top'?'Seu time × Top 100':lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Resultado';
   if(!simulando)$('simular').textContent=modoSim==='top'?'Simular contra o top 100':'Simular';
   estadoVazio();
-  {const i=adversarios?.jogadores?.findIndex(x=>x.nick===lados[1].jogador)??-1;$('advjog').value=i>=0?String(i):'';}
+  {const i=adversarios?.jogadores?.findIndex(x=>x.nick===lados[1].jogador)??-1;$('advjog').value=modoSim==='top'?'top':i>=0?String(i):'';}
   const velho=!simulando&&(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveMeu():!!ultimo&&ultimo.chave!==chaveConfronto());$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
  }
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
@@ -666,7 +666,8 @@
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
   {const lb=document.querySelectorAll('.arenaboard .ladobar');lb[0].dataset.banco='1';lb[1].dataset.banco='0';}
-  $('advjog').addEventListener('change',e=>{if(e.target.value!=='')carregarTime(1,Number(e.target.value));});
+  // "Top 100 inteiro" no próprio seletor (02/12/2026): é onde se procura; um jogador volta para "Este adversário".
+  $('advjog').addEventListener('change',e=>{const v=e.target.value;if(v==='top')mudarModo('top');else if(v!==''){carregarTime(1,Number(v));mudarModo('adv');}});
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_SEU)aviso(`Já são ${MAX_SEU} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
   $('nickpuxar').addEventListener('click',puxarPorNick);$('nickbusca').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();puxarPorNick();}});
   $('autoA').addEventListener('click',()=>automatica(0));$('autoB').addEventListener('click',()=>automatica(1));
