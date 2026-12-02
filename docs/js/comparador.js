@@ -419,6 +419,9 @@
  }
 
  // ---- simular
+ // O worker e o motor com a versão do conteúdo (as marcações v-worker e v-motor da página, carimbadas pelo versionar),
+ // para o navegador não usar um motor antigo guardado depois de uma publicação (02/12/2026).
+ const urlDoWorker=()=>{const w=$('v-worker')?.getAttribute('src')||'../js/luta-worker.js',m=($('v-motor')?.getAttribute('src')||'').split('?v=')[1];return m?`${w}${w.includes('?')?'&':'?'}motor=${encodeURIComponent(m)}`:w;};
  const prontoAdv=()=>noCampo(0).length>0&&lados[1].pecas.length>0&&lados[1].pecas.every(p=>p.casa!=null);
  const pronto=()=>modoSim==='top'?noCampo(0).length>0&&!!adversarios?.jogadores?.length:prontoAdv();
  function praLuta(pk,casa){
@@ -450,7 +453,7 @@
   const versoes=cand<0?[{rotulo:'Seu time',troca:null}]:[{rotulo:nomeDe(campo[cand].pk),troca:'pk'},{rotulo:nomeDe(campo[cand].cand),troca:'cand'}];
   const times=versoes.map(v=>campo.map((p,i)=>i===cand&&v.troca==='cand'?p.cand:p.pk));
   const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,campo[i].casa)),b:timeB}));
-  if(!worker){worker=new Worker('../js/luta-worker.js');worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
+  if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;worker.onmessage=e=>receber(e.data,id,{versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk),chave:chaveConfronto()});
   simulando=true;ultimo=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS*confrontos.length);});
@@ -602,7 +605,7 @@
   const times=versoes.map(v=>campo.map((p,i)=>i===cand&&v.troca==='cand'?p.cand:p.pk));
   const meus=times.map(t=>t.map((pk,i)=>praLuta(pk,campo[i].casa))),deles=js.map(timeDoTop);
   const confrontos=versoes.flatMap((v,k)=>js.map((j,a)=>({rotulo:`${k}:${a}`,a:meus[k],b:deles[a]})));
-  if(!worker){worker=new Worker('../js/luta-worker.js');worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
+  if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;worker.onmessage=e=>receber(e.data,id,{modo:'top',versoes,cand,times,chave:chaveMeu()});
   simulando=true;ultimoTop=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS_TOP*confrontos.length);});

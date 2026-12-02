@@ -6,7 +6,8 @@
 //   hpSobraA, porPokemon:{a:[P], b:[P]}}]}, com P = médias por luta {dano, recebido, abates, caiu (0–1),
 //   tipoRecebido:{tipo, pct}}. {t:'cancelar', id} para.
 'use strict';
-importScripts('motor.js');
+// O motor com a versão que a página passou (?motor=), para não usar um motor antigo guardado no navegador.
+{const v=new URLSearchParams(self.location.search).get('motor');importScripts('motor.js'+(v&&/^[0-9a-f]{8}$/.test(v)?'?v='+v:''));}
 let cancelado=null;
 self.onmessage=e=>{const m=e.data||{};if(m.t==='cancelar'){cancelado=m.id;return;}if(m.t==='simular')simular(m);};
 async function simular({id,n,confrontos}){
