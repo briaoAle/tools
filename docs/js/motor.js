@@ -134,10 +134,10 @@
     }
    }
    const vivosA=us.some(u=>u.vivo&&u.lado===0),vivosB=us.some(u=>u.vivo&&u.lado===1);
-   if(!vivosA||!vivosB)return {venceuA:vivosA,ms:t,motivo:'wipe',unidades:us};
+   if(!vivosA||!vivosB)return {venceuA:vivosA,empate:!vivosA&&!vivosB,ms:t,motivo:'wipe',unidades:us};
   }
   const hp=l=>us.filter(u=>u.lado===l&&u.vivo).reduce((s,u)=>s+u.hp,0);
-  return {venceuA:hp(0)>hp(1),ms:LIMITE,motivo:'tempo',unidades:us};
+  return {venceuA:hp(0)>hp(1),empate:hp(0)===hp(1),ms:LIMITE,motivo:'tempo',unidades:us};
  }
  root.PokeIdleMotor={lutar,versao:4};
  if(typeof module==='object'&&module.exports)module.exports=root.PokeIdleMotor;

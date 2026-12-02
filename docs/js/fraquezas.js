@@ -17,7 +17,7 @@
  // Os golpes de um Pokémon na luta ({nome, tipos, nivel, stats, golpes (do catálogo), zmove, fisico, nivelReal}).
  function arsenal(p){
   const lista=(p.golpes||[]).filter(m=>(m[5]??1)<=(p.nivelReal??9999)).map(m=>({nome:m[0],tipo:m[1],fisico:m[2]!==1,power:m[3],usos:D/Math.max(.4,m[4]/1000)}));
-  if(p.zmove)lista.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,usos:1+(D-1.5)/60,z:true});
+  if(p.zmove&&(p.tipos||[]).includes(p.zmove))lista.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,usos:1+(D-1.5)/60,z:true});
   const ocupado=lista.filter(g=>!g.z).reduce((s,g)=>s+g.usos,0);
   lista.push({nome:'Investida',tipo:p.tipos[0],fisico:true,power:30,usos:Math.max(0,(D-ocupado)/2)});
   return lista;
@@ -59,7 +59,7 @@
     const v=K*g.power*(g.usos/D)*(g.fisico?a.stats.atk/dp.stats.def:a.stats.spAtk/dp.stats.spDef)*a.nivel*mult(g.tipo,dp.tipos);
     if(g.fisico)dfis+=v;else desp+=v;const ch=`${g.tipo}|${g.fisico?'F':'E'}`;porTipo[ch]=(porTipo[ch]||0)+v;}
    const hp=dp.stats.hp*12*1.5,pior=Object.entries(porTipo).sort((a,b)=>b[1]-a[1])[0];
-   return {nome:dp.nome,hpDef:hp*dp.stats.def,hpSpDef:hp*dp.stats.spDef,vida:hp/((dfis+desp)||1),fisico:dfis/((dfis+desp)||1),pior:pior?{tipo:pior[0].split('|')[0],fisico:pior[0].endsWith('F')}:null};
+   return {nome:dp.nome,hpDef:hp*dp.stats.def,hpSpDef:hp*dp.stats.spDef,vida:hp/((dfis+desp)||1),fisico:dfis/((dfis+desp)||1),porTipo,pior:pior?{tipo:pior[0].split('|')[0],fisico:pior[0].endsWith('F')}:null};
   });
  }
  // Cobertura: para cada Pokémon do adversário, o melhor golpe do meu time contra ele (sem os que ele anula).

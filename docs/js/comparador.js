@@ -44,13 +44,21 @@
   if(!e)return {erro:`Espécie desconhecida: ${s.nome}.`};
   if(!ORDEM.every(k=>Number.isInteger(s.ivs[k]))||!s.level||!s.potencia||!s.quality)return {erro:'Faltam números na ficha (nível, potência, qualidade ou algum IV). Copie o texto inteiro.'};
   const z=String(texto).match(/Z-Move:\s*Z-Move\s+([A-Z]+)/i);
-  return {pk:{especie:e.id,nivel:s.level,potencia:s.potencia,qualidade:s.quality,shiny:s.shiny,ivs:ORDEM.map(k=>s.ivs[k]),refino:ORDEM.map(k=>s.refinoActual?.[k]||0),
-   zmove:z?z[1].toUpperCase():null,fisico:/Categoria:\s*F[ií]sico/i.test(texto),dono:null}};
+  const pk={especie:e.id,nivel:s.level,potencia:s.potencia,qualidade:s.quality,shiny:s.shiny,ivs:ORDEM.map(k=>s.ivs[k]),refino:ORDEM.map(k=>s.refinoActual?.[k]||0),
+   zmove:z?z[1].toUpperCase():null,fisico:/Categoria:\s*F[ií]sico/i.test(texto),dono:null};
+  if(!pkValido(pk))return {erro:'Algum número da ficha está fora do que o jogo permite (nível de 1 a 9.999, potência P1 a P5, qualidade de 0,8 a 1,8, IV de 1 a 32). Copie a ficha de novo.'};
+  return {pk};
  }
  // Stats pela regra da ficha; na luta, no nível do PvP (150 × (nível ÷ 150)^0,45, conferido nas fitas).
  const nivelPvp=n=>n<=150?n:Math.round(150*Math.pow(n/150,.45));
  function statsDe(pk,nivel=pk.nivel){const r=PokeIdlePvePower.calcular({level:nivel,potencia:pk.potencia,quality:pk.qualidade,shiny:pk.shiny,ivs:Object.fromEntries(ORDEM.map((k,i)=>[k,pk.ivs[i]])),refino:Object.fromEntries(ORDEM.map((k,i)=>[k,pk.refino[i]]))},especie(pk));return r?r.stats:null;}
  const alcanceDe=pk=>T.alcance(especie(pk).b);
+ // Pokémon que o motor consegue lutar: espécie do catálogo e números inteiros no tamanho real (revisão de 02/12/2026).
+ const inteiroEntre=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ function pkValido(pk){
+  return !!pk&&central.species.has(pk.especie)&&inteiroEntre(pk.nivel,1,9999)&&inteiroEntre(pk.potencia,1,5)&&pk.qualidade>=.8&&pk.qualidade<=1.8
+   &&Array.isArray(pk.ivs)&&pk.ivs.length===6&&pk.ivs.every(v=>inteiroEntre(v,1,32))&&Array.isArray(pk.refino)&&pk.refino.length===6&&pk.refino.every(v=>inteiroEntre(v,0,9999))&&!!statsDe(pk);
+ }
  // A espécie e as que vêm depois dela (evoluções e Megas); evoluir para trás não vale.
  function evolucoes(id){
   const lista=[],visto=new Set(),ir=x=>{if(visto.has(x)||!central.species.has(x))return;visto.add(x);lista.push(x);for(const f of central.species.get(x).evo||[])ir(f);for(const m of central.megas.get(x)||[])ir(m);};
@@ -132,7 +140,7 @@
  }
  function automatica(lado){
   const ps=lados[lado].pecas,vagas=MAX_TIME-noCampo(lado).length,entram=ps.filter(p=>p.casa!=null).concat(ps.filter(p=>p.casa==null).slice(0,Math.max(0,vagas)));
-  const casas=T.posicionar(entram.map(p=>p.casa),entram.map(p=>especie(p.pk).b));
+  const casas=T.posicionar(entram.map(()=>null),entram.map(p=>especie(p.pk).b));
   entram.forEach((p,i)=>p.casa=casas[i]);atualizar();
  }
 
@@ -166,7 +174,7 @@
   a.fantasma.remove();
   const ps=lados[a.lado].pecas,p=ps[a.i];
   aviso('');
-  if(alvo.dataset.lixeira!=null){guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);ps.splice(a.i,1);if(fichaAberta()&&ficha.lado===a.lado){ficha=null;mostrar('p-vazio');}atualizar();return;}
+  if(alvo.dataset.lixeira!=null){guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);ps.splice(a.i,1);if(a.lado===1)lados[1].jogador=null;if(fichaAberta()&&ficha.lado===a.lado){ficha=null;mostrar('p-vazio');}fecharDialogo();atualizar();return;}
   if(alvo.dataset.casa==null)p.casa=null;
   else{const casa=Number(alvo.dataset.casa),outra=ps.find(x=>x!==p&&x.casa===casa);
    if(!outra&&p.casa==null&&noCampo(a.lado).length>=MAX_TIME){aviso('O tabuleiro já tem 5: solte em cima de um para trocar, ou devolva um ao banco.');return;}
@@ -275,7 +283,8 @@
   for(const c of $('f-campos').querySelectorAll('input,select'))c.disabled=so;
   const esp=$('f-especie');esp.replaceChildren();for(const id of (so?[r.especie]:evolucoes(ficha.base))){const o=el('option',null,central.species.get(id).n);o.value=String(id);esp.append(o);}esp.value=String(r.especie);
   $('f-nivel').value=String(r.nivel);$('f-qualidade').value=String(r.qualidade);$('f-potencia').value=String(r.potencia);$('f-shiny').checked=r.shiny;$('f-fisico').value=r.fisico?'1':'0';
-  const z=$('f-zmove');z.replaceChildren();const nenhum=el('option',null,'Nenhum');nenhum.value='';z.append(nenhum);for(const t of e.t){const o=el('option',null,tipoPt(t));o.value=t;z.append(o);}z.value=e.t.includes(r.zmove)?r.zmove:'';
+  const z=$('f-zmove');z.replaceChildren();const nenhum=el('option',null,'Nenhum');nenhum.value='';z.append(nenhum);for(const t of e.t){const o=el('option',null,tipoPt(t));o.value=t;z.append(o);}
+  if(r.zmove&&!e.t.includes(r.zmove)){const o=el('option',null,`${tipoPt(r.zmove)} (não sai nesta espécie)`);o.value=r.zmove;z.append(o);}z.value=r.zmove||'';
   $('f-fisico').disabled=so||!z.value;
   const soma=r.ivs.reduce((a,b)=>a+b,0),nv=nivelPvp(r.nivel),sl=statsDe(r,nv),al=T.alcance(e.b);
   $('f-ivsoma').textContent=`${soma}/192`;$('f-nvpvp').textContent=inteiro.format(nv);$('f-hp').textContent=sl?inteiro.format(Math.round(sl.hp*12*1.5)):'—';
@@ -321,7 +330,7 @@
    if(ficha.qual==='cand')botao('Tirar o Candidato',()=>{guardarDesfazer(`Candidato ${nomeDe(p.cand)} tirado.`);p.cand=null;atualizar();abrirFicha(ficha.lado,ficha.i,'pk');});
   }else botao('Trocar Pokémon',()=>abrirDialogo({tipo:'trocar',lado:1,i:ficha.i}));
   if(p.casa!=null)botao('Voltar ao banco',()=>{p.casa=null;atualizar();abrirFicha(ficha.lado,ficha.i,ficha.qual);});
-  botao('Tirar do time',()=>{guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);lados[ficha.lado].pecas.splice(ficha.i,1);ficha=null;mostrar('p-vazio');atualizar();},'perigo');
+  botao('Tirar do time',()=>{guardarDesfazer(`${nomeDe(p.pk)} tirado do time.`);if(ficha.lado===1)lados[1].jogador=null;lados[ficha.lado].pecas.splice(ficha.i,1);ficha=null;mostrar('p-vazio');atualizar();},'perigo');
  }
  function lerCamposFicha(){
   const r=ficha.rascunho;if(ficha.lado!==0)return;
@@ -358,11 +367,13 @@
    const fichas=separarFichas($('dlg-texto').value);
    if(fichas.length>1){if(dlgAlvo.tipo!=='novo'){mostrarErro('Aqui vai uma ficha só.');return;}return confirmarVarias(fichas);}
    const r=daFicha($('dlg-texto').value);if(r.erro){mostrarErro(r.erro);return;}pk=r.pk;}
-  const alvo=dlgAlvo,ps=lados[alvo.lado].pecas;
-  if(alvo.tipo==='novo'){if(ps.length>=maxLado(alvo.lado)){mostrarErro(`Já são ${maxLado(alvo.lado)} Pokémon.`);return;}ps.push({pk,cand:null,casa:noCampo(alvo.lado).length<MAX_TIME?alvo.casa??null:null});lados[alvo.lado].jogador=null;}
-  else if(alvo.tipo==='trocar'){guardarDesfazer(`${nomeDe(ps[alvo.i].pk)} trocado por ${nomeDe(pk)}.`);ps[alvo.i].pk=pk;}
+  const alvo=dlgAlvo;if(!alvo)return;const ps=lados[alvo.lado].pecas;
+  if(alvo.tipo!=='novo'&&!ps[alvo.i]){mostrarErro('Esse Pokémon não está mais no time. Feche e abra de novo.');return;}
+  // 4: a casa clicada só vale se ainda estiver livre (o tabuleiro pode ter mudado com o diálogo aberto).
+  if(alvo.tipo==='novo'){if(ps.length>=maxLado(alvo.lado)){mostrarErro(`Já são ${maxLado(alvo.lado)} Pokémon.`);return;}const livre=alvo.casa!=null&&!ps.some(x=>x.casa===alvo.casa)&&noCampo(alvo.lado).length<MAX_TIME;ps.push({pk,cand:null,casa:livre?alvo.casa:null});lados[alvo.lado].jogador=null;}
+  else if(alvo.tipo==='trocar'){guardarDesfazer(`${nomeDe(ps[alvo.i].pk)} trocado por ${nomeDe(pk)}.`);ps[alvo.i].pk=pk;if(alvo.lado===1)lados[1].jogador=null;}
   else if(alvo.tipo==='cand')ps[alvo.i].cand=pk;
-  mostrar('p-vazio');atualizar();
+  dlgAlvo=null;mostrar('p-vazio');atualizar();
  }
  // Várias fichas coladas seguidas (o texto do Copiar p/ ChatGPT de cada uma): separa pela linha "Espécie:" de cada uma.
  function separarFichas(texto){
@@ -386,8 +397,9 @@
 
  // ---- times do top 100
  function carregarTime(lado,indice){usarTime(lado,adversarios?.jogadores?.[indice]);}
+ function fecharDialogo(){if(dlgAlvo&&!$('dlg').hidden){dlgAlvo=null;mostrar('p-vazio');}}
  function usarTime(lado,j){
-  if(!j)return;
+  if(!j)return;fecharDialogo();
   if(lados[lado].pecas.length)guardarDesfazer(`${lado?'Time adversário':'Seu time'} trocado pelo time do ${j.nick}.`);
   lados[lado].pecas=j.time.slice(0,MAX_TIME).map(pk=>({pk:doTop(pk,j.nick),cand:null,casa:null}));
   lados[lado].jogador=j.nick;if(fichaAberta()&&ficha.lado===lado){ficha=null;mostrar('p-vazio');}
@@ -401,7 +413,7 @@
   const n=x=>Number(x),ivs=c[5].split('_').map(Number),ref=c[6].split('_').map(Number);
   const pk={especie:n(c[0]),nivel:n(c[1]),potencia:n(c[2]),qualidade:n(c[3]),shiny:c[4]==='1',ivs,refino:ref,zmove:/^[A-Z]{3,10}$/.test(c[7])?c[7]:null,fisico:c[8]==='1',dono:c.slice(9).join('-').slice(0,40)||null};
   const ok=central.species.has(pk.especie)&&Number.isInteger(pk.nivel)&&pk.nivel>=1&&pk.nivel<=9999&&pk.potencia>=1&&pk.potencia<=5&&pk.qualidade>=.8&&pk.qualidade<=1.8&&ivs.length===6&&ivs.every(v=>Number.isInteger(v)&&v>=1&&v<=32)&&ref.length===6&&ref.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
-  return ok?pk:null;
+  return ok&&pkValido(pk)?pk:null;
  }
  const codLado=l=>l.pecas.map(p=>[p.casa??'',codPk(p.pk),p.cand?codPk(p.cand):''].join('~')).join('!');
  function decLado(s,lado=0){return String(s||'').split('!').filter(Boolean).slice(0,maxLado(lado)).map(t=>{const [c,a,b]=t.split('~'),pk=decPk(a);if(!pk)return null;const casa=c===''?null:Number(c);return {pk,cand:b?decPk(b):null,casa:Number.isInteger(casa)&&casa>=0&&casa<30?casa:null};}).filter(Boolean);}
@@ -440,6 +452,8 @@
  }
  function estadoVazio(){if(simulando)return;if(modoSim==='top'){if(ultimoTop)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular para jogar contra os ${adversarios.jogadores.length} times do top 100 (${inteiro.format(LUTAS_TOP)} lutas cada, uns ${Math.max(5,Math.ceil(adversarios.jogadores.length*LUTAS_TOP/3000))} s).`:'Ponha o seu time no tabuleiro e clique em Simular.');return;}if(ultimo)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular${noCampo(0).length<lados[0].pecas.length?' (quem está no banco não luta)':''}.`:lados[0].pecas.length&&lados[1].pecas.length?'Ponha o seu time no tabuleiro e posicione o adversário (ou use Posicionar), e clique em Simular.':'Escolha os dois times e clique em Simular.');}
  function progresso(feitas,total){
+  const g=document.querySelector('#veredito .gauge.carregando'),texto=`Simulando ${inteiro.format(total)} lutas · ${pct.format((total?feitas/total:0)*100)}% `;
+  if(g&&g.nextElementSibling?.firstChild){g.style.setProperty('--at',`${Math.max(2,Math.round((total?feitas/total:0)*100))}%`);g.nextElementSibling.firstChild.textContent=texto;return;}
   const p=total?feitas/total:0,linha=reguaVazia('…',`Simulando ${inteiro.format(total)} lutas · ${pct.format(p*100)}% `,p),c=el('button','link','Cancelar');
   c.type='button';c.addEventListener('click',()=>worker?.postMessage({t:'cancelar',id:simId}));linha.append(c);
  }
@@ -452,7 +466,8 @@
   const campo=noCampo(0),timeB=lados[1].pecas.map(p=>praLuta(p.pk,p.casa)),cand=campo.findIndex(p=>p.cand);
   const versoes=cand<0?[{rotulo:'Seu time',troca:null}]:[{rotulo:nomeDe(campo[cand].pk),troca:'pk'},{rotulo:nomeDe(campo[cand].cand),troca:'cand'}];
   const times=versoes.map(v=>campo.map((p,i)=>i===cand&&v.troca==='cand'?p.cand:p.pk));
-  const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,campo[i].casa)),b:timeB}));
+  // As versões do Candidato com o mesmo sorteio luta a luta (semente igual) e o placar de cada luta, para a diferença.
+  const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,campo[i].casa)),b:timeB,semente:0,placar:versoes.length>1}));
   if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;worker.onmessage=e=>receber(e.data,id,{versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk),chave:chaveConfronto()});
   simulando=true;ultimo=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
@@ -462,11 +477,13 @@
  }
  function receber(m,id,ctx){
   if(m.id!==id)return;
-  if(m.t==='progresso'){progresso(m.feitas,m.total);return;}
+  const noModo=(ctx.modo||'adv')===modoSim;
+  if(m.t==='progresso'){if(noModo)progresso(m.feitas,m.total);return;}
   fimDaSimulacao();
   if(m.t==='cancelado'){estadoVazio();avisoSim('Simulação cancelada.');return;}
-  if(m.t==='fim'&&ctx.modo==='top'){avisoSim('');ultimoTop={...ctx,resultados:m.resultados};topVersao=0;topMais=false;transicao(()=>{mostrarAba('aba-sim');vereditoTop();});atualizar();return;}
-  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};transicao(()=>{mostrarAba('aba-sim');veredito();});atualizar();}
+  if(m.t==='erro'){estadoVazio();avisoSim('A simulação falhou. Confira as fichas e tente de novo.');return;}
+  if(m.t==='fim'&&ctx.modo==='top'){avisoSim('');ultimoTop={...ctx,resultados:m.resultados};topVersao=0;topMais=false;if(noModo)transicao(()=>{mostrarAba('aba-sim');vereditoTop();});atualizar();return;}
+  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};if(noModo)transicao(()=>{mostrarAba('aba-sim');veredito();});atualizar();}
  }
  // Margem de 95% da % de vitória.
  const margem=(v,n)=>{const p=v/n;return 1.96*Math.sqrt(p*(1-p)/n)*100;};
@@ -481,10 +498,18 @@
   const main=el('div','price main'),num=el('b',null,`${pct.format(p)}%`);num.append(el('small','margem',m<1?' ± <1%':` ± ${pct.format(m)}%`));
   main.append(el('span',null,rotulo),num);box.append(main,track);void ends;return {box,lo,hi};
  }
+ // Diferença entre as versões do Candidato (B − A), par a par (mesma luta ou mesmo adversário), com a margem de 95%.
+ function linhaDiferenca(difs,rotA,rotB){
+  const n=difs.length;if(n<2)return null;const m=difs.reduce((s,x)=>s+x,0)/n,sd=Math.sqrt(difs.reduce((s,x)=>s+(x-m)**2,0)/(n-1)),mg=1.96*sd/Math.sqrt(n)*100,d=m*100;
+  const quem=Math.abs(d)<=mg?'empate técnico: a troca não muda o resultado de forma clara':`${d>0?rotB:rotA} vence mais`;
+  const p=el('p','diferenca');p.append(el('b',null,`Com ${rotB} − com ${rotA}: ${d>=0?'+':'−'}${pct.format(Math.abs(d))} pontos ± ${mg<1?'<1':pct.format(mg)}`),` · ${quem}.`);return p;
+ }
  function veredito(){
   const k=guardarFoco(),{resultados,cand}=ultimo,box=$('veredito');box.replaceChildren();
   const reguas=resultados.map(r=>regua(r,cand<0?'Vitórias':`Com ${r.rotulo}`));
-  if(reguas.length>1){const duas=el('div','duasreguas');for(const g of reguas)duas.append(g.box);box.append(duas);}else box.append(reguas[0].box);
+  if(reguas.length>1){const duas=el('div','duasreguas');for(const g of reguas)duas.append(g.box);box.append(duas);
+   const [a,b]=resultados;if(a.placar&&b.placar){const l=linhaDiferenca(a.placar.map((x,i)=>b.placar[i]-x),a.rotulo,b.rotulo);if(l)box.append(l);}}
+  else box.append(reguas[0].box);
   const conf=el('div','confblock'),r0=resultados[0];
   conf.append(el('p','muted small',resultados.map(r=>`${cand<0?'':`Com ${r.rotulo}: `}${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s por luta${r.vitoriasA/r.lutas>=.05?` · quando vence, sobra ${pct.format(r.hpSobraA*100)}% de HP`:''}`).join(' · ')+' · Prévia, sem passivas.'));
   if(reguas.some(g=>g.lo<=50&&g.hi>=50))conf.append(el('p','note small',reguas.length>1?'Numa das versões, a margem cruza os 50%: empate técnico nela.':'Com a margem, pode dar para qualquer lado: empate técnico.'));
@@ -530,7 +555,7 @@
  // ---- Fraquezas (aba da direita): estimativas pelos golpes de cada espécie, sem simular (js/fraquezas.js).
  let fraqModo='adv',fraqVersao=0,topCache=null;const fraqAberta=new Map();
  const degrau=d=>d==='imune'?'imune (não usa o golpe)':d===2?'+2 (×5,5)':d===1?'+1 (×2,5)':d===-1?'−1 (×1/3)':'−2 (×1/6)';
- function timesDoTop(){return topCache??=(adversarios?.jogadores||[]).map(j=>j.time.map(pk=>praLuta(doTop(pk,j.nick),null)));}
+function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jogadores.map(j=>j.time.map(pk=>praLuta(doTop(pk,j.nick),null)));}
  let fraqMais=false;
  function secao(box,id,titulo,texto){const d=el('section','fsec');d.dataset.secao=id;d.append(el('h3',null,titulo));if(texto)d.append(el('p','muted small',texto));box.append(d);return d;}
  const plano=d=>{d.classList.add('plano');return d;};
@@ -567,7 +592,8 @@
   const fis=P.fisico/(P.total||1),s2=secao(box,'fe',`Físico × especial · ${pct.format(fis*100)}% físico`,`O dano ${fraqModo==='adv'?'dele':'do top 100'} é ${pct.format(fis*100)}% físico (ATK) e ${pct.format((1-fis)*100)}% especial (SP.ATK).`);
   const fe=el('div','febar'),ff=el('span','feF'),fsp=el('span','feE');ff.style.width=`${Math.round(fis*100)}%`;fsp.style.width=`${Math.round((1-fis)*100)}%`;fe.append(ff,fsp);s2.append(fe);
   const advs=fraqModo==='adv'?[advTime]:timesDoTop();
-  const res=meu.map(p=>{const lista=advs.map(t=>F.resistencia([p],t)[0]);return {...lista[0],vida:lista.reduce((s,x)=>s+x.vida,0)/lista.length};});
+  const res=meu.map(p=>{const lista=advs.map(t=>F.resistencia([p],t)[0]),soma={};for(const x of lista)for(const [k,v] of Object.entries(x.porTipo||{}))soma[k]=(soma[k]||0)+v;
+   const pior=Object.entries(soma).sort((a,b)=>b[1]-a[1])[0];return {...lista[0],vida:lista.reduce((s,x)=>s+x.vida,0)/lista.length,pior:pior?{tipo:pior[0].split('|')[0],fisico:pior[0].endsWith('F')}:null};});
   const minV=Math.min(...res.map(r=>r.vida));
   const t=el('table','cmp fetab'),th=el('thead'),hr=el('tr'),tb=el('tbody');for(const x of ['','Físico','Especial','Aguenta*']){const c=el('th',null,x);c.scope='col';hr.append(c);}th.append(hr);t.append(th,tb);
   for(const r of res){const tr=el('tr'),nome=el('td');nome.append(el('div',null,r.nome));if(r.pior){const pior=el('div','fpior');pior.append(el('span','muted small','pior contra '),tipoTag(r.pior.tipo),el('span','muted small',r.pior.fisico?' físico':' especial'));nome.append(pior);}
@@ -604,7 +630,7 @@
   const versoes=cand<0?[{rotulo:'Seu time',troca:null}]:[{rotulo:nomeDe(campo[cand].pk),troca:'pk'},{rotulo:nomeDe(campo[cand].cand),troca:'cand'}];
   const times=versoes.map(v=>campo.map((p,i)=>i===cand&&v.troca==='cand'?p.cand:p.pk));
   const meus=times.map(t=>t.map((pk,i)=>praLuta(pk,campo[i].casa))),deles=js.map(timeDoTop);
-  const confrontos=versoes.flatMap((v,k)=>js.map((j,a)=>({rotulo:`${k}:${a}`,a:meus[k],b:deles[a]})));
+  const confrontos=versoes.flatMap((v,k)=>js.map((j,a)=>({rotulo:`${k}:${a}`,a:meus[k],b:deles[a],semente:a})));
   if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;worker.onmessage=e=>receber(e.data,id,{modo:'top',versoes,cand,times,chave:chaveMeu()});
   simulando=true;ultimoTop=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
@@ -620,7 +646,8 @@
   const geral=porVersao.map(l=>{const v=l.reduce((s,x)=>s+x.r.vitoriasA,0),t=l.reduce((s,x)=>s+x.r.lutas,0),m=l.reduce((s,x)=>s+x.pct,0)/l.length;return {vitoriasA:Math.round(m*t),lutas:t};});
   const reguas=geral.map((r,vi)=>regua(r,cand<0?'Vitórias contra o top 100':`Com ${versoes[vi].rotulo}`));
   if(reguas.length>1){const duas=el('div','duasreguas');for(const g of reguas)duas.append(g.box);box.append(duas);}else box.append(reguas[0].box);
-  if(cand>=0)box.append(chave('Versão do time',versoes.map((v,vi)=>[vi,`Com ${v.rotulo}`]),topVersao,v=>{topVersao=v;vereditoTop();}));
+  if(cand>=0){const l=linhaDiferenca(porVersao[0].map((x,i)=>porVersao[1][i].pct-x.pct),versoes[0].rotulo,versoes[1].rotulo);if(l)box.append(l);
+   box.append(chave('Versão do time',versoes.map((v,vi)=>[vi,`Com ${v.rotulo}`]),topVersao,v=>{topVersao=v;vereditoTop();}));}
   const lista=porVersao[topVersao];
   // Faixas do ranking: onde você mais perde.
   const fx=FAIXAS.map(([de,ate,rot])=>{const l=lista.filter(x=>x.j.posicao>=de&&x.j.posicao<=ate);return {rot,n:l.length,pct:l.length?l.reduce((s,x)=>s+x.pct,0)/l.length:null};}).filter(f=>f.n);
@@ -676,18 +703,19 @@
   const b=$('nickpuxar');b.disabled=true;info.textContent='Procurando…';
   try{
    const arquivo=treinadorArquivo(nick),r=await fetch(`treinadores/${arquivo}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);
-   const dados=await r.json(),j=(dados.jogadores||[]).find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+   const dados=limparTimes(await r.json()),j=(dados.jogadores||[]).find(x=>x.nick.toLowerCase()===nick.toLowerCase());
    const d=new Date(dados.lidoEm),quando=`${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
    if(!j){info.textContent=`${nick} não está entre os treinadores do Ranqueado do mês com time montado (lido em ${quando}). Dá para adicionar colando as fichas.`;return;}
    usarTime(0,j);info.textContent=`Time do Ranqueado de ${j.nick}, lido em ${quando}.`;
   }catch{info.textContent='Não deu para buscar agora; tente de novo em instantes.';}
   finally{b.disabled=false;}
  }
+ function limparTimes(dados){const js=(dados?.jogadores||[]).map(j=>({...j,time:(j.time||[]).filter(pk=>pkValido(doTop(pk,null)))})).filter(j=>j.time.length);return {...dados,jogadores:js};}
  async function carregarAdversarios(){
-  try{const r=await fetch('adversarios.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);adversarios=await r.json();}catch{adversarios=null;$('advinfo').textContent='Times do top 100 indisponíveis agora; dá para colar fichas.';return;}
+  try{const r=await fetch('adversarios.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);adversarios=limparTimes(await r.json());}catch{adversarios=null;$('advinfo').textContent='Times do top 100 indisponíveis agora; dá para colar fichas.';return;}
   // O seu time vem pelo nick ou pelas fichas coladas (01/12/2026); a lista do top 100 é só para o adversário.
   for(const id of ['advjog'])for(const [i,j] of adversarios.jogadores.entries()){const o=el('option',null,`${j.posicao}º ${j.nick}`);o.value=String(i);$(id).append(o);}
-  {const d=new Date(adversarios.lidoEm);$('advinfo').textContent=`Top ${adversarios.jogadores.length} da semana, lido em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;}
+  {const d=new Date(adversarios.lidoEm);$('advinfo').textContent=`Top ${adversarios.jogadores.length} do mês, lido em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;}
   atualizar();
  }
  function start(){
@@ -701,7 +729,7 @@
   $('simular').addEventListener('click',simular);
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
-  $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
+  $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;fecharDialogo();const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
   for(const aba of ['aba-sim','aba-fraq'])$(aba).addEventListener('click',()=>{if($(aba).getAttribute('aria-pressed')!=='true')transicao(()=>mostrarAba(aba));});
   // Abrir e fechar as seções da coluna da direita também anima (o details nativo abriria de uma vez).
   document.querySelector('.arenasim').addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm||sm.parentElement.tagName!=='DETAILS')return;e.preventDefault();const d=sm.parentElement;transicao(()=>{d.open=!d.open;});});
@@ -723,6 +751,7 @@
    pn.addEventListener('pointerup',solta);pn.addEventListener('pointercancel',solta);}
   // Esc: cancela o arrasto ou fecha o painel, devolvendo o foco para quem o abriu.
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(arrasto){cancelarArrasto();return;}if(!$('dlg').hidden||fichaAberta()){ficha=null;mostrar('p-vazio');}});
+  addEventListener('hashchange',()=>{ficha=null;fecharDialogo();if(!$('cmp-painel').hidden)mostrar('p-vazio');lerEndereco();atualizar();});
   atualizar();carregarAdversarios();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
