@@ -23,7 +23,7 @@ async function simular({id,n,confrontos}){
    if(++feitas%50===0){postMessage({t:'progresso',id,feitas,total});await new Promise(ok=>setTimeout(ok,0));if(cancelado===id){postMessage({t:'cancelado',id});return;}}
   }
   const media=x=>{const tot=Object.values(x.tipos).reduce((s,v)=>s+v,0),top=Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0];
-   return {dano:x.dano/n,recebido:x.recebido/n,abates:x.abates/n,caiu:x.caiu/n,tipoRecebido:top?{tipo:top[0],pct:tot?top[1]/tot:0}:null};};
+   return {dano:x.dano/n,recebido:x.recebido/n,abates:x.abates/n,caiu:x.caiu/n,tipoRecebido:top?{tipo:top[0],pct:tot?top[1]/tot:0}:null,tipos:Object.fromEntries(Object.entries(x.tipos).map(([t,v])=>[t,v/n]))};};
   r.duracaoMedia=dur/n;r.hpSobraA=r.vitoriasA?sobra/r.vitoriasA:0;r.porPokemon={a:acc.slice(0,c.a.length).map(media),b:acc.slice(c.a.length).map(media)};resultados.push(r);
  }
  postMessage({t:'progresso',id,feitas:total,total});postMessage({t:'fim',id,resultados,motor:self.PokeIdleMotor.versao});

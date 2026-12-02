@@ -471,3 +471,12 @@ details.sub.plano>summary{font-weight:600}
 .banco{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:0 4px}
 .banco{min-height:50px}
 #cmp-sim.velho #veredito{opacity:.45}.velho[hidden]{display:none}p.velho{margin:0 0 8px;color:var(--warning)}
+/* Contra o top 100 (02/12/2026). */
+.modosim{margin:12px 0 0}
+.faixas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.faixa{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised)}.faixa span{font-size:var(--fs-note);color:var(--muted)}.faixa b{font-size:20px;font-variant-numeric:tabular-nums}
+.faixa.pior{border-color:var(--bad)}.faixa.pior b{color:var(--bad)}.faixa small{font-size:11px;color:var(--bad)}
+.porque{margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.porque h3{margin:0 0 6px;font-size:var(--fs-read,16px)}
+.pqlinha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0}.pqpk{display:inline-flex;align-items:center;gap:2px;margin-right:8px}.pqlinha .sprite{width:28px;height:28px}
+.toptab td{vertical-align:middle}.toptab .link{padding:0;text-align:left}.topsprites{white-space:nowrap}.topsprites .sprite{width:26px;height:26px}
+@media (max-width:420px){.faixas{grid-template-columns:minmax(0,1fr)}.topsprites .sprite{width:20px;height:20px}}
