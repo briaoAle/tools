@@ -7,18 +7,29 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Estimativa do preço de venda de um Pokémon do PokeIdle em Gemas, a partir das vendas recentes do mercado.">
 <title>Precificador de Pokémon · Tools</title>
-<link rel="stylesheet" href="../app.css?v=32bc1576">
+<link rel="stylesheet" href="../app.css?v=ced72e3a">
 </head>
 <body>
 <header class="top">
  <nav class="toolnav" aria-label="Ferramentas">
   <a href="../precificador-pokemon/" aria-current="page">Precificador</a>
   <a href="../tendencias/">Tendências</a>
+  <a href="../comparador/">Simulador</a>
  </nav>
 </header>
 <div class="pagehead">
  <h1>Precificador de Pokémon</h1>
  <p class="muted">Quanto pedir em Gemas por um Pokémon do PokeIdle, a partir das vendas recentes do mercado. Por Brião.</p>
+ <dialog id="boasvindas" class="boasvindas" aria-label="Aviso" aria-describedby="boasvindas-texto">
+  <div id="boasvindas-texto">
+   <p class="boasvindas-lead">O preço mostrado é uma sugestão com base em vendas parecidas.</p>
+   <p>O site traz as informações para você chegar à sua própria conclusão.</p>
+  </div>
+  <div class="boasvindas-pe">
+   <p class="boasvindas-yetz">estou olhando para você, yetz</p>
+   <button type="button" id="boasvindas-ok" autofocus>Entendi</button>
+  </div>
+ </dialog>
 </div>
 <main class="layout" id="layout">
  <form id="form" class="card" novalidate>
@@ -72,6 +83,6 @@
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/novidades.js?v=e5627221" defer></script>
 <script src="../js/mercado.js?v=a8ee95f8" defer></script>
-<script src="../js/app.js?v=de7c4edb" defer></script>
+<script src="../js/app.js?v=28abeff6" defer></script>
 </body>
 </html>

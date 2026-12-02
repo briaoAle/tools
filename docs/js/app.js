@@ -9,6 +9,19 @@
  const when=at=>new Date(at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
  let central=null,rows=null,precos=null;
 
+ // Aviso de entrada (02/12/2026): janela sobre a página escurecida, na primeira visita; fechar (Entendi, Esc ou clique
+ // fora) grava a marca neste navegador. Trocar o "v1" da chave faz o aviso voltar para todos (use quando o texto mudar).
+ const BOAS_VINDAS_KEY='precificador-boasvindas-v1';
+ (()=>{const box=$('boasvindas'),ok=$('boasvindas-ok');if(!box||!ok||typeof box.showModal!=='function')return;
+  let visto=false;try{visto=localStorage.getItem(BOAS_VINDAS_KEY)==='1';}catch{}
+  if(visto)return;
+  box.addEventListener('close',()=>{try{localStorage.setItem(BOAS_VINDAS_KEY,'1');}catch{}document.documentElement.classList.remove('travado');});
+  ok.addEventListener('click',()=>box.close());
+  // Clique no fundo escuro (cai no próprio dialog, fora do retângulo do conteúdo), só com o botão esquerdo.
+  box.addEventListener('click',e=>{if(e.target!==box||e.button!==0)return;const r=box.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close();});
+  document.documentElement.classList.add('travado');box.showModal();})();
+
  // Sprite da PokeAPI; se falhar, um marcador "?" fica no lugar e um clique tenta de novo.
  function sprite(speciesId,shiny,small){
   const id=central.spriteId(speciesId),img=el('img','sprite'+(small?' small':''));img.alt='';img.loading='lazy';

@@ -11,8 +11,8 @@ h1{font-size:var(--fs-section);line-height:22px;font-weight:650;margin:0}h2{font
 .top{padding:10px max(16px,calc((100% - 1240px)/2 + 16px));margin:0 0 var(--sp-4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.top p{margin:0;font-size:var(--fs-note)}.toptext{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
 .newsbtn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;color:var(--muted)}.newsbtn:hover{color:var(--text)}
 .newsicon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-dialog.news{max-width:560px;width:calc(100% - 32px);max-height:80vh;overflow:auto;padding:20px;color:var(--text);background:var(--surface);border:1px solid var(--box);border-radius:10px;box-shadow:0 16px 60px #000a}
-dialog.news::backdrop{background:rgba(0,0,0,.6)}.newshead{display:flex;justify-content:space-between;align-items:center;gap:12px}.newshead h2{margin:0}
+dialog.news,dialog.boasvindas{max-width:560px;width:calc(100% - 32px);max-height:80vh;overflow:auto;padding:20px;color:var(--text);background:var(--surface);border:1px solid var(--box);border-radius:10px;box-shadow:0 16px 60px #000a}
+dialog.news::backdrop,dialog.boasvindas::backdrop{background:rgba(0,0,0,.6)}.newshead{display:flex;justify-content:space-between;align-items:center;gap:12px}.newshead h2{margin:0}
 .newsclose{padding:4px 12px;font-size:13px}dialog.news h3{font-size:14px;margin:16px 0 4px;color:var(--muted)}dialog.news ul{margin:0;padding-left:20px}dialog.news li{margin:4px 0}
 .layout{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
 @media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
@@ -480,3 +480,12 @@ details.sub.plano>summary{font-weight:600}
 .pqlinha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0}.pqpk{display:inline-flex;align-items:center;gap:2px;margin-right:8px}.pqlinha .sprite{width:28px;height:28px}
 .toptab td{vertical-align:middle}.toptab .link{padding:0;text-align:left}.topsprites{white-space:nowrap}.topsprites .sprite{width:26px;height:26px}
 @media (max-width:420px){.faixas{grid-template-columns:minmax(0,1fr)}.topsprites .sprite{width:20px;height:20px}}
+/* Aviso de entrada do Precificador (02/12/2026): janela modal na primeira visita, no visual da janela Novidades (regras de dialog.news). */
+dialog.boasvindas{max-width:420px;padding:var(--sp-5);background:var(--raised);border-color:var(--primary-line)}
+dialog.boasvindas::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(3px)}
+.boasvindas p{margin:0;line-height:1.5;text-wrap:pretty;color:var(--muted)}
+.boasvindas p.boasvindas-lead{margin:0 0 var(--sp-2);font-size:var(--fs-read);line-height:1.4;font-weight:650;color:var(--text)}
+.boasvindas-pe{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-5)}
+.boasvindas p.boasvindas-yetz{font-size:var(--fs-label);font-style:italic;color:var(--faint)}
+.boasvindas-pe button{flex:none}
+html.travado{overflow:hidden;scrollbar-gutter:stable}
