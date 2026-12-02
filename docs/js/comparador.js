@@ -90,13 +90,19 @@
   const onde=`${lado?'Casa do adversário':'Sua casa'}, fileira ${c.fileira+1}${c.fileira===0?' (frente)':''}, ${col}ª da esquerda`;
   if(!quem)return `${onde}, vazia`;const p=lados[quem.lado].pecas[quem.i];return `${onde}: ${resumo(p.pk)}${p.cand?` ou ${nomeDe(p.cand)}`:''}`;
  }
+ const BANCO={1:['11,8','12,8','11,9','12,9','17,8','18,8','17,9','18,9'],0:['11,16','12,16','11,17','12,17','17,16','18,16','17,17','18,17','11,13','18,13']};
  function desenhar(){
   const k=guardarFoco(),tab=$('tabuleiro');tab.replaceChildren();
   const ocupada=new Map();
   lados.forEach((l,lado)=>l.pecas.forEach((p,i)=>{if(p.casa!=null){const m=T.noMapa(p.casa,lado);ocupada.set(`${m.cx},${m.cy}`,{lado,i});}}));
+  // Bancos nos cantos vazios do tabuleiro (02/12/2026): o do adversário nos de cima, o seu nos de baixo e, da 9ª reserva
+  // em diante, nas pontas vazias da sua frente.
+  const reservas=lados.map(l=>l.pecas.filter(p=>p.casa==null).length),vagas={0:[],1:[]};
   for(let cy=T.linhas[0];cy<=T.linhas[1];cy++)for(let cx=T.colunas[0];cx<=T.colunas[1];cx++){
    const lado=cy>=13?0:1,casa=T.casaDaTile(cx,cy,lado);
-   if(casa==null){tab.append(el('div','tile vazio'));continue;}
+   if(casa==null){const k=BANCO[lado].indexOf(`${cx},${cy}`);
+    if(k<0||(k>=8&&reservas[lado]<=8)){tab.append(el('div','tile vazio'));continue;}
+    const v=el('div',`tile bancocasa lado${lado}`);v.dataset.banco=String(lado);v.dataset.ordem=String(k);v.setAttribute('role','group');v.setAttribute('aria-label',lado?'Banco do adversário':'Seu banco');vagas[lado].push(v);tab.append(v);continue;}
    const b=el('button',`tile casa lado${lado}${cy===13?' frente':''}`);b.type='button';b.dataset.lado=String(lado);b.dataset.casa=String(casa);b.dataset.cx=String(cx);b.dataset.cy=String(cy);
    b.tabIndex=focoCasa===`${lado}:${casa}`?0:-1;
    const quem=ocupada.get(`${cx},${cy}`);
@@ -108,8 +114,8 @@
    tab.append(b);
   }
   for(const lado of [0,1]){
-   const banco=$(lado?'bancoB':'bancoA');banco.replaceChildren();banco.dataset.banco=String(lado);
-   lados[lado].pecas.forEach((p,i)=>{if(p.casa!=null)return;// Só o sprite, para o banco caber numa linha mesmo com reservas (02/12/2026); o nome fica no title e no rótulo.
+   const cantos=vagas[lado].sort((a,b)=>a.dataset.ordem-b.dataset.ordem);let n0=0;
+   lados[lado].pecas.forEach((p,i)=>{if(p.casa!=null)return;const banco=cantos[n0++];if(!banco)return;// Só o sprite, para o banco caber numa linha mesmo com reservas (02/12/2026); o nome fica no title e no rótulo.
     const b=el('button','pecabanco');b.type='button';b.title=nomeDe(p.pk)+(p.cand?` ou ${nomeDe(p.cand)}`:'');b.append(sprite(p.pk));
     if(fichaAberta()&&ficha.lado===lado&&ficha.i===i)b.classList.add('selecionada');
     b.setAttribute('aria-label',`${resumo(p.pk)}, no banco. Abrir a ficha; depois, clique numa casa para posicionar`);
@@ -213,7 +219,7 @@
  function ancora(){
   if(fichaAberta()){const p=lados[ficha.lado].pecas[ficha.i];
    if(p&&p.casa!=null){const t=$('tabuleiro').querySelector(`.tile.casa[data-lado="${ficha.lado}"][data-casa="${p.casa}"]`);if(t)return t;}
-   const b=document.querySelector(`#${ficha.lado?'bancoB':'bancoA'} .pecabanco.selecionada`);if(b)return b;}
+   const b=document.querySelector(`.bancocasa[data-banco="${ficha.lado}"] .pecabanco.selecionada`);if(b)return b;}
   if(origem){const e=[...document.querySelectorAll('button')].find(b=>chaveDe(b)===origem);if(e)return e;}
   return $('tabuleiro');
  }
