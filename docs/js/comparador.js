@@ -629,7 +629,7 @@
   voltarFoco(k);
  }
  function mudarModo(m){
-  if(modoSim===m)return;modoSim=m;for(const [id,v] of [['modo-adv','adv'],['modo-top','top']])$(id).setAttribute('aria-pressed',String(v===m));
+  if(modoSim===m)return;modoSim=m;
   transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(m==='top'&&ultimoTop)vereditoTop();else if(m==='adv'&&ultimo)veredito();atualizar();});
  }
  function atualizar(){
@@ -672,7 +672,6 @@
   $('nickpuxar').addEventListener('click',puxarPorNick);$('nickbusca').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();puxarPorNick();}});
   $('autoA').addEventListener('click',()=>automatica(0));$('autoB').addEventListener('click',()=>automatica(1));
   $('simular').addEventListener('click',simular);
-  $('modo-adv').addEventListener('click',()=>mudarModo('adv'));$('modo-top').addEventListener('click',()=>mudarModo('top'));
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
