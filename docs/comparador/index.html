@@ -3,139 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
+<meta name="robots" content="noindex">
 <title>Simulador · Tools</title>
 <link rel="stylesheet" href="../app.css?v=ced72e3a">
+<script src="../js/redireciona.js?v=ab3bcc59"></script>
 </head>
 <body>
-<header class="top">
- <nav class="toolnav" aria-label="Ferramentas">
-  <a href="../precificador-pokemon/">Precificador</a>
-  <a href="../tendencias/">Tendências</a>
-  <a href="../comparador/" aria-current="page">Simulador</a>
- </nav>
-</header>
-<div class="pagehead">
- <h1>Simulador</h1>
- <p class="muted">Seu time contra um time do top 100, no tabuleiro do Ranqueado.</p>
-</div>
-<main class="arena" id="arena">
- <section class="card arenaboard">
-  <div class="ladobar">
-   <label class="sr" for="advjog">Adversário: time de um jogador do top 100</label>
-   <select id="advjog"><option value="" disabled selected>Adversário do top 100</option><option value="top">Top 100 inteiro (todos os times)</option></select>
-   <span class="muted small conta" id="contaB"></span><button type="button" id="autoB" aria-label="Posição automática do adversário">Posicionar</button>
-  </div>
-  <div class="banco" id="bancoB" role="group" aria-label="Banco do adversário"></div>
-  <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
-  <div class="banco" id="bancoA" role="group" aria-label="Seu banco"></div>
-  <div class="ladobar">
-   <button type="button" id="addA">Adicionar</button>
-   <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button>
-  </div>
-  <div class="nickbar">
-   <label class="sr" for="nickbusca">Seu nick no Ranqueado do mês</label>
-   <input type="search" id="nickbusca" placeholder="Seu nick no Ranqueado" autocomplete="off" spellcheck="false" maxlength="40" enterkeyhint="search">
-   <button type="button" id="nickpuxar">Puxar meu time</button>
-  </div>
-  <p class="muted small" id="nickinfo" role="status"></p>
-  <p id="cmp-aviso" class="error" role="status"></p>
-  <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
-  <div class="simbar">
-   <button type="button" id="simular" disabled>Simular</button>
-  </div>
-  <p class="muted small" id="advinfo"></p>
-  <details class="sub plano"><summary>Como usar</summary>
-   <p class="muted small">Arraste um Pokémon para outra casa, ou clique nele e depois na casa. Clique num Pokémon para ver a ficha; numa casa vazia do seu lado, para adicionar. Linha amarela: a frente do seu time. Teclado: setas, Enter e Esc.</p>
-  </details>
- </section>
- <section class="card arenasim">
-  <h2 class="simtitulo" id="sim-titulo">Resultado</h2>
-  <div class="switch" role="group" aria-label="O que mostrar">
-   <button type="button" id="aba-sim" aria-pressed="true">Resultado</button>
-   <button type="button" id="aba-fraq" aria-pressed="false">Fraquezas</button>
-  </div>
-  <div id="cmp-sim">
-   <p class="note small velho" id="velho" hidden>O confronto mudou desde esta simulação: clique em Simular para atualizar.</p>
-   <div id="veredito"></div>
-   <p class="muted small" id="simstatus" role="status"></p>
-  </div>
-  <div id="fraq" hidden></div>
- </section>
- <div class="lixeira" id="lixeira" data-lixeira="" hidden>Solte aqui para tirar do time</div>
- <div class="veu" id="cmp-veu" hidden></div>
- <div class="card flutua" id="cmp-painel" hidden>
-  <div class="alca" aria-hidden="true"></div>
-  <div id="dlg" hidden>
-   <div class="painelhead"><h2 id="dlg-titulo" tabindex="-1">Adicionar Pokémon</h2><button type="button" class="link" id="dlg-fechar">Fechar</button></div>
-   <div class="switch" role="group" aria-label="De onde vem o Pokémon">
-    <button type="button" id="dlg-modo-lista" aria-pressed="true">Do top 100</button>
-    <button type="button" id="dlg-modo-ficha" aria-pressed="false">Colar ficha</button>
-   </div>
-   <div id="dlg-lista">
-    <label for="dlg-busca">Buscar</label>
-    <input type="search" id="dlg-busca" autocomplete="off" spellcheck="false" placeholder="Nick ou espécie">
-    <select id="dlg-sel" size="14" aria-label="Pokémon do top 100"></select>
-   </div>
-   <div id="dlg-ficha" hidden>
-    <label for="dlg-texto">Texto da ficha</label>
-    <textarea id="dlg-texto" rows="10" spellcheck="false" autocomplete="off" placeholder="No jogo, abra a ficha e clique em Copiar p/ ChatGPT; cole aqui"></textarea>
-   </div>
-   <p class="error" id="dlg-erro" role="alert" hidden></p>
-   <button type="button" id="dlg-ok">Adicionar</button>
-  </div>
-  <div id="ficha" hidden>
-   <h2 id="ficha-titulo" class="ftitulo" tabindex="-1">Seu time</h2>
-   <div class="fhead">
-    <div class="fid" id="ficha-topo"></div>
-    <div class="fhacoes">
-     <div class="abchave" role="group" aria-label="Qual Pokémon da vaga" id="ficha-qual" hidden>
-      <button type="button" id="ficha-titular" aria-pressed="true">A</button><button type="button" id="ficha-cand" aria-pressed="false">B</button>
-     </div>
-     <button type="button" class="fx" id="ficha-fechar" aria-label="Fechar a ficha">✕</button>
-    </div>
-   </div>
-   <div class="fgrade">
-    <div class="fcaixas" id="f-campos">
-     <label class="fcaixa">Potência<select id="f-potencia"><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4">P4</option><option value="5">P5</option></select></label>
-     <label class="fcaixa">Qualidade<input type="number" id="f-qualidade" min="0.8" max="1.8" step="0.001" inputmode="decimal"></label>
-     <div class="fcaixa"><span>IV somado</span><b id="f-ivsoma"></b></div>
-     <label class="fcaixa">Nível<input type="number" id="f-nivel" min="1" max="9999" step="1" inputmode="numeric"></label>
-     <div class="fcaixa" title="Nível do PvP: 150 × (nível ÷ 150)^0,45"><span>Nível no PvP</span><b id="f-nvpvp"></b></div>
-     <div class="fcaixa" title="HP × 12 × 1,5 no tabuleiro"><span>HP de combate</span><b id="f-hp"></b></div>
-     <label class="fcaixa larga">Evolução<select id="f-especie"></select></label>
-     <div class="fcaixa"><span>Alcance</span><b id="f-alcance"></b></div>
-     <label class="fcaixa">Z-Move<select id="f-zmove"></select></label>
-     <label class="fcaixa">Categoria do Z<select id="f-fisico"><option value="0">Especial</option><option value="1">Físico</option></select></label>
-     <label class="fcaixa fcheck"><input type="checkbox" id="f-shiny"> Shiny</label>
-    </div>
-    <div class="fnota" id="f-nota"></div>
-   </div>
-   <h3 class="fsub">Stats atuais</h3>
-   <div class="cmpscroll"><table class="cmp fichatab"><thead><tr><th scope="col">Stat</th><th scope="col" aria-label="Barra"></th><th scope="col">Atual</th><th scope="col">IV</th><th scope="col">Refino</th></tr></thead><tbody id="f-stats"></tbody></table></div>
-   <details class="colar" id="f-colar"><summary>Substituir por ficha colada</summary>
-    <textarea id="f-texto" rows="6" spellcheck="false" autocomplete="off" aria-label="Texto da ficha" placeholder="No jogo, abra a ficha e clique em Copiar p/ ChatGPT; cole aqui"></textarea>
-    <button type="button" id="f-usar">Usar esta ficha</button>
-   </details>
-   <p class="error" id="f-erro" role="alert" hidden></p>
-   <div class="acoes" id="ficha-acoes"></div>
-  </div>
- </div>
-</main>
-<footer class="foot muted small">
- <p>Projeto independente, sem relação com os criadores do PokeIdle. As regras do tabuleiro são as do código público do jogo; os times do top 100 são lidos uma vez por dia. Sprites da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
- <p>O texto que você cola é lido só no seu navegador: nada é enviado a nenhum servidor, e a página não acessa o jogo nem a sua conta.</p>
-</footer>
-<script src="../catalogo/especies.js?v=9ffb9535" defer></script>
-<script src="../catalogo/pve-power.js?v=91e6c4a9" defer></script>
-<script src="../js/central.js?v=5e19d35b" defer></script>
-<script src="../js/ficha.js?v=67ae4d1b" defer></script>
-<script src="../js/tabuleiro.js?v=92cc6e3c" defer></script>
-<script src="../js/novidades.js?v=e5627221" defer></script>
-<script src="../js/nota.js?v=9d1cad65" defer></script>
-<script src="../js/fraquezas.js?v=05e51202" defer></script>
-<script src="../js/comparador.js?v=2bae5dcd" defer></script>
+<main class="pagehead"><p>O Simulador mudou de endereço: <a href="../simulador/">abrir o Simulador</a>.</p></main>
 </body>
 </html>
