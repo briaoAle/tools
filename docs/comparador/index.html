@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Comparador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=c0ece5c4">
+<link rel="stylesheet" href="../app.css?v=0116d9e2">
 </head>
 <body>
 <header class="top">
@@ -46,22 +46,21 @@
   <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
   <div class="simbar">
    <button type="button" id="simular" disabled>Simular</button>
-   <button type="button" id="cancelar" class="link" hidden>Cancelar</button>
-   <progress id="prog" max="1" value="0" aria-label="Progresso da simulação" hidden></progress>
-   <p class="muted small" id="simstatus" role="status"></p>
   </div>
-  <details class="sub"><summary>Como usar</summary>
+  <p class="muted small" id="advinfo"></p>
+  <details class="sub plano"><summary>Como usar</summary>
    <p class="muted small">Arraste um Pokémon para outra casa, ou clique nele e depois na casa. Clique num Pokémon para ver a ficha; numa casa vazia do seu lado, para adicionar. Linha amarela: a frente do seu time. Teclado: setas, Enter e Esc.</p>
   </details>
-  <p class="muted small" id="advinfo"></p>
  </section>
  <section class="card arenasim">
+  <h2 class="simtitulo" id="sim-titulo">Resultado</h2>
   <div class="switch" role="group" aria-label="O que mostrar">
    <button type="button" id="aba-sim" aria-pressed="true">Resultado</button>
    <button type="button" id="aba-fraq" aria-pressed="false">Fraquezas</button>
   </div>
   <div id="cmp-sim">
-   <div id="veredito"><p class="muted">Escolha os dois times e clique em Simular.</p></div>
+   <div id="veredito"></div>
+   <p class="muted small" id="simstatus" role="status"></p>
   </div>
   <div id="fraq" hidden></div>
  </section>
@@ -136,6 +135,6 @@
 <script src="../js/novidades.js?v=e5627221" defer></script>
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/fraquezas.js?v=05e51202" defer></script>
-<script src="../js/comparador.js?v=16659040" defer></script>
+<script src="../js/comparador.js?v=fd799d7b" defer></script>
 </body>
 </html>

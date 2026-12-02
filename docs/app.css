@@ -446,3 +446,19 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 /* Seu nick (01/12/2026): o time do Ranqueado do mês pelo nick. */
 .nickbar{display:flex;gap:6px;margin:8px 0 0}.nickbar input{flex:1 1 auto;min-width:0;padding:5px 8px;font:inherit;font-size:13px;color:var(--text);background:var(--raised);border:1px solid var(--box);border-radius:6px}
 .nickbar button{flex:none;padding:4px 10px;font-size:13px}#nickinfo{margin:4px 0 0}#nickinfo:empty{display:none}
+/* Revisão visual 3 (01/12/2026). */
+.simtitulo{margin:0 0 10px;font-size:var(--fs-section,18px)}
+.gauge.ruim .track .mark{background:var(--bad)}.gauge.empate .track .mark{background:var(--warning)}
+.gauge.carregando .track{background:linear-gradient(90deg,var(--ok) var(--at,0%),var(--line) var(--at,0%))}.gauge.carregando .track .mark{display:none}
+.reguanota{margin:8px 0 0}.reguanota .link{margin-left:4px}
+#simstatus:empty{display:none}
+#fraq .fsec{margin:0;padding:14px 0 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+#fraq .fsec:first-of-type{border-top:0;padding-top:6px}
+#fraq .fsec>h3{margin:0 0 4px;font-size:var(--fs-read,16px);font-weight:650}
+#fraq .fprot{margin-top:4px}
+details.sub.plano{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0 0;margin:10px 0 0}
+details.sub.plano>summary{font-weight:600}
+@media (max-width:420px){
+ .ladobar select{flex:1 1 100%}
+ .pkml{display:none}
+}
