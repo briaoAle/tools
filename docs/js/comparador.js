@@ -439,7 +439,7 @@
   fimDaSimulacao();
   if(m.t==='cancelado'){estadoVazio();avisoSim('Simulação cancelada.');return;}
   if(m.t==='fim'&&ctx.modo==='top'){avisoSim('');ultimoTop={...ctx,resultados:m.resultados};topVersao=0;topMais=false;transicao(()=>{mostrarAba('aba-sim');vereditoTop();});atualizar();return;}
-  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};transicao(()=>{mostrarAba('aba-sim');veredito();});}
+  if(m.t==='fim'){avisoSim('');ultimo={...ctx,resultados:m.resultados,versao:0,aba:0,ordem:'dano'};transicao(()=>{mostrarAba('aba-sim');veredito();});atualizar();}
  }
  // Margem de 95% da % de vitória.
  const margem=(v,n)=>{const p=v/n;return 1.96*Math.sqrt(p*(1-p)/n)*100;};
