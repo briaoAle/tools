@@ -349,16 +349,35 @@
   if(r.missing?.length){const m=r.missing,list=m.length>1?`${m.slice(0,-1).join(', ')} e ${m.at(-1)}`:m[0];box.append(el('p','warn',`${m.length>1?'Adicionais':'Adicional'} sem cotação: ${list} ${m.length>1?'ficaram':'ficou'} fora do total.`));}
   return box;
  }
+ // Chance de vender em 24 h (02/12/2026): precos.json → tempoVenda, refeito a cada exportação com os anúncios guardados (por
+ // faixa da razão preço do anúncio ÷ Preço justo, para shiny sem Mega e para Mega, quantos anúncios e quantos venderam em 24 h).
+ // O valor de uma razão é interpolado entre os meios das faixas (escala log), só com faixas de 30 anúncios ou mais.
+ const MIN_ANUNCIOS=30;
+ const grupoVenda=r=>(r.parts||[]).some(p=>p.id===P.MEGA||p.id===P.MEGA_SHINY)?'mega':r.shiny?'shiny':null;
+ function chanceVenda(r,valor){
+  const tv=precos?.tempoVenda,g=tv?.grupos?.[grupoVenda(r)];if(!g||!(r.median>0)||!(valor>0))return null;
+  const E=tv.faixas,meio=i=>i===0?E[0]*E[0]/E[1]:i===E.length?E.at(-1)*E.at(-1)/E.at(-2):Math.sqrt(E[i-1]*E[i]);
+  const pts=g.anuncios.map((n,i)=>n>=MIN_ANUNCIOS?[Math.log(meio(i)),g.venderam[i]/n]:null).filter(Boolean);if(pts.length<2)return null;
+  const x=Math.log(valor/r.median);if(x<=pts[0][0])return pts[0][1];if(x>=pts.at(-1)[0])return pts.at(-1)[1];
+  for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const [a,pa]=pts[i-1],[b,pb]=pts[i];return pa+(pb-pa)*(x-a)/(b-a);}
+  return null;
+ }
  // Mostrador de Vender rápido a Esperar: a marca e o Preço justo ficam onde o preço cai (escala log), e as notas dizem, pelo teste, quantas vendas saem fora de cada ponta.
  function gauge(r){
   const box=el('div','gauge'),track=el('div','track'),ends=el('div','ends'),span=Math.log(r.high/r.low);
   box.style.setProperty('--at',`${span>0?Math.min(96,Math.max(4,Math.log(r.median/r.low)/span*100)):50}%`);
   track.append(el('i','mark'));track.setAttribute('role','img');track.setAttribute('aria-label',`Preço justo de ${gems(r.median)} Gemas, entre ${gems(r.low)} e ${gems(r.high)}`);
-  const cell=(key,label,cls)=>{const c=el('div','price'+cls);c.append(el('span',null,label),el('b',null,gems(r[key])));return c;};
+  let algum=false;
+  const cell=(key,label,cls)=>{const c=el('div','price'+cls),p=chanceVenda(r,r[key]);c.append(el('span',null,label),el('b',null,gems(r[key])));
+   if(p!=null){algum=true;c.append(el('p','endnote muted'+(cls?' waitnote':''),`~${Math.round(p*100)}% vendem em 1 dia`));}return c;};
   ends.append(cell('low','Vender rápido',''),cell('high','Esperar',''));
   // A resposta em uma frase (revisão de 30/11/2026): o que a régua quer dizer, sem precisar ler as notas.
-  box.append(cell('median','Preço justo',' main'),track,ends);return box;
+  box.append(cell('median','Preço justo',' main'),track,ends);
+  if(algum){const tv=precos.tempoVenda,quem=grupoVenda(r)==='mega'?'Mega':'shiny';
+   const nota=el('p','endnote muted small vendanote',`Vendem em 1 dia: entre os anúncios de ${quem} de ${dataCurta(tv.desde)} a ${dataCurta(tv.ate)} com preço nessa altura do Preço justo, a parte que vendeu em até 24 h.`);nota.style.marginTop='var(--sp-3)';box.append(nota);}
+  return box;
  }
+ const dataCurta=d=>{const [a,m,dia]=String(d).split('-');return `${dia}/${m}`;};
  function render(r){
   try{window.PokeIdleMercado?.cadeia(r);}catch(e){}
   const nodes=[],extras=[],who=el('div','who'),title=el('div');
