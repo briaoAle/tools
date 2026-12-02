@@ -1,7 +1,10 @@
 // Motor de luta do PvP Ranqueado no tabuleiro, versão 1 (01/12/2026), para o Comparador do Tools. Roda no navegador (num
 // Web Worker, js/luta-worker.js) e no Node (o comparador com as fitas do Treinamento, pvp-ranqueado/analise).
 // Regras, todas medidas (pvp-ranqueado/analise/RELATORIO.md e RELATORIO-FITAS.md) ou do código público do jogo:
-//  - relógio de 250 ms; cada Pokémon age quando chega a vez dele;
+//  - relógio de 250 ms; cada Pokémon age quando chega a vez dele, um de cada vez, em ordem sorteada a cada instante (v5,
+//    02/12/2026: no jogo o dano vale na hora e quem cai não bate mais no instante — 6.038 mortes nas fitas, nenhuma
+//    exceção —, e nenhum lado vem primeiro: em 47.297 instantes com golpes dos dois lados, A abriu 49%; o motor punha
+//    sempre o lado A primeiro e dava a ele 9 pontos a mais, que sumiram no Treino v6);
 //  - alvo: o inimigo vivo mais perto (distância de Chebyshev) entre os que algum golpe dele atinge; empate, o de menor
 //    número (fitas de 02/12/2026: 99,8% dos 135.264 golpes);
 //  - no alcance, bate; fora, anda 1 casa (sem diagonal, para uma casa livre) e pode bater 250 ms depois; o próximo
@@ -16,8 +19,8 @@
 //  - dano = 0,01121 × power × (ATK ÷ DEF ou SP.ATK ÷ SP.DEF, pela categoria) × nível PvP de quem bate × eficácia ×
 //    sorteio uniforme de 0,915 a 1,085; golpe sem STAB × 2/3 (hipótese, confiança baixa);
 //  - começo: cada um espera 750, 1.000, 1.250 ou 1.500 ms (17/26/29/28%, logs);
-//  - fim: um lado sem ninguém de pé; no limite de 300 s, vence a maior soma de HP de pé (o teto real não é conhecido;
-//    nenhuma partida do topo chegou a ele).
+//  - fim: um lado sem ninguém de pé; no limite de 600 s (fitas do Treino v6: a luta sem dano possível parou aos 600 s),
+//    vence a maior soma de HP de pé.
 // Ainda NÃO entram: passivas (o topo joga quase só Megas, sem passiva) e o caminho exato quando alguém bloqueia.
 (function(root){
  'use strict';
@@ -25,7 +28,7 @@
  const NVE={NORMAL:['ROCK','STEEL'],FIRE:['FIRE','WATER','ROCK','DRAGON'],WATER:['WATER','GRASS','DRAGON'],ELECTRIC:['ELECTRIC','GRASS','DRAGON'],GRASS:['FIRE','GRASS','POISON','FLYING','BUG','DRAGON','STEEL'],ICE:['FIRE','WATER','ICE','STEEL'],FIGHTING:['POISON','FLYING','PSYCHIC','BUG','FAIRY'],POISON:['POISON','GROUND','ROCK','GHOST'],GROUND:['GRASS','BUG'],FLYING:['ELECTRIC','ROCK','STEEL'],PSYCHIC:['PSYCHIC','STEEL'],BUG:['FIRE','FIGHTING','POISON','FLYING','GHOST','STEEL','FAIRY'],ROCK:['FIGHTING','GROUND','STEEL'],GHOST:['DARK'],DRAGON:['STEEL'],DARK:['FIGHTING','DARK','FAIRY'],STEEL:['FIRE','WATER','ELECTRIC','STEEL'],FAIRY:['FIRE','POISON','STEEL']};
  const IMUNE={NORMAL:['GHOST'],FIGHTING:['GHOST'],ELECTRIC:['GROUND'],POISON:['STEEL'],GROUND:['FLYING'],PSYCHIC:['DARK'],GHOST:['NORMAL'],DRAGON:['FAIRY']};
  const MULT={'-2':1/6,'-1':1/3,0:1,1:2.5,2:5.5};
- const K=0.01121,PASSO=250,ANDAR=500,LIMITE=300000,SEM_STAB=2/3,PRIMEIRO_PASSO=500;
+ const K=0.01121,PASSO=250,ANDAR=500,LIMITE=600000,SEM_STAB=2/3,PRIMEIRO_PASSO=500;
  const passos=(g,def)=>Math.max(-2,Math.min(2,def.reduce((s,t)=>s+(SE[g]?.includes(t)?1:0)-(NVE[g]?.includes(t)?1:0),0)));
  const imune=(g,def)=>def.some(t=>IMUNE[g]?.includes(t));
  // Tabuleiro: casas (cx, cy) do lado 0; o lado 1 é girado.
@@ -103,7 +106,8 @@
    // Todos decidem pela foto do começo do instante (alvo, distância, caminho), como no jogo: nas fitas, quem anda no
    // mesmo quadro ainda é visto onde estava (02/12/2026). A ocupação das casas é a de agora.
    for(const u of us)u.foto=u.pos;
-   for(const u of us){
+   const ordem=us.slice();for(let i=ordem.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const x=ordem[i];ordem[i]=ordem[j];ordem[j]=x;}
+   for(const u of ordem){
     // O 1º passo é aos 500 ms para todos; o atraso sorteado (inicio) só segura o 1º golpe (148 fitas, 02/12/2026).
     if(!u.vivo)continue;
     const inimigos=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inimigos.length)break;
@@ -139,6 +143,6 @@
   const hp=l=>us.filter(u=>u.lado===l&&u.vivo).reduce((s,u)=>s+u.hp,0);
   return {venceuA:hp(0)>hp(1),empate:hp(0)===hp(1),ms:LIMITE,motivo:'tempo',unidades:us};
  }
- root.PokeIdleMotor={lutar,versao:4};
+ root.PokeIdleMotor={lutar,versao:5};
  if(typeof module==='object'&&module.exports)module.exports=root.PokeIdleMotor;
 })(typeof self!=='undefined'?self:typeof window!=='undefined'?window:globalThis);
