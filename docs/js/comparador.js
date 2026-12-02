@@ -728,7 +728,6 @@ function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jo
  }
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
-  {const lb=document.querySelectorAll('.arenaboard .ladobar');lb[0].dataset.banco='1';lb[1].dataset.banco='0';}
   // "Top 100 inteiro" no próprio seletor (02/12/2026): é onde se procura; um jogador volta para "Este adversário".
   $('advjog').addEventListener('change',e=>{const v=e.target.value;if(v==='top')mudarModo('top');else if(v!==''){carregarTime(1,Number(v));mudarModo('adv');}});
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_SEU)aviso(`Já são ${MAX_SEU} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
