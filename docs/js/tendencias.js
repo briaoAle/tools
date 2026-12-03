@@ -16,8 +16,10 @@
 
  function sprite(speciesId,isShiny){
   const id=central.spriteId(speciesId),img=el('img','sprite small');img.alt='';img.loading='lazy';
-  img.onerror=()=>img.replaceWith(el('span','nosprite small','?'));
-  if(id)img.src=`${SPRITES}${isShiny?'shiny/':''}${id}.png`;else queueMicrotask(img.onerror);
+  // A PokeAPI às vezes falha uma imagem: tenta de novo duas vezes, com espera, antes do "?" (02/12/2026).
+  const url=id?`${SPRITES}${isShiny?'shiny/':''}${id}.png`:null;let tentativas=0;
+  img.onerror=()=>{if(url&&tentativas<2){const n=++tentativas;setTimeout(()=>{img.src=`${url}?r=${n}`;},n*1500);return;}img.replaceWith(el('span','nosprite small','?'));};
+  if(url)img.src=url;else queueMicrotask(img.onerror);
   return img;
  }
  const doGrupo=v=>(v.shiny===true)===shiny&&v.price>0&&v.at>fim-30*DIA&&v.at<=fim;

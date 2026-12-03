@@ -47,8 +47,11 @@
  function sprite(id,shiny){
   try{central??=window.PokeIdleCentral.create(window);}catch(e){}
   const sid=central?.spriteId?.(id),img=el('img','sprite small');img.alt='';img.loading='lazy';
-  img.onerror=()=>img.replaceWith(el('span','nosprite small','?'));
-  if(sid)img.src=`${SPRITES}${shiny?'shiny/':''}${sid}.png`;else queueMicrotask(img.onerror);
+  // A PokeAPI às vezes falha uma imagem (02/12/2026: Furious Scizor com "?" no Mercado): tenta de novo duas vezes, com espera,
+  // antes do "?".
+  const url=sid?`${SPRITES}${shiny?'shiny/':''}${sid}.png`:null;let tentativas=0;
+  img.onerror=()=>{if(url&&tentativas<2){const n=++tentativas;setTimeout(()=>{img.src=`${url}?r=${n}`;},n*1500);return;}img.replaceWith(el('span','nosprite small','?'));};
+  if(url)img.src=url;else queueMicrotask(img.onerror);
   return img;
  }
  const linkCadeia=(c,shiny)=>`../tendencias/#c=${c}&s=${shiny?1:0}`;

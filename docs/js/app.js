@@ -27,7 +27,8 @@
   const id=central.spriteId(speciesId),img=el('img','sprite'+(small?' small':''));img.alt='';img.loading='lazy';
   const missing=()=>{const mark=el('button','nosprite'+(small?' small':''),'?');mark.type='button';mark.title='Imagem indisponível · clique para tentar de novo';mark.setAttribute('aria-label',mark.title);
    mark.onclick=()=>{if(id){img.src=`${SPRITES}${shiny?'shiny/':''}${id}.png?${Date.now()}`;mark.replaceWith(img);}};img.replaceWith(mark);};
-  img.onerror=missing;
+  // Antes do "?" (que ainda deixa tentar com um clique), duas tentativas automáticas com espera: a PokeAPI às vezes falha (02/12/2026).
+  let tentativas=0;img.onerror=()=>{if(id&&tentativas<2){const n=++tentativas;setTimeout(()=>{img.src=`${SPRITES}${shiny?'shiny/':''}${id}.png?r=${n}`;},n*1500);return;}missing();};
   if(id)img.src=`${SPRITES}${shiny?'shiny/':''}${id}.png`;else queueMicrotask(missing);
   return img;
  }
