@@ -3,6 +3,20 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'03/12/2026',itens:[
+   'Simulador: escolha do adversário por um jogador do top 100 (busca pelo nick) ou por uma faixa do ranking (Top 10, Top 100 ou do __º ao __º). Contra uma faixa, aparecem a % de vitórias contra cada time e quem mais derruba o seu time. A Melhor posição também funciona contra a faixa inteira.',
+   'Simulador: Precisão Rápida, Normal ou Precisa (500, 1.000 ou 10.000 lutas), com a margem e o tempo estimado medidos no seu computador.',
+   'Simulador: nova aba Fraquezas, que mostra os tipos de golpe que mais machucam o seu time, contados nas próprias lutas simuladas, e o que trocar.',
+   'Simulador: as lutas seguem mais de perto as regras do jogo, com as passivas incluídas. Os Pokémon aparecem com os sprites do próprio jogo, inclusive os shiny.',
+   'Simulador: o "?" ao lado do título abre um tutorial em 9 passos.']},
+  {data:'02/12/2026',itens:[
+   'Nova ferramenta no menu, o Simulador: monte o seu time no tabuleiro do Ranqueado e simule lutas contra um time do top 100. O seu time vem pelo nick do Ranqueado ou pelas fichas coladas do jogo, várias de uma vez. O resultado mostra a % de vitórias com a margem e, para cada Pokémon, o dano causado, o recebido e quanto ele cai.',
+   'Simulador: na ficha de cada Pokémon dá para mudar qualquer campo e pôr um Candidato na mesma casa. O Simular então compara as duas versões do time (A e B).',
+   'Simulador: Posicionar monta uma posição automática pela característica de cada Pokémon, e Melhor posição procura as casas em que o seu time mais vence.',
+   'Simulador: banco de reservas, com até 10 Pokémon no time, dos quais 5 lutam.',
+   'Precificador: Vender rápido, Preço justo e Esperar viram uma régua só. Para shiny e Mega, a cor da régua mostra a parte dos anúncios a esse preço que venderam em até 24 h. A Confiança vira um anel ao lado do Preço justo.',
+   'Precificador: a ficha ganhou um visual novo, com a sprite num bloco próprio e Nota, PvE, Potência, Qualidade e IV em caixas, com a cor da faixa do jogo.',
+   'Precificador: na primeira visita, um aviso explica que o preço é uma sugestão com base em vendas parecidas, para você chegar à sua própria conclusão.']},
   {data:'01/12/2026',itens:[
    'O site agora se chama Tools e reúne as ferramentas para o PokeIdle, com um menu no topo: Precificador e Tendências. Cada ferramenta tem o próprio endereço.']},
   {data:'26/11/2026',itens:[
