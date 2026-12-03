@@ -459,6 +459,8 @@
  }
  function fimDaSimulacao(){simulando=false;$('simular').textContent='Simular';$('simular').disabled=!pronto()||!!busca;botaoBusca();}
  let simulando=false;
+ // O aviso "o confronto mudou" some assim que o Simular começa (03/12/2026): o resultado velho já saiu da tela.
+ const semAvisoVelho=()=>{$('velho').hidden=true;$('cmp-sim').classList.remove('velho');};
  // A régua vazia do lugar do resultado (antes de simular e durante a simulação, quando vira a barra de progresso).
  function reguaVazia(numero,texto,progresso=null){
   const box=$('veredito');box.replaceChildren();
@@ -488,7 +490,7 @@
   const confrontos=versoes.map((v,k)=>({rotulo:v.rotulo,a:times[k].map((pk,i)=>praLuta(pk,campo[i].casa)),b:timeB,semente:0,placar:versoes.length>1}));
   if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;const ctx={versoes,cand,times,adversario:lados[1].pecas.map(p=>p.pk),chave:chaveConfronto(),total:LUTAS*confrontos.length,t0:performance.now()};worker.onmessage=e=>receber(e.data,id,ctx);
-  simulando=true;ultimo=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
+  simulando=true;ultimo=null;semAvisoVelho();$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS*confrontos.length);});
   if(rolar&&innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});
   worker.postMessage({t:'simular',id,n:LUTAS,confrontos});
@@ -776,7 +778,7 @@
   const confrontos=versoes.flatMap((v,k)=>js.map((j,a)=>({rotulo:`${k}:${a}`,a:meus[k],b:deles[a],semente:idx[a]})));
   if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
   const id=++simId;const ctx={modo:'top',versoes,cand,times,js,idx,faixa:{...faixa},lutas:LUTAS_TOP,chave:chaveTop(),total:LUTAS_TOP*confrontos.length,t0:performance.now()};worker.onmessage=e=>receber(e.data,id,ctx);
-  simulando=true;ultimoTop=null;$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
+  simulando=true;ultimoTop=null;semAvisoVelho();$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS_TOP*confrontos.length);});
   if(rolar&&innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});
   worker.postMessage({t:'simular',id,n:LUTAS_TOP,confrontos});
