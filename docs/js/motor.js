@@ -1,7 +1,7 @@
-// Motor de luta do PvP Ranqueado no tabuleiro, versão 6 (02/12/2026), para o Simulador do Tools. Roda no navegador (num
-// Web Worker, js/luta-worker.js) e no Node. Refeito a partir de 895 lutas gravadas no Treinamento do jogo: fora o atraso
-// do 1º golpe e o sorteio do dano, a luta é determinística, e estas regras reproduzem cada ação das gravações (alvo,
-// golpe, instante, ordem, passo e dano):
+// Motor de luta do PvP Ranqueado no tabuleiro, versão 8 (03/12/2026), para o Simulador do Tools. Roda no navegador (num
+// Web Worker, js/luta-worker.js) e no Node. Refeito a partir de 1.372 lutas gravadas no Treinamento do jogo: com os
+// sorteios da própria gravação (atraso do 1º golpe, dano, falha da Paralyze, alvo sorteado das passivas), estas regras
+// refazem as 1.372 lutas idênticas, instante a instante (casa, HP, golpes e ativações de passiva):
 //  - relógio de 250 ms; ordem fixa e intercalada: no instante par age A1, B1, A2, B2…; no ímpar, B1, A1, B2, A2…; cada
 //    um já vê o que os anteriores fizeram (quem cai não bate mais);
 //  - alvo: o inimigo vivo mais perto entre os que algum golpe dele atinge; empate, o de menor número;
@@ -10,10 +10,11 @@
 //  - golpe: o de maior ((2·nível/5+2)·power·ATK/DEF/50 + 2) × STAB 1,5 × eficácia^1,5 entre os prontos que o alvo não
 //    anula; só golpes já aprendidos no nível; Z-Move só de um tipo da espécie; sem golpe pronto, Investida;
 //  - dano = floor(floor(((2·nível/5+2)·power·A/D/50 + 2) × STAB 1,5 × eficácia × sorteio de 0,85 a 1) × (1 + passivas));
-//  - intervalo entre golpes 750 ms (IV de Speed ≥ 15) ou 1.000; recarga do golpe com o desconto da Speed;
-//  - 1º golpe aos 750, 1.000, 1.250 ou 1.500 ms (sorteio); fim: um lado sem ninguém de pé, mais 4 s; limite de 600 s;
+//  - Investida a cada 2.000 − 10 × IV de Speed ms (× 0,9 com Rain Dance); recarga dos golpes com o desconto da Speed;
+//  - fim: um lado sem ninguém de pé, mais 4 s; no limite de 600 s vence a maior fração do HP do time (empate: lado A);
 //  - passivas (espécies de BST até 500; catalogo/passivas.js): reforços no começo da luta, as de ciclo no segundo 0 e a
-//    cada vez que o Pokémon usa todos os golpes do moveset, Recover quando alguém chega a 50% do HP.
+//    cada vez que o Pokémon usa todos os golpes do moveset, Recover quando alguém chega a 50% do HP; Paralyze atrasa as
+//    recargas e deixa o Pokémon lento; Fear, Whirlwind e Charm movem o alvo pelas regras do jogo.
 // Cada Pokémon: {nome, tipos, nivel (PvP), nivelReal, stats, golpes, zmove, fisico, casa, alcance, ivSpeed, baseSpeed,
 // passiva (id ou null), bst}. opts liga e desliga regras, para medir cada uma.
 (function(root){
@@ -43,7 +44,7 @@
  function unidade(p,lado,idx){
   const u={lado,idx,slot:lado*5+idx,nome:p.nome,tipos:p.tipos,nivel:p.nivel,stats:p.stats,alcance:p.alcance,hpMax:Math.round(p.stats.hp*12*1.5),
    pos:noMapa(p.casa,lado),desconto:desconto(p.baseSpeed??0,p.ivSpeed??1),intervalo:(p.ivSpeed??1)>=15?750:1000,investidaIntervalo:(p.ivSpeed??1)>=25?1750:2000,
-   passiva:p.passiva||null,bst:p.bst??999};
+   passiva:p.passiva||null,bst:p.bst??999,fslot:p.slot,investidaCd:2000-10*Math.min(32,Math.max(0,p.ivSpeed??1))};
   u.hp=u.hpMax;u.vivo=true;
   u.golpes=(p.golpes||[]).filter(m=>(m[5]??1)<=(p.nivelReal??9999)).map(m=>({nome:m[0],tipo:m[1],fisico:m[2]!==1,power:m[3],cd:m[4],pronto:0}));
   if(p.zmove&&p.tipos.includes(p.zmove))u.golpes.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,cd:60000,pronto:0,z:true});
@@ -52,7 +53,7 @@
   u.investidaPronta=0;
   u.tiposGolpe=[...new Set([...u.golpes.map(g=>g.tipo),u.investida.tipo])];
   // Efeitos de passiva no Pokémon: soma no dano causado, soma na DEF/SP.DEF, multiplicador da recarga, status.
-  u.ef={dano:0,defesa:0,chuva:false,congelado:0,medo:0,paralisia:0,rockSmash:0,confuso:null,cavou:false};
+  u.ef={dano:0,defesa:0,chuva:false,congelado:0,medo:0,paralisia:-1,rockSmash:0,confuso:null,cavou:false};
   u.dots=[];u.usados=new Set();u.alvoAtual=null;
   u.est={dano:0,recebido:0,abates:0,caiu:0,tipos:{},golpes:{},primeiro:null,morte:null};
   return u;
@@ -61,12 +62,16 @@
  // anula (fitas: 52.641 de 52.641 escolhas com 2+ golpes prontos; sem o +2, 99,97%).
  const valorGolpe=(a,d,g)=>((2*a.nivel/5+2)*g.power*(g.fisico?a.stats.atk/Math.max(1,d.stats.def):a.stats.spAtk/Math.max(1,d.stats.spDef))/50+2)*Math.pow(MULT[degraus(g.tipo,d.tipos)],1.5)*(a.tipos.includes(g.tipo)?1.5:1);
  const ATRASO=[[.182,750],[.479,1000],[.750,1250],[1,1500]];
+ // opção atraso:'v8': 600 + U·900 ms arredondado para cima ao instante (1/6, 5/18, 5/18, 5/18). Fitas, sem o viés de quem perde o alvo
+ // antes de bater (r10b): 16,8 / 28,5 / 27,3 / 27,2% em 10.012 Pokémon.
+ const ATRASO8=[[1/6,750],[4/9,1000],[13/18,1250],[1,1500]];
 
  function lutar(ladoA,ladoB,semente=1,registro=null,opts={}){
-  const O={ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,...opts};
+  const O={ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
   const rnd=sorteador(semente),A=ladoA.map((p,i)=>unidade(p,0,i)),B=ladoB.map((p,i)=>unidade(p,1,i)),us=[...A,...B];
   const time=l=>l===0?A:B;
-  for(const u of us){const r=rnd();u.golpePronto=ATRASO.find(([c])=>r<c)[1];u.passoPronto=ANDAR;u.ultimoGolpe=-Infinity;}
+  const orac=O.oraculo||null; // conferência: sorteios tirados de uma luta gravada
+  for(const u of us){const r=rnd();u.golpePronto=orac?750:(O.atraso==='v8'?ATRASO8:ATRASO).find(([c])=>r<c)[1];u.passoPronto=ANDAR;u.ultimoGolpe=-Infinity;}
   const ocupada=(x,y,eu)=>us.some(o=>o!==eu&&o.vivo&&o.pos.cx===x&&o.pos.cy===y);
   const ordens=[[],[]];for(let k=0;k<Math.max(A.length,B.length);k++){if(A[k])ordens[0].push(A[k]);if(B[k])ordens[0].push(B[k]);if(B[k])ordens[1].push(B[k]);if(A[k])ordens[1].push(A[k]);}
   const P=O.passivas;
@@ -75,9 +80,9 @@
   const dragoes=[A.filter(u=>u.tipos.includes('DRAGON')).length,B.filter(u=>u.tipos.includes('DRAGON')).length];
   const intimidado=[false,false];
   // Multiplicador da recarga: (1 − desconto da Speed) × (1 + soma das passivas: Rain −10%, Paralyze +30%), piso 0,5.
-  const fatorRecarga=(u,t)=>{let s=0;if(u.ef.chuva)s-=0.10;if(u.ef.paralisia>t)s+=0.30;return Math.max(0.5,1+s);};
-  const recarga=(ms,u,t)=>Math.ceil(Math.round(ms*(1-u.desconto)*fatorRecarga(u,t))/PASSO)*PASSO;
-  function pausar(u,ms){u.golpePronto+=ms;u.passoPronto+=ms;u.investidaPronta+=ms;for(const g of u.golpes)if(g.pronto>0)g.pronto+=ms;}
+  const fatorRecarga=(u,t)=>{let s=0;if(u.ef.chuva)s-=0.10;if(O.paralisia!=='v7'&&u.ef.paralisia>t)s+=0.30;return Math.max(0.5,1+s);};
+  const recarga=(ms,u,t)=>O.recargaExata?Math.round(ms*(1-u.desconto)*fatorRecarga(u,t)):Math.ceil(Math.round(ms*(1-u.desconto)*fatorRecarga(u,t))/PASSO)*PASSO; // exata: o arredondamento para o instante sai da comparação pronto>t (igual sem Paralyze; com ela, o atraso soma sobre o valor exato)
+  function pausar(u,ms,semPasso){u.golpePronto+=ms;if(!semPasso)u.passoPronto+=ms;u.investidaPronta+=ms;for(const g of u.golpes)if(g.pronto>0)g.pronto+=ms;}
   function morre(alvo,t,quem){alvo.vivo=false;alvo.est.caiu=1;alvo.est.morte=t;if(quem)quem.est.abates++;}
   function ferir(alvo,v,t,quem,tipo){v=Math.max(0,Math.min(alvo.hp,v));alvo.hp-=v;if(quem){quem.est.dano+=v;}alvo.est.recebido+=v;if(tipo)alvo.est.tipos[tipo]=(alvo.est.tipos[tipo]||0)+v;if(alvo.hp<=0&&alvo.vivo)morre(alvo,t,quem);if(P)checaRecover(alvo,t);return v;}
   function curar(alvo,v){const s=Math.max(0,Math.min(v,alvo.hpMax-alvo.hp));alvo.hp+=s;return s;}
@@ -88,9 +93,11 @@
    if(O.dano!=='pokemon')return Math.max(1,Math.round(0.01121*g.power*(A2/Math.max(1,D))*a.nivel*MULT[degraus(g.tipo,d.tipos)]*(a.tipos.includes(g.tipo)?1:2/3)*(0.915+0.17*rnd())));
    let defm=0;if(P){defm+=d.ef.defesa;if(d.ef.rockSmash>t)defm-=0.20;}D=D*Math.max(0.5,1+defm);
    const base=(2*a.nivel/5+2)*g.power*A2/Math.max(1,D)/50+2;
-   let v=Math.floor(base*(a.tipos.includes(g.tipo)?1.5:1)*MULT[degraus(g.tipo,d.tipos)]*(0.85+0.15*rnd()));
-   if(P){let m=a.ef.dano;if(intimidado[d.lado])m-=0.20;if(d.ef.congelado>t&&!g.z)m+=0.20;if(m!==0)v=Math.floor(v*Math.max(0.5,1+m));}
-   return v;
+   const semSorte=base*(a.tipos.includes(g.tipo)?1.5:1)*MULT[degraus(g.tipo,d.tipos)];
+   let m=0;if(P){m=a.ef.dano;if(intimidado[d.lado])m-=0.20;if(d.ef.congelado>t&&!g.z)m+=0.20;}
+   const fim=U=>{const v=Math.floor(semSorte*U);return m!==0?Math.floor(v*Math.max(0.5,1+m)):v;};
+   if(orac)return orac.dano(a,d,g,t,fim(0.85),fim(1)); // conferência: o dano vem da fita; o motor só diz o intervalo que aceita
+   return fim(0.85+0.15*rnd());
   }
   // ---- Passivas ----
   const maisPerto=(u,lista)=>{let best=[],dm=Infinity;for(const o of lista){const d=cheb(u.pos,o.pos);if(d<dm){dm=d;best=[o];}else if(d===dm)best.push(o);}return best;};
@@ -98,39 +105,54 @@
   function alvoInicial(u){
    const inim=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inim.length)return null;
    let emp;
-   if(u.passiva==='charm'){let dm=-1;emp=[];for(const o of inim){const d=cheb(u.pos,o.pos);if(d>dm){dm=d;emp=[o];}else if(d===dm)emp.push(o);}const mf=Math.min(...emp.map(frente));emp=emp.filter(o=>frente(o)===mf);}
+   if(u.passiva==='charm'){let dm=-1;emp=[];for(const o of inim){const d=cheb(u.pos,o.pos);if(d>dm){dm=d;emp=[o];}else if(d===dm)emp.push(o);}
+    if(O.charm==='v7'){const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const me=Math.max(...emp.map(e2));emp=emp.filter(o=>e2(o)===me);}
+    else{const mf=Math.min(...emp.map(frente));emp=emp.filter(o=>frente(o)===mf);}}
    else{emp=maisPerto(u,inim);const mf=Math.max(...emp.map(frente));emp=emp.filter(o=>frente(o)===mf);}
+   if(orac)return orac.alvoInicial(u,emp,us,tAgora);
    return emp[Math.floor(rnd()*emp.length)];
   }
   function ativar(u,alvo,t){
-   const id=u.passiva;registro?.push({t,passiva:id,de:u.slot,para:alvo?.slot});
-   if(id==='dig'){u.ef.cavou=true;return;}
+   const id=u.passiva;
+   if(id==='dig'){registro?.push({t,passiva:id,de:u.slot,para:u.slot});u.ef.cavou=true;return;}
    if(id==='charm'){alvo=alvoInicial(u);} // sempre o inimigo mais longe
    if(!alvo||!alvo.vivo){const inim=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inim.length)return;alvo=maisPerto(u,inim)[0];}
+   registro?.push({t,passiva:id,de:u.slot,para:alvo.slot});
    switch(id){
     case 'burn':renovaDot(alvo,u,'burn',0.04,5,t);break;
     case 'poison':renovaDot(alvo,u,'poison',0.015,12,t);break;
     case 'leech_seed':renovaDot(alvo,u,'leech_seed',0.015,10,t);break;
-    case 'freeze':{const ate=t+2500,extra=Math.max(0,ate-Math.max(t,alvo.ef.congelado));alvo.ef.congelado=ate;pausar(alvo,extra);break;}
-    case 'paralyze':{pausar(alvo,3000);alvo.ef.paralisia=t+12000;break;}
+    case 'freeze':{const ate=t+2500,extra=Math.max(0,ate-Math.max(t,alvo.ef.congelado));alvo.ef.congelado=ate;pausar(alvo,extra,O.gelo==='v8');break;}
+    case 'paralyze':{if(O.paralisia!=='v7'){pausar(alvo,3000);alvo.ef.paralisia=t+12000;break;}
+     // v7 (fitas para-*): só a aplicação nova trava golpe e Investida até t+4 s (passo não); reaplicar só renova a janela.
+     if(alvo.ef.paralisia<=t){alvo.golpePronto=Math.max(alvo.golpePronto,(O.parNova==='v8'?Math.max(t,alvo.ef.congelado,alvo.ef.medo):t)+4000); // v8: congelado, os 4 s contam do descongelar (real-08: 250+2500+4000)
+      if(O.parNova==='v8'){for(const g of alvo.golpes)if(g.pronto>t)g.pronto+=3000;if(alvo.investidaPronta>t)alvo.investidaPronta+=3000;} // v8: as recargas pendentes atrasam 3 s (r9)
+      else alvo.investidaPronta=Math.max(alvo.investidaPronta,t+4000);}
+     alvo.ef.paralisia=t+12000;break;}
     case 'fear':{const ate=t+4000,extra=Math.max(0,ate-Math.max(t,alvo.ef.medo));alvo.ef.medo=ate;pausar(alvo,extra);alvo.passoPronto=Math.min(alvo.passoPronto,t+PASSO);break;}
     case 'rock_smash':alvo.ef.rockSmash=t+15000;break;
     case 'confusion':alvo.ef.confuso=u;break;
-    case 'whirlwind':{empurrar(alvo,alvo.lado===0?1:-1);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,'FLYING');break;}
+    case 'whirlwind':{const p0=alvo.pos;empurrar(alvo,alvo.lado===0?1:-1);if(O.vento==='v7'&&alvo.pos!==p0)alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,'FLYING');break;}
     case 'assurance':ferir(alvo,Math.round(alvo.hpMax*0.25+(alvo.hpMax-alvo.hp)*0.25),t,u,'DARK');break;
-    case 'charm':{puxar(alvo);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,'FAIRY');break;}
+    case 'charm':{puxar(alvo,u);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,'FAIRY');break;}
    }
   }
   function renovaDot(alvo,dono,id,frac,n,t){alvo.dots=alvo.dots.filter(d=>d.id!==id);alvo.dots.push({id,dono,v:Math.round(alvo.hpMax*frac),resta:n,curado:0,inicio:t});}
   function empurrar(alvo,dy){let p=alvo.pos;for(;;){const nx=p.cx,ny=p.cy+dy;if(!CASA.has(nx*64+ny)||ocupada(nx,ny,alvo))break;p={cx:nx,cy:ny};}alvo.pos=p;}
-  function puxar(alvo){const fy=alvo.lado===0?13:12;let best=null,bd=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;const d=Math.abs(cx-alvo.pos.cx);if(d<bd){bd=d;best={cx,cy:fy};}}if(best)alvo.pos=best;}
+  function puxar(alvo,dono){
+   if(O.charm==='v7'){ // fitas: a casa livre da fileira da frente do alvo mais perto do dono (Chebyshev); empate: a mais perto da coluna do alvo
+    const ys=alvo.lado===0?[13,14,15,16,17]:[12,11,10,9,8];
+    for(const fy of ys){let best=null,bd=Infinity,bc=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;if(cx===alvo.pos.cx&&fy===alvo.pos.cy){best=null;break;}const d=Math.max(Math.abs(cx-dono.pos.cx),Math.abs(fy-dono.pos.cy)),c=Math.abs(cx-alvo.pos.cx);if(d<bd||(d===bd&&c<bc)){bd=d;bc=c;best={cx,cy:fy};}}
+     if(best){alvo.pos=best;return;}if(ys.indexOf(fy)>=ys.indexOf(alvo.pos.cy))return;}
+    return;}
+   const fy=alvo.lado===0?13:12;let best=null,bd=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;const d=Math.abs(cx-alvo.pos.cx);if(d<bd){bd=d;best={cx,cy:fy};}}if(best)alvo.pos=best;}
   function checaRecover(ferido,t){
    if(!ferido.vivo||ferido.bst>BST_MAX)return;
    for(const r of time(ferido.lado)){if(!r.vivo||r.passiva!=='recover'||!r.recoverPronto)continue;
     if(ferido.hp>ferido.hpMax*0.5)continue;
     const elegiveis=time(r.lado).filter(o=>o.vivo&&o.bst<=BST_MAX);if(!elegiveis.length)continue;
     let alvo=elegiveis[0];for(const o of elegiveis)if(o.hp/o.hpMax<alvo.hp/alvo.hpMax)alvo=o;
-    curar(alvo,Math.round(alvo.hpMax*0.20));r.recoverPronto=false;registro?.push({t,passiva:'recover',de:r.slot,para:alvo.slot});}
+    curar(alvo,Math.round(alvo.hpMax*0.20));r.recoverPronto=false;if(O.recover==='v8')r.usados=new Set();registro?.push({t,passiva:'recover',de:r.slot,para:alvo.slot});}
   }
   // Ciclo: cada golpe do moveset (sem Z e Investida) fica marcado quando é usado ou quando, pronto, é pulado na escolha
   // porque o alvo de agora o anula; com todos marcados, a passiva sai no fim da vez (fitas: 142 de 142 ativações de
@@ -142,8 +164,8 @@
    if(!g.z&&!g.inv)u.usados.add(g.nome);
    if(fechouCiclo(u)){u.usados=new Set();if(def.cura)u.recoverPronto=true;else ativar(u,alvo,t);}
   }
-  let t=0;
-  for(;t<=LIMITE;t+=PASSO){
+  let t=0,tAgora=0;
+  for(;t<=LIMITE;t+=PASSO){tAgora=t;
    if(P){
     if(t===PASSO){ // "segundo 0" das passivas (fitas: todas as ativações iniciais no quadro de 250 ms)
      for(const u of us){if(!u.passiva)continue;const id=u.passiva,meu=time(u.lado);
@@ -167,28 +189,31 @@
       if(!u.vivo)break;
      }}
    }
+   // v7: paralisado, a recarga dos golpes com nome anda a 1/1,3 da velocidade (cada instante paralisado empurra o pronto
+   // pendente em 250 × 0,3/1,3 ms). Fitas para-*: 95% dos instantes e 92% dos golpes (v6: 79% e 83%).
+   if(P&&O.paralisia==='v7')for(const u of us){if(!u.vivo||!(O.parFim==='incl'?u.ef.paralisia>=t:u.ef.paralisia>t))continue;if(O.parNova==='v8'&&(u.ef.congelado>=t||u.ef.medo>=t))continue; /* congelado ou com medo a recarga já está parada: não soma a lentidão */ const emp=PASSO*0.3/1.3,lim=O.parTique==='v8'?t-emp:t;if(O.parGolpe==='prog')for(const g of u.golpes)if(g.pronto>lim)g.pronto+=emp;if(O.investida==='v8'&&O.parInv==='prog'&&u.investidaPronta>lim)u.investidaPronta+=emp;}
    const ordem=O.ordem==='jogo'?ordens[(t/PASSO)%2]:(()=>{const o=us.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const x=o[i];o[i]=o[j];o[j]=x;}return o;})();
    for(const u of ordem){
     if(!u.vivo)continue;
     const inimigos=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inimigos.length)break;
     if(P&&u.ef.congelado>t)continue;
     if(P&&u.ef.medo>t){ // recua uma casa por vez, sem atacar
-     if(t>=u.passoPronto){const dy=u.lado===0?1:-1,nx=u.pos.cx,ny=u.pos.cy+dy;if(ANDAVEL.has(nx*64+ny)&&!ocupada(nx,ny,u)){u.pos={cx:nx,cy:ny};u.passoPronto=t+ANDAR;}}
+     if(t>=u.passoPronto){const dy=u.lado===0?1:-1,nx=u.pos.cx,ny=u.pos.cy+dy;if((O.medo==='v7'?CASA:ANDAVEL).has(nx*64+ny)&&!ocupada(nx,ny,u)){u.pos={cx:nx,cy:ny};u.passoPronto=t+ANDAR;}}
      continue;}
     const atingiveis=inimigos.filter(o=>!u.tiposGolpe.every(tp=>imune(tp,o.tipos)));
     const cand=atingiveis.length?atingiveis:inimigos;
     let alvo=null,dmin=Infinity;for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
     if(dmin<=u.alcance){
-     if(t<u.golpePronto)continue;
+     if(orac&&u.est.primeiro==null){if(!orac.primeiro(u,t,u.golpePronto))continue;}else if(t<u.golpePronto)continue;
      let g=null,melhor=-1;
      for(const x of u.golpes){if(x.pronto>t)continue;if(imune(x.tipo,alvo.tipos)){if(P&&!x.z)u.puladosAgora=(u.puladosAgora||[]).concat(x.nome);continue;}const v=valorGolpe(u,alvo,x);if(v>melhor){melhor=v;g=x;}}
-     if(!g){if(t<u.investidaPronta){u.puladosAgora=null;continue;}g=u.investidaDe(alvo);if(imune(g.tipo,alvo.tipos)){u.puladosAgora=null;continue;}u.investidaPronta=t+Math.ceil(u.investidaIntervalo*(P&&u.ef.paralisia>t?1.3:1)/PASSO)*PASSO;}
-     else g.pronto=t+recarga(g.cd,u,t);
+     if(!g){if(t<u.investidaPronta){u.puladosAgora=null;continue;}g=u.investidaDe(alvo);if(imune(g.tipo,alvo.tipos)){u.puladosAgora=null;continue;}u.investidaPronta=O.investida==='v8'?t+u.investidaCd*(P&&u.ef.chuva?0.9:1)*(P&&O.parInv==='uso'&&u.ef.paralisia>t?1.3:1):t+(P&&u.ef.paralisia>t?(O.paralisia==='v7'?Math.floor(u.investidaIntervalo*1.3/PASSO):Math.ceil(u.investidaIntervalo*1.3/PASSO))*PASSO:u.investidaIntervalo);}
+     else g.pronto=t+(O.parGolpe==='uso'&&P&&u.ef.paralisia>t?Math.ceil(Math.round(g.cd*(1-u.desconto)*(u.ef.chuva?0.9:1)*1.3)/PASSO)*PASSO:recarga(g.cd,u,t));
      u.golpePronto=t+u.intervalo;u.ultimoGolpe=t;u.alvoAtual=alvo;
      if(u.puladosAgora){for(const n of u.puladosAgora)u.usados.add(n);u.puladosAgora=null;}
      u.est.golpes[g.nome]=(u.est.golpes[g.nome]||0)+1;u.est.primeiro??=t;
      // Paralyze: 25% de falha; Confusion: o próximo golpe (até 600, sem Z/Investida) vai no aliado mais perto.
-     if(P&&u.ef.paralisia>t&&rnd()<0.25){registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot,falhou:true});aposGolpe(u,g,alvo,t);continue;}
+     if(P&&u.ef.paralisia>t&&(orac?orac.falha(u,t,g,alvo):rnd()<0.25)){registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot,falhou:true});aposGolpe(u,g,alvo,t);continue;}
      let quem=alvo,credito=u;
      if(P&&u.ef.confuso&&!g.z&&!g.inv&&g.power<=600){const aliados=us.filter(o=>o.vivo&&o.lado===u.lado&&o!==u);quem=aliados.length?maisPerto(u,aliados).sort((a,b)=>a.slot-b.slot)[0]:u;credito=u.ef.confuso;u.ef.confuso=null;}
      let v;
@@ -204,11 +229,15 @@
      if(passo){registro?.push({t,passo:[passo.cx,passo.cy],de:u.slot});u.pos=passo;u.passoPronto=t+ANDAR;u.golpePronto=Math.max(u.golpePronto,t+PASSO);}
     }
    }
+   if(orac)orac.fimInstante(t,us);
    const vivosA=A.some(u=>u.vivo),vivosB=B.some(u=>u.vivo);
    if(!vivosA||!vivosB)return {venceuA:vivosA,empate:!vivosA&&!vivosB,ms:t+(O.fimExtra?FIM_EXTRA:0),motivo:'wipe',unidades:us};
   }
   const hp=l=>us.filter(u=>u.lado===l&&u.vivo).reduce((s,u)=>s+u.hp,0);
-  return {venceuA:hp(0)>=hp(1),empate:false,ms:LIMITE,motivo:'tempo',unidades:us};
+  if(O.limite!=='pct')return {venceuA:hp(0)>=hp(1),empate:false,ms:LIMITE,motivo:'tempo',unidades:us};
+  // v7 (fitas lim-*): no limite vence o lado com a maior fração do HP total do time; empate (ex.: os dois cheios) é do A.
+  const pct=l=>hp(l)/Math.max(1,us.filter(u=>u.lado===l).reduce((s,u)=>s+u.hpMax,0));
+  return {venceuA:pct(0)>=pct(1),empate:false,ms:LIMITE,motivo:'tempo',unidades:us};
  }
  // Passo: busca em largura (vizinhos na ordem fixa do mapa: −y, +x, +y, −x) até a 1ª casa de onde ALGUM inimigo atingível fica no
  // alcance, com a ocupação de agora (quem já andou no instante já está na casa nova). Fitas: 100% de 7.280 passos.
@@ -222,6 +251,6 @@
   }
   return null;
  }
- root.PokeIdleMotor={lutar,versao:6};
+ root.PokeIdleMotor={lutar,versao:8};
  if(typeof module==='object'&&module.exports)module.exports=root.PokeIdleMotor;
 })(typeof self!=='undefined'?self:typeof window!=='undefined'?window:globalThis);
