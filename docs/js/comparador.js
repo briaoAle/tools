@@ -442,9 +442,11 @@
  const urlDoWorker=()=>{const w=$('v-worker')?.getAttribute('src')||'../js/luta-worker.js',m=($('v-motor')?.getAttribute('src')||'').split('?v=')[1];return m?`${w}${w.includes('?')?'&':'?'}motor=${encodeURIComponent(m)}`:w;};
  const prontoAdv=()=>noCampo(0).length>0&&lados[1].pecas.length>0&&lados[1].pecas.every(p=>p.casa!=null);
  const pronto=()=>modoSim==='top'?noCampo(0).length>0&&!!adversarios?.jogadores?.length:prontoAdv();
+ // Passiva de cada espécie (catalogo/passivas.js, do código público do jogo): o motor v6 joga com elas (02/12/2026).
+ const PASSIVA=new Map(Object.entries(window.PI_PASSIVAS||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
  function praLuta(pk,casa){
   const e=especie(pk),nv=nivelPvp(pk.nivel);
-  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico};
+  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,passiva:PASSIVA.get(e.id)||null,bst:e.b.reduce((s,v)=>s+v,0)};
  }
  function fimDaSimulacao(){simulando=false;$('simular').textContent=modoSim==='top'?'Simular contra o top 100':'Simular';$('simular').disabled=!pronto();}
  let simulando=false;
@@ -517,7 +519,7 @@
    const [a,b]=resultados;if(a.placar&&b.placar){const l=linhaDiferenca(a.placar.map((x,i)=>b.placar[i]-x),a.rotulo,b.rotulo);if(l)box.append(l);}}
   else box.append(reguas[0].box);
   const conf=el('div','confblock'),r0=resultados[0];
-  conf.append(el('p','muted small',resultados.map(r=>`${cand<0?'':`Com ${r.rotulo}: `}${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s por luta${r.vitoriasA/r.lutas>=.05?` · quando vence, sobra ${pct.format(r.hpSobraA*100)}% de HP`:''}`).join(' · ')+' · Prévia, sem passivas.'));
+  conf.append(el('p','muted small',resultados.map(r=>`${cand<0?'':`Com ${r.rotulo}: `}${inteiro.format(r.lutas)} lutas · ${inteiro.format(Math.round(r.duracaoMedia))} s por luta${r.vitoriasA/r.lutas>=.05?` · quando vence, sobra ${pct.format(r.hpSobraA*100)}% de HP`:''}`).join(' · ')));
   if(reguas.some(g=>g.lo<=50&&g.hi>=50))conf.append(el('p','note small',reguas.length>1?'Numa das versões, a margem cruza os 50%: empate técnico nela.':'Com a margem, pode dar para qualquer lado: empate técnico.'));
   box.append(conf);void r0;
   box.append(painelPokemon());
@@ -686,7 +688,7 @@ function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jo
    tr.append(c1,c2,el('td',cls,`${pct.format(x.pct*100)}%`));if(i>=10&&!topMais)tr.hidden=true;tb.append(tr);});
   const w=el('div','cmpscroll');w.append(t);box.append(w);
   if(ord.length>10){const b=el('button','toggle',topMais?'Mostrar menos':`Mostrar mais (${ord.length-10})`);b.type='button';b.setAttribute('aria-expanded',String(topMais));b.addEventListener('click',()=>transicao(()=>{topMais=!topMais;vereditoTop();}));box.append(b);}
-  const conf=el('div','confblock');conf.append(el('p','muted small',`${n} times · ${inteiro.format(LUTAS_TOP)} lutas cada · adversários na posição automática do Simulador · Prévia, sem passivas.`));box.append(conf);
+  const conf=el('div','confblock');conf.append(el('p','muted small',`${n} times · ${inteiro.format(LUTAS_TOP)} lutas cada · adversários na posição automática do Simulador.`));box.append(conf);
   voltarFoco(k);
  }
  function mudarModo(m){
