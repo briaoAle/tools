@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=1f95a733">
+<link rel="stylesheet" href="../app.css?v=f9f306da">
 </head>
 <body>
 <header class="top">
@@ -19,8 +19,17 @@
 </header>
 <div class="pagehead">
  <h1>Simulador</h1>
+ <button type="button" class="ajuda" id="tour-abrir" aria-label="Abrir o tutorial" title="Tutorial">?</button>
  <p class="muted">Seu time contra um time do top 100, no tabuleiro do Ranqueado.</p>
 </div>
+<dialog id="tour-convite" class="convite" aria-labelledby="tour-convite-titulo" aria-describedby="tour-convite-texto">
+ <div class="convite-foco" aria-hidden="true"></div>
+ <div class="convite-card">
+  <h2 id="tour-convite-titulo">Primeira vez aqui?</h2>
+  <p id="tour-convite-texto">O tutorial mostra como usar em 1 minuto. Ele fica neste "?" para quando quiser.</p>
+  <div class="convite-pe"><button type="button" id="tour-convite-nao">Agora não</button><button type="button" class="principal" id="tour-convite-sim" autofocus>Ver o tutorial</button></div>
+ </div>
+</dialog>
 <main class="arena" id="arena">
  <section class="card arenaboard">
   <div class="advbloco">
@@ -71,9 +80,6 @@
    <span class="sr" id="melhorA-dica">Procura as casas do seu time que mais vencem e muda o tabuleiro.</span>
   </div>
   <p class="muted small" id="advinfo"></p>
-  <details class="sub plano"><summary>Como usar</summary>
-   <p class="muted small">Arraste um Pokémon para outra casa, ou clique nele e depois na casa. Clique num Pokémon para ver a ficha; numa casa vazia do seu lado, para adicionar. Linha amarela: a frente do seu time. Teclado: setas, Enter e Esc.</p>
-  </details>
  </section>
  <section class="card arenasim">
   <h2 class="simtitulo" id="sim-titulo">Resultado</h2>
@@ -166,7 +172,8 @@
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=c548abc5"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
 <script src="../js/melhor-posicao.js?v=61b1391d" defer></script>
-<script src="../js/comparador.js?v=1b4229c7" defer></script>
+<script src="../js/comparador.js?v=275920c5" defer></script>
 <script src="../js/adversario.js?v=1770f4ed" defer></script>
+<script src="../js/tutorial.js?v=7063553f" defer></script>
 </body>
 </html>

@@ -750,7 +750,7 @@
   const campo=noCampo(0),top=modoSim==='top',inicial=campo.map(p=>p.casa);
   const base=campo.map(p=>praLuta(p.pk,null)),bs=top?naFaixa().map(x=>timeDoTop(x.j)):[lados[1].pecas.map(p=>praLuta(p.pk,p.casa))];
   const chaveAntes=chaveAtual(),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||2)-1));
-  const b=busca={parado:false,ws:[],chave:chaveAntes};buscaInfo=null;posNova=null;
+  const b=busca={parado:false,ws:[],chave:chaveAntes};buscaInfo=null;posNova=null;semAvisoVelho();
   for(let k=0;k<n;k++){const w=new Worker(urlDoWorker());w.onerror=()=>{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');};w.postMessage({t:'preparar',base,bs});b.ws.push(w);}
   $('simular').disabled=true;botaoBusca();document.querySelector('.arenasim')?.setAttribute('aria-busy','true');
   avisoSim('');
@@ -768,7 +768,10 @@
   if(!r.melhorou){const v=vitoriasAntes(chaveAntes,r),quem=top?'os times da faixa':'este adversário';
    if(v<.01)fimDaBusca(`Nenhuma posição fez o seu time vencer ${quem}. O que pesa é a escolha dos Pokémon, não a posição: veja o que trocar em `,true,true);
    else if(v<.2)fimDaBusca('Sua posição já é a melhor encontrada, mas o seu time vence pouco aqui. Veja o que trocar em ',true,true);
-   else fimDaBusca('Sua posição já é a melhor encontrada.');return;}
+   else fimDaBusca('Sua posição já é a melhor encontrada.');
+   // O resultado na tela era de um tabuleiro de antes (03/12/2026): simula a posição de agora, como quando acha uma nova.
+   if(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveTop():!!ultimo&&ultimo.chave!==chaveConfronto())simular({semRolar:true});
+   return;}
   const antes=retratos();
   posNova={antes:vitoriasAntes(chaveAntes,r),casas:campo.map(p=>[p,p.casa]),ultimo,ultimoTop,chave:null};
   campo.forEach((p,i)=>{p.casa=r.casas[i];});posNova.chave=chaveAtual();
@@ -854,7 +857,7 @@
   $('sim-titulo').textContent=modoSim==='top'?`Seu time × ${faixa.rot}`:lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
   estadoVazio();
   document.dispatchEvent(new CustomEvent('pi-estado',{detail:{modo:modoSim,jogador:lados[1].jogador,faixa:{de:faixa.de,ate:faixa.ate}}}));
-  const velho=!simulando&&(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveTop():!!ultimo&&ultimo.chave!==chaveConfronto())&&!$('veredito').querySelector('.gauge.empty');$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
+  const velho=!simulando&&!busca&&(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveTop():!!ultimo&&ultimo.chave!==chaveConfronto())&&!$('veredito').querySelector('.gauge.empty');$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
  }
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
  // arquivo daquele nick é baixado (64 arquivos pelo código do nick, o mesmo do gerador dos arquivos).
@@ -885,6 +888,28 @@
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
   // Escolha do adversário (03/12/2026, js/adversario.js): um jogador pelo nick ou uma faixa do ranking, e a precisão.
+  // Tutorial (03/12/2026, js/tutorial.js): troca a aba e, nos passos do resultado, monta um exemplo quando não há
+  // resultado para o tabuleiro de agora (o 2º contra o 1º do top 100, em Rápida). Devolve a função que desfaz o exemplo.
+  window.PokeIdleTutorial={aba:id=>mostrarAba(id),
+   // Passo "Ficha e Candidato": abre a ficha de quem tem Candidato ou, sem nenhum, a do primeiro do seu time no tabuleiro.
+   ladoVazio:()=>!noCampo(0).length,temCand:()=>lados[0].pecas.some(p=>p.cand),
+   casaFicha:()=>{const ps=lados[0].pecas;let i=ps.findIndex(p=>p.cand);if(i<0)i=ps.findIndex(p=>p.casa!=null);const p=ps[i];return p&&p.casa!=null?document.querySelector(`#tabuleiro .tile.casa[data-lado="0"][data-casa="${p.casa}"]`):null;},
+   ficha:()=>{const ps=lados[0].pecas;let i=ps.findIndex(p=>p.cand);if(i<0)i=ps.findIndex(p=>p.casa!=null);if(i<0)i=0;if(!ps[i])return false;abrirFicha(0,i,'pk');return true;},
+   fecharFicha:()=>{if(fichaAberta()){ficha=null;mostrar('p-vazio');}},
+   exemplo:async()=>{
+   const valido=modoSim==='top'?!!ultimoTop&&ultimoTop.chave===chaveTop():!!ultimo&&ultimo.chave===chaveConfronto(),js=adversarios?.jogadores||[];
+   if(valido||simulando||busca||js.length<2)return null;
+   const antes={l:JSON.stringify(lados.map(l=>({pecas:l.pecas,jogador:l.jogador}))),modo:modoSim,ultimo,ultimoTop,lutas:LUTAS};
+   if(modoSim!=='adv')mudarModo('adv');
+   for(const [lado,j] of [[0,js[1]],[1,js[0]]]){lados[lado].pecas=j.time.slice(0,MAX_TIME).map(pk=>({pk:doTop(pk,j.nick),cand:null,casa:null}));lados[lado].jogador=j.nick;automatica(lado);}
+   LUTAS=500;simular({semRolar:true});
+   for(let k=0;k<150&&(simulando||!ultimo);k++)await new Promise(r=>setTimeout(r,100));
+   return async()=>{
+    for(let k=0;k<150&&simulando;k++)await new Promise(r=>setTimeout(r,100));
+    const s=JSON.parse(antes.l);for(const k of [0,1]){lados[k].pecas=s[k].pecas;lados[k].jogador=s[k].jogador;}
+    ultimo=antes.ultimo;ultimoTop=antes.ultimoTop;LUTAS=antes.lutas;
+    if(antes.modo!==modoSim)mudarModo(antes.modo);else{atualizar();redesenharCard();}
+   };}};
   window.PokeIdleAdversario={jogadores:()=>adversarios?.jogadores||[],
    jogador:i=>{carregarTime(1,i);mudarModo('adv');},umJogador:()=>mudarModo('adv'),
    faixa:f=>{faixa={de:f.de,ate:f.ate,...rotuloFaixa(f.de,f.ate)};if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
