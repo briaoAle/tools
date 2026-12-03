@@ -35,7 +35,7 @@
  function desenharPrecisao(){
   const box=$('precisao');if(!box)return;const n=NIVEIS[nivel],foco=document.activeElement?.dataset?.nivel??null;
   box.replaceChildren();
-  const info=el('p','muted small precinfo',`${margemTxt(n)} pts · ${tempo(n.lutas*nAdversarios())}${velocidade.medida?'':' · pode demorar mais'}`);info.id='prec-nota';info.title=notaTxt();
+  const info=el('p','muted small precinfo',`Margem ${margemTxt(n)} pts · ${tempo(n.lutas*nAdversarios())}${velocidade.medida?'':' · pode demorar mais'}`);info.id='prec-nota';info.title=notaTxt();
   box.append(el('span','precrot','Precisão'),botoesNiveis(true),info);
   if(foco!=null)box.querySelector(`[data-nivel="${foco}"]`)?.focus({preventScroll:true});
  }
@@ -51,7 +51,7 @@
 
  // ---- Um jogador: combobox com lista filtrada
  const inp=$('advbusca'),pop=$('advpop'),lista=$('advlista'),vazio=$('advvazio'),pos=$('advpos'),status=$('advstatus'),combo=inp.closest('.combo');
- let filtrados=[],ativo=-1,consulta='';
+ let filtrados=[],ativo=-1,consulta='',atualNick='',atualPos=null;
  function filtrar(q){
   consulta=norm(q);if(!consulta)return jogadores.map((j,i)=>({j,i,k:-1}));
   const r=[];jogadores.forEach((j,i)=>{const k=norm(j.nick).indexOf(consulta);if(k>=0)r.push({j,i,k});});
@@ -80,11 +80,14 @@
  function abrir(){if(aberto())return;pop.hidden=false;inp.setAttribute('aria-expanded','true');combo.dataset.popupOpen='';entra(pop);}
  function fechar(){if(!aberto())return;pop.hidden=true;inp.setAttribute('aria-expanded','false');delete combo.dataset.popupOpen;ativo=-1;inp.removeAttribute('aria-activedescendant');}
  function mostrarPos(p){pos.hidden=p==null;pos.textContent=p==null?'':`${p}º`;combo.classList.toggle('compos',p!=null);}
- function escolher(x){inp.value=x.j.nick;mostrarPos(x.j.posicao);fechar();status.textContent=`${x.j.posicao}º ${x.j.nick} escolhido`;api()?.jogador(x.i);}
+ function escolher(x){atualNick=x.j.nick;atualPos=x.j.posicao;inp.value=x.j.nick;mostrarPos(x.j.posicao);fechar();status.textContent=`${x.j.posicao}º ${x.j.nick} escolhido`;api()?.jogador(x.i);}
  function listarAgora(){filtrados=filtrar(inp.value);desenharLista();}
  inp.addEventListener('input',()=>{mostrarPos(null);listarAgora();if(!inp.value.trim()){fechar();return;}abrir();marcar(filtrados.length?0:-1);});
- inp.addEventListener('click',()=>{if(aberto())return;listarAgora();abrir();const i=filtrados.findIndex(x=>x.j.nick===inp.value);marcar(i);});
- inp.addEventListener('blur',fechar);
+ inp.addEventListener('click',()=>{if(aberto())return;listarAgora();abrir();const i=filtrados.findIndex(x=>x.j.nick===inp.value);marcar(i);if(inp.value)inp.select();});
+ // O toque ou clique em qualquer ponto da lista não tira o foco do campo (no Safari é o mousedown que decide).
+ pop.addEventListener('mousedown',e=>e.preventDefault());
+ // Saiu do campo sem escolher: o texto digitado some e o campo volta a dizer quem é o adversário do tabuleiro.
+ inp.addEventListener('blur',()=>{fechar();if(inp.value!==atualNick||pos.hidden!==(atualPos==null)){inp.value=atualNick;mostrarPos(atualNick?atualPos:null);status.textContent='';}});
  inp.addEventListener('keydown',e=>{
   const n=filtrados.length;
   if(e.key==='ArrowDown'){e.preventDefault();if(!aberto()){listarAgora();abrir();if(!e.altKey)marcar(n?0:-1);return;}if(n)marcar(Math.min(n-1,ativo+1));}
@@ -102,7 +105,8 @@
   if(a===1&&(b===10||b===100))return {rot:`Top ${b}`,frase:`o Top ${b}`};
   if(a===b)return {rot:`${a}º`,frase:`o ${a}º`};return {rot:`${a}º ao ${b}º`,frase:`os times do ${a}º ao ${b}º`};}
  // Quantos times entram na faixa (quem estava sem time montado fica de fora), na nota de cima do tabuleiro.
- function contar(){const n=nAdversarios();$('advnota-texto').textContent=`${n} ${n===1?"time":"times"}, cada um na posição automática.`;}
+ function contar(){const n=jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate).length;
+  $('advnota-texto').textContent=!jogadores.length?'Na faixa, cada time fica na posição automática.':n===0?'Nenhum jogador dessa faixa estava com time montado.':n===1?'1 time, na posição automática.':`${n} times, cada um na posição automática.`;}
  function aplicarFaixa(){
   let a=limita(de.value),b=limita(ate.value);if(a>b)[a,b]=[b,a];de.value=String(a);ate.value=String(b);faixa={de:a,ate:b};marcarAtalhos();
   api()?.faixa({de:a,ate:b,...rotulo()});contar();desenharPrecisao();
@@ -120,7 +124,7 @@
  document.addEventListener('pi-estado',e=>{const {modo:m,jogador,faixa:f}=e.detail;
   if(m==='adv'&&modo!=='um')mostrarModo('um',false);
   if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);faixa={de:f.de,ate:f.ate};marcarAtalhos();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
-  if(m==='adv'&&document.activeElement!==inp){const j=jogadores.find(x=>x.nick===jogador);inp.value=jogador||'';mostrarPos(j?j.posicao:null);}});
+  if(m==='adv'){const j=jogadores.find(x=>x.nick===jogador);atualNick=jogador||'';atualPos=j?j.posicao:null;if(document.activeElement!==inp){inp.value=atualNick;mostrarPos(atualPos);}}});
  jogadores=api()?.jogadores()||[];
  desenharPrecisao();
 })();

@@ -670,3 +670,33 @@ html{-webkit-tap-highlight-color:transparent}
 /* C: precisão no bloco do adversário. */
 .prec.linha{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .precinfo{flex:1 1 100%;margin:0;font-variant-numeric:tabular-nums}
+/* Revisão visual do seletor de adversário, da precisão, do resultado da faixa e das Fraquezas (03/12/2026). */
+/* 1: o rótulo da régua ("Vitórias contra os times do 11º ao 40º") quebra em duas linhas em vez de sair do cartão. */
+#veredito .price.main{max-width:192px}#veredito .price.main span{text-wrap:balance;overflow-wrap:normal}#veredito .price.main b{white-space:nowrap}
+/* 2: "Por que você perde": nome e número separados; com vários Pokémon, o rótulo fica numa linha só dele. */
+.pqpk{gap:0 5px;flex-wrap:wrap;max-width:100%}.pqlinha:has(.pqpk+.pqpk)>span:first-child{flex:1 1 100%}
+.pqlinha>.small:has(+.fqmais)::after{content:" ·";color:var(--faint)}
+/* 3: o anel de foco das chaves aparece inteiro (a chave corta o que passa da borda). */
+.switch button:focus-visible{outline-offset:-2px;border-radius:5px}
+/* 4: toque nas chaves e na lista: resposta ao apertar (o destaque do navegador está desligado). */
+.switch button:active:not([aria-pressed="true"]){background:var(--hover);color:var(--text)}#advlista li:active{background:var(--hover);color:var(--text)}
+/* 5: as duas linhas do adversário com a mesma altura: trocar de "Um jogador" para "Faixa" não mexe no tabuleiro. */
+.advbloco>.ladobar{min-height:32px}
+.combo input::placeholder,.nickbar input::placeholder{color:#949494;opacity:1}
+/* 6: no toque, campo e números com a altura dos botões ao lado (44 px). */
+@media (pointer:coarse){.advbloco>.ladobar{min-height:46px}.combo input{min-height:44px}.intervalo input{min-height:44px}.advpos{font-size:14px}}
+/* 7: a lista deixa meia linha à mostra no fim, para dar a ver que rola (no celular não há barra de rolagem). */
+.advpop{max-height:min(286px,50vh)}@media (pointer:coarse){.advpop{max-height:min(338px,50vh)}}
+/* 8: Fraquezas: a chave do recorte com rótulo, e a linha dos ícones sem quebrar o "×5,5" do seu Pokémon. */
+.fqrecorte{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}.fqrecorte .switch{margin:0}
+.fqpk{flex:none}
+/* 9: nick comprido no título e na tabela da faixa: quebra só onde precisa, sem empurrar a coluna do número. */
+.simtitulo{overflow-wrap:anywhere;text-wrap:balance}.toptab td:first-child{min-width:0;white-space:normal}.toptab .link{overflow-wrap:anywhere}.toptab td:last-child,.toptab th:last-child{white-space:nowrap}
+/* 10: no celular os blocos de 10 posições viram duas colunas de linhas (faixa à esquerda, número à direita): sem bloco sozinho
+   na última linha e com os números numa coluna só. */
+@media (max-width:420px){.faixas{grid-template-columns:repeat(2,minmax(0,1fr))}.faixa{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;padding:7px 10px}.faixa span{white-space:nowrap}.faixa small{grid-column:1/-1}
+ #fraq .fqrow{grid-template-columns:5.6em minmax(36px,1fr) 2.6em 104px}}
+/* 11: em 360 px a chave "Um jogador | Faixa do ranking" cabe ao lado do rótulo "Adversário". */
+@media (max-width:380px){.advtopo{gap:6px 8px}.advtopo .switch button{padding-left:8px;padding-right:8px}}
+/* 12: no celular a lista de nicks abre na largura da linha inteira (campo + contagem + Posicionar), não só na do campo. */
+@media (max-width:420px){#adv-um{position:relative}#adv-um .combo{position:static}}
