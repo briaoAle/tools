@@ -68,9 +68,11 @@
 
  // ---- sprite, etiquetas e avisos
  function sprite(pk,cls='sprite small'){
-  const id=central.spriteId(pk.especie),img=el('img',cls);img.alt='';img.loading=/peca|fantasma/.test(cls)?'eager':'lazy';img.draggable=false;
-  img.onerror=()=>img.replaceWith(el('span','nosprite small','?'));
-  if(id)img.src=`${SPRITES}${pk.shiny?'shiny/':''}${id}.png`;else queueMicrotask(img.onerror);
+  // A arte do próprio jogo primeiro (03/12/2026: o shiny do jogo é outro, como o Mega Blaziken azul); sem ela, o PokeAPI.
+  const id=central.spriteId(pk.especie),look=window.PI_SPRITES?.[pk.especie]?.[pk.shiny?1:0],img=el('img',cls);img.alt='';img.loading=/peca|fantasma/.test(cls)?'eager':'lazy';img.draggable=false;
+  const pokeapi=id?`${SPRITES}${pk.shiny?'shiny/':''}${id}.png`:null;
+  img.onerror=()=>{if(look&&pokeapi&&img.src!==pokeapi)img.src=pokeapi;else img.replaceWith(el('span','nosprite small','?'));};
+  if(look)img.src=`../sprites/${look}.webp`;else if(pokeapi)img.src=pokeapi;else queueMicrotask(img.onerror);
   return img;
  }
  const tipoTag=t=>el('span',`type type-${t}`,tipoPt(t));
