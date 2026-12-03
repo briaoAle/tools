@@ -15,7 +15,13 @@
  let faixa={de:1,ate:100,rot:'Top 100',frase:'o Top 100',de2:'do top 100'},faixaUrl=null;
  function rotuloFaixa(a,b){if(a===1&&(b===10||b===100))return {rot:`Top ${b}`,frase:`o Top ${b}`,de2:`do top ${b}`};if(a===b)return {rot:`${a}º`,frase:`o ${a}º`,de2:`do ${a}º`};return {rot:`${a}º ao ${b}º`,frase:`os times do ${a}º ao ${b}º`,de2:`do ${a}º ao ${b}º`};}
  // Os jogadores da faixa, com o índice (a) na lista inteira.
- const naFaixa=()=>(adversarios?.jogadores||[]).map((j,a)=>({j,a})).filter(x=>x.j.posicao>=faixa.de&&x.j.posicao<=faixa.ate);
+ // Fitas (Histórico simulador, 03/12/2026): lutas do Ranqueado gravadas, vindas no link (#fitas=…). Cada Fita é um
+ // adversário, com o time e a Formação reais daquela luta. O modo só existe quando o link traz Fitas.
+ let fitas=null,fonte='faixa';
+ const naFaixa=()=>fonte==='fitas'&&fitas?fitas.map((f,a)=>({j:f.j,a})):(adversarios?.jogadores||[]).map((j,a)=>({j,a})).filter(x=>x.j.posicao>=faixa.de&&x.j.posicao<=faixa.ate);
+ // Contra quem o modo 'top' joga: a faixa do ranking ou as Fitas (rot, frase, de2 e a chave k).
+ function alvo(){if(fonte==='fitas'&&fitas){const n=fitas.length;return {rot:`${n} ${n===1?'Fita':'Fitas'}`,frase:n===1?'o adversário da Fita':`os adversários das ${n} Fitas`,de2:'das Fitas',fitas:true,k:'fitas'};}return {...faixa,k:`${faixa.de}-${faixa.ate}`};}
+ const dataFita=ms=>{const d=new Date(ms);return `${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;};
  // Modo da simulação: 'adv' (o adversário do tabuleiro) ou 'top' (cada um dos times do top 100).
  let modoSim='adv',ultimoTop=null,topVersao=0,topMais=false;
  const noCampo=lado=>lados[lado].pecas.filter(p=>p.casa!=null),maxLado=lado=>lado?MAX_TIME:MAX_SEU;
@@ -438,11 +444,24 @@
  const codLado=l=>l.pecas.map(p=>[p.casa??'',codPk(p.pk),p.cand?codPk(p.cand):''].join('~')).join('!');
  function decLado(s,lado=0){return String(s||'').split('!').filter(Boolean).slice(0,maxLado(lado)).map(t=>{const [c,a,b]=t.split('~'),pk=decPk(a);if(!pk)return null;const casa=c===''?null:Number(c);return {pk,cand:b?decPk(b):null,casa:Number.isInteger(casa)&&casa>=0&&casa<30?casa:null};}).filter(Boolean);}
  function gravarEndereco(){
-  const p=new URLSearchParams();if(lados[0].pecas.length)p.set('a',codLado(lados[0]));if(lados[1].pecas.length)p.set('b',codLado(lados[1]));if(lados[1].jogador)p.set('j',lados[1].jogador);if(modoSim==='top')p.set('f',`${faixa.de}-${faixa.ate}`);
+  const p=new URLSearchParams();if(lados[0].pecas.length)p.set('a',codLado(lados[0]));if(lados[1].pecas.length)p.set('b',codLado(lados[1]));if(lados[1].jogador)p.set('j',lados[1].jogador);if(fitas)p.set('fitas',codFitas());if(modoSim==='top'&&fonte!=='fitas')p.set('f',`${faixa.de}-${faixa.ate}`);
   try{history.replaceState(null,'',location.pathname+location.search+(p.toString()?'#'+p.toString():''));}catch{}
+ }
+ // Fitas no link: separadas por "*"; cada uma "nick|minuto da luta em base 36|1 se você venceu|time" (o time como o do lado
+ // b, com a casa de cada Pokémon). Fita sem time inteiro na casa fica de fora; no máximo 50.
+ const codFitas=()=>fitas.map(f=>[f.nick,Math.round(f.em/60000).toString(36),f.venci?1:0,f.j.time.map((pk,i)=>[f.j.casas[i],codPk(pk),''].join('~')).join('!')].join('|')).join('*');
+ function decFitas(s){
+  const out=[];
+  for(const t of String(s||'').split('*').slice(0,50)){
+   const [nick,em,v,lado]=t.split('|'),ps=decLado(lado,1),ms=parseInt(em,36)*60000;
+   if(!nick||!ps.length||ps.some(p=>p.casa==null)||!(ms>0)||new Set(ps.map(p=>p.casa)).size!==ps.length)continue;
+   const n=nick.slice(0,40);out.push({nick:n,em:ms,venci:v==='1',j:{nick:n,posicao:null,time:ps.map(p=>({...p.pk,dono:n})),casas:ps.map(p=>p.casa)}});
+  }
+  return out.length?out:null;
  }
  function lerEndereco(){
   const p=new URLSearchParams(location.hash.slice(1));
+  fitas=decFitas(p.get('fitas'));if(fitas){fonte='fitas';modoSim='top';}
   lados[0].pecas=decLado(p.get('a'),0);lados[1].pecas=decLado(p.get('b'),1);for(const l of lados){let n=0;for(const x of l.pecas)if(x.casa!=null&&++n>MAX_TIME)x.casa=null;}lados[1].jogador=(p.get('j')||'').slice(0,40)||null;
   {const m=/^(\d{1,3})-(\d{1,3})$/.exec(p.get('f')||'');if(m){let a=Math.min(100,Math.max(1,+m[1])),b=Math.min(100,Math.max(1,+m[2]));if(a>b)[a,b]=[b,a];faixaUrl={de:a,ate:b};}}
   // Só uma casa com Candidato, nenhum Candidato no adversário e nenhuma casa repetida no mesmo lado.
@@ -476,7 +495,7 @@
   const linha=el('p','muted small reguanota');linha.append(texto);box.append(g,linha);return linha;
  }
  function estadoVazio(){if(simulando||busca)return;estadoVazio0();const box=$('veredito');if(box.querySelector('.gauge.empty')&&!box.querySelector('.buscanota')){const l=linhaBusca();if(l)box.append(l);}}
- function estadoVazio0(){if(modoSim==='top'){if(ultimoTop&&$('veredito').firstChild)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular para jogar contra ${faixa.frase}.`:adversarios&&noCampo(0).length>0&&!naFaixa().length?'Nenhum jogador dessa faixa estava com time montado: escolha outras posições.':'Ponha o seu time no tabuleiro e clique em Simular.');return;}if(ultimo)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular${noCampo(0).length<lados[0].pecas.length?' (quem está no banco não luta)':''}.`:lados[0].pecas.length&&lados[1].pecas.length?'Ponha o seu time no tabuleiro e posicione o adversário (ou use Posicionar), e clique em Simular.':'Escolha os dois times e clique em Simular.');}
+ function estadoVazio0(){if(modoSim==='top'){if(ultimoTop&&$('veredito').firstChild)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular para jogar contra ${alvo().frase}.`:adversarios&&noCampo(0).length>0&&!naFaixa().length?'Nenhum jogador dessa faixa estava com time montado: escolha outras posições.':'Ponha o seu time no tabuleiro e clique em Simular.');return;}if(ultimo)return;reguaVazia('—',pronto()?`Tudo pronto: clique em Simular${noCampo(0).length<lados[0].pecas.length?' (quem está no banco não luta)':''}.`:lados[0].pecas.length&&lados[1].pecas.length?'Ponha o seu time no tabuleiro e posicione o adversário (ou use Posicionar), e clique em Simular.':'Escolha os dois times e clique em Simular.');}
  function progresso(feitas,total){
   const g=document.querySelector('#veredito .gauge.carregando'),texto=`Simulando ${inteiro.format(total)} lutas · ${pct.format((total?feitas/total:0)*100)}% `;
   if(g&&g.nextElementSibling?.firstChild){g.style.setProperty('--at',`${Math.max(2,Math.round((total?feitas/total:0)*100))}%`);g.querySelector('.track').setAttribute('aria-valuenow',String(Math.round((total?feitas/total:0)*100)));g.nextElementSibling.firstChild.textContent=texto;return;}
@@ -485,7 +504,7 @@
  }
  // O confronto como texto: o seu lado só com quem está no tabuleiro, e o adversário inteiro.
  const chaveConfronto=()=>codLado({pecas:noCampo(0)})+'|'+codLado(lados[1]);
- const chaveMeu=()=>codLado({pecas:noCampo(0)}),chaveTop=()=>chaveMeu()+'|'+faixa.de+'-'+faixa.ate;
+ const chaveMeu=()=>codLado({pecas:noCampo(0)}),chaveTop=()=>chaveMeu()+'|'+alvo().k;
  function simular(o){
   if(!pronto()||busca)return;const rolar=!o?.semRolar;
   if(modoSim==='top')return simularTop(rolar);
@@ -589,7 +608,7 @@
  let fraqVersao=0,topCache=null,fraqMais=false,fraqRecorte='todos';
  const EFEITO_PT={burn:'queimadura',poison:'veneno',leech_seed:'Leech Seed',rocky_helmet:'Rocky Helmet',whirlwind:'Whirlwind',assurance:'Assurance',charm:'Charm',confusion:'golpe do aliado confuso'};
  const efeitoTag=()=>el('span','type fqef','EFEITOS'),nomesEfeito=lista=>lista.slice(0,3).map(([id])=>EFEITO_PT[id]||id).join(', ')+(lista.length>3?' e outros':'');
- function timesDoTop(){if(!adversarios)return [];const k=faixa.de+'-'+faixa.ate;if(topCache?.k!==k)topCache={k,t:naFaixa().map(({j})=>j.time.map(pk=>praLuta(doTop(pk,j.nick),null)))};return topCache.t;}
+ function timesDoTop(){if(fonte!=='fitas'&&!adversarios)return [];const k=alvo().k;if(topCache?.k!==k)topCache={k,t:naFaixa().map(({j})=>j.time.map(pk=>praLuta(doTop(pk,j.nick),null)))};return topCache.t;}
  function secao(box,id,titulo,texto){const d=el('section','fsec');d.dataset.secao=id;d.append(el('h3',null,titulo));if(texto)d.append(el('p','muted small',texto));box.append(d);return d;}
  const plano=d=>{d.classList.add('plano');return d;};
  function sub(titulo,...filhos){const d=el('details','sub');d.append(el('summary',null,titulo),...filhos);return d;}
@@ -639,7 +658,7 @@
   let advTime=null;
   if(!top){if(!lados[1].pecas.length){box.append(el('p','muted','Escolha o adversário para ver as fraquezas contra ele.'));return fim();}advTime=lados[1].pecas.map(p=>praLuta(p.pk,p.casa));}
   else if(!timesDoTop().length){box.append(el('p','muted','Times do top 100 indisponíveis agora.'));return fim();}
-  const L=lutasDaAba(),dele=top?faixa.de2:'dele';
+  const L=lutasDaAba(),dele=top?alvo().de2:'dele';
   // No Top 100: todos os times ou só os que você perde (os números do "Por que você perde" do Resultado).
   if(L&&top&&L.nPerdas>0&&L.nPerdas<L.nTodos){const w=el('div','fqrecorte'),r=el('span','precrot','Contar');r.setAttribute('aria-hidden','true');
    w.append(r,chave('Lutas que contam',[['todos',`Os ${L.nTodos} times`],['perdas',L.nPerdas===1?'O único que você perde':`Os ${L.nPerdas} que você perde`]],L.so?'perdas':'todos',v=>{fraqRecorte=v;desenharFraquezas();}));box.append(w);}
@@ -673,7 +692,7 @@
    if(sem.length){const l=el('div','fqlinha');l.append(el('span','muted small','Sem golpe super efetivo contra '));for(const x of sem){const c=el('span','pqpk');c.append(sprite(x.pk),` ${x.c.nome}`);l.append(c);}s3.append(l);}
    else s3.append(el('p','fbom small','O seu time tem golpe super efetivo contra todos.'));}
   else{const todos=timesDoTop().flat(),cov=F.cobertura(meu,todos),fr=cov.filter(c=>c.melhor?.d>=1).length/(cov.length||1);
-   secao(box,'cob',`Cobertura · ${pct.format(fr*100)}% ${faixa.de2}`,`${pct.format(fr*100)}% dos Pokémon ${faixa.de2} levam golpe super efetivo do seu time (pela tabela de tipos, todos os times).`);}
+   secao(box,'cob',`Cobertura · ${pct.format(fr*100)}% ${alvo().de2}`,`${pct.format(fr*100)}% dos Pokémon ${alvo().de2} levam golpe super efetivo do seu time (pela tabela de tipos, todos os times).`);}
   // 4. Os 18 tipos e a explicação, fechados.
   const s4=sub('Os 18 tipos',el('p','muted small','Golpe recebido × quantos do seu time são fracos, resistem ou são imunes.'));s4.classList.add('plano');box.append(s4);
   const t4=el('table','cmp fmapa'),h4=el('thead'),r4=el('tr'),b4=el('tbody');for(const x of ['Golpe','Fracos','Resistem','Imunes']){const c=el('th',null,x);c.scope='col';r4.append(c);}h4.append(r4);t4.append(h4,b4);
@@ -767,7 +786,7 @@
   if(chaveAtual()!==chaveAntes){fimDaBusca(null);return;}
   // Sem posição melhor (03/12/2026): com vitória perto de zero, o problema é o time, não a posição; com vitória baixa,
   // a posição é a melhor mas o time vence pouco. Os dois apontam para "O que trocar" nas Fraquezas.
-  if(!r.melhorou){const v=vitoriasAntes(chaveAntes,r),quem=top?'os times da faixa':'este adversário';
+  if(!r.melhorou){const v=vitoriasAntes(chaveAntes,r),quem=top?(fonte==='fitas'?'os adversários das Fitas':'os times da faixa'):'este adversário';
    if(v<.01)fimDaBusca(`Nenhuma posição fez o seu time vencer ${quem}. O que pesa é a escolha dos Pokémon, não a posição: veja o que trocar em `,true,true);
    else if(v<.2)fimDaBusca('Sua posição já é a melhor encontrada, mas o seu time vence pouco aqui. Veja o que trocar em ',true,true);
    else fimDaBusca('Sua posição já é a melhor encontrada.');
@@ -783,6 +802,7 @@
  // ---- Contra a faixa do ranking: o seu time (só quem está no tabuleiro) contra cada time da faixa do top 100.
  // Os adversários em posição automática; o que está no tabuleiro usa a posição que você deu a ele.
  function timeDoTop(j){
+  if(j.casas)return j.time.map((pk,i)=>praLuta(doTop(pk,j.nick),j.casas[i]));
   if(lados[1].jogador===j.nick&&lados[1].pecas.length&&lados[1].pecas.every(p=>p.casa!=null))return lados[1].pecas.map(p=>praLuta(p.pk,p.casa));
   const pks=j.time.slice(0,MAX_TIME).map(pk=>doTop(pk,j.nick)),casas=T.posicionar(pks.map(()=>null),pks.map(pk=>especie(pk).b));
   return pks.map((pk,i)=>praLuta(pk,casas[i]));
@@ -794,7 +814,7 @@
   const meus=times.map(t=>t.map((pk,i)=>praLuta(pk,campo[i].casa))),deles=js.map(timeDoTop);
   const confrontos=versoes.flatMap((v,k)=>js.map((j,a)=>({rotulo:`${k}:${a}`,a:meus[k],b:deles[a],semente:idx[a]})));
   if(!worker){worker=new Worker(urlDoWorker());worker.onerror=()=>{fimDaSimulacao();estadoVazio();avisoSim('A simulação falhou. Tente de novo.');worker?.terminate();worker=null;};}
-  const id=++simId;const ctx={modo:'top',versoes,cand,times,js,idx,faixa:{...faixa},lutas:LUTAS_TOP,chave:chaveTop(),total:LUTAS_TOP*confrontos.length,t0:performance.now()};worker.onmessage=e=>receber(e.data,id,ctx);
+  const id=++simId;const ctx={modo:'top',versoes,cand,times,js,idx,faixa:alvo(),lutas:LUTAS_TOP,chave:chaveTop(),total:LUTAS_TOP*confrontos.length,t0:performance.now()};worker.onmessage=e=>receber(e.data,id,ctx);
   simulando=true;ultimoTop=null;semAvisoVelho();$('simular').disabled=true;$('simular').textContent='Simulando…';avisoSim('');
   transicao(()=>{mostrarAba('aba-sim');progresso(0,LUTAS_TOP*confrontos.length);});
   if(rolar&&innerWidth<821)$('cmp-sim').scrollIntoView({block:'start'});
@@ -812,22 +832,23 @@
    box.append(chave('Versão do time',versoes.map((v,vi)=>[vi,`Com ${v.rotulo}`]),topVersao,v=>{topVersao=v;vereditoTop();}));}
   const lista=porVersao[topVersao];
   // Acima de 20 times, blocos de 10 posições: onde você mais perde. Até 20, a tabela mostra todos.
-  const blocos=[];if(n>20)for(let a=ultimoTop.faixa.de;a<=ultimoTop.faixa.ate;a+=10){const b=Math.min(a+9,ultimoTop.faixa.ate);blocos.push([a,b,rotuloFaixa(a,b).rot]);}
+  const blocos=[];if(n>20&&!ultimoTop.faixa.fitas)for(let a=ultimoTop.faixa.de;a<=ultimoTop.faixa.ate;a+=10){const b=Math.min(a+9,ultimoTop.faixa.ate);blocos.push([a,b,rotuloFaixa(a,b).rot]);}
   const fx=blocos.map(([de,ate,rot])=>{const l=lista.filter(x=>x.j.posicao>=de&&x.j.posicao<=ate);return {rot,n:l.length,pct:l.length?l.reduce((s,x)=>s+x.pct,0)/l.length:null};}).filter(f=>f.n);
   const pior=fx.reduce((a,b)=>b.pct<a.pct?b:a,fx[0]),fbox=el('div','faixas');
   for(const f of fx){const c=el('div','faixa'+(f===pior?' pior':''));c.append(el('span',null,f.rot),el('b',null,`${pct.format(f.pct*100)}%`));if(f===pior)c.append(el('small',null,'onde você mais perde'));fbox.append(c);}
   if(fx.length)box.append(fbox);
   // Por quê: somando os confrontos em que você perde (menos de 50%; sem nenhum, os 10 piores).
   let perdas=lista.filter(x=>x.pct<.5);const todasPerdas=perdas.length;if(!perdas.length)perdas=[...lista].sort((a,b)=>a.pct-b.pct).slice(0,10);
-  const pq=el('div','porque');pq.append(el('h3',null,todasPerdas?`Por que você perde (${todasPerdas} de ${n} ${n===1?'time':'times'})`:`Onde você vai pior${n>1?` (os ${Math.min(10,n)} piores times)`:''}`));
+  const deFitas=!!ultimoTop.faixa.fitas,un=k=>deFitas?(k===1?'Fita':'Fitas'):(k===1?'time':'times');
+  const pq=el('div','porque');pq.append(el('h3',null,todasPerdas?`Por que você perde (${todasPerdas} de ${n} ${un(n)})`:`Onde você vai pior${n>1?` (${deFitas?'as':'os'} ${Math.min(10,n)} ${deFitas?'piores Fitas':'piores times'})`:''}`));
   // Quem mais te derruba: dano causado ao seu time pelos Pokémon adversários, somado por espécie.
   const dano=new Map();let danoTot=0;
   for(const x of perdas)x.r.porPokemon.b.forEach((p,i)=>{const pk=x.j.time[i];if(!pk)return;const e=central.species.get(pk.especie);if(!e)return;const v=p.dano;danoTot+=v;const y=dano.get(e.id)||{pk:doTop(pk,null),v:0,times:new Set()};y.v+=v;y.times.add(x.a);dano.set(e.id,y);});
   const quem=[...dano.values()].sort((a,b)=>b.v-a.v).slice(0,3);
-  if(quem.length){const l=el('div','pqlinha');l.append(el('span','muted small','Quem mais te derruba: '));for(const y of quem){const c=el('span','pqpk');c.append(sprite(y.pk),` ${nomeDe(y.pk)} `,el('span','muted small',`${pct.format(y.v/danoTot*100)}% do dano · em ${y.times.size} ${y.times.size===1?"time":"times"}`));l.append(c);}pq.append(l);}
+  if(quem.length){const l=el('div','pqlinha');l.append(el('span','muted small','Quem mais te derruba: '));for(const y of quem){const c=el('span','pqpk');c.append(sprite(y.pk),` ${nomeDe(y.pk)} `,el('span','muted small',`${pct.format(y.v/danoTot*100)}% do dano · em ${y.times.size} ${un(y.times.size)}`));l.append(c);}pq.append(l);}
   // O seu que mais cai e com que tipo de golpe; e o tipo que mais machuca o time.
   // Mesma conta da aba Fraquezas com "os que você perde" (somarLutas): cada time com o mesmo peso.
-  const meus=times[topVersao],RP=somarLutas({pks:meus,lutas:perdas.map(x=>x.r.porPokemon.a)}),nessas=perdas.length===1?'nesse time':`nesses ${perdas.length} times`;
+  const meus=times[topVersao],RP=somarLutas({pks:meus,lutas:perdas.map(x=>x.r.porPokemon.a)}),nessas=perdas.length===1?(deFitas?'nessa Fita':'nesse time'):(deFitas?`nessas ${perdas.length} Fitas`:`nesses ${perdas.length} times`);
   const fraco=meus.map((pk,i)=>({pk,caiu:RP.caiu[i],d:RP.derruba[i]})).sort((a,b)=>b.caiu-a.caiu)[0];
   if(fraco){const l=el('div','pqlinha'),pk=el('span','pqpk');pk.append(sprite(fraco.pk),` ${nomeDe(fraco.pk)}`);l.append(el('span','muted small','Seu que mais cai: '),pk,el('span','muted small',`cai em ${pct.format(fraco.caiu*100)}% dessas lutas`));if(fraco.d)l.append(maisLeva(fraco.d));pq.append(l);}
   const tTime=RP.porTipo[0];
@@ -835,20 +856,24 @@
   box.append(pq);
   // Os 100, do pior para o melhor para você; clicar carrega o time no tabuleiro.
   const ord=[...lista].sort((a,b)=>a.pct-b.pct),t=el('table','cmp toptab'),th=el('thead'),hr=el('tr'),tb=el('tbody');
-  for(const x of ['Jogador','Time','Você vence']){const c=el('th',null,x);c.scope='col';hr.append(c);}th.append(hr);t.append(th,tb);
-  ord.forEach((x,i)=>{const tr=el('tr'),c1=el('td'),b=el('button','link',`${x.j.posicao}º ${x.j.nick}`);b.type='button';b.title='Carregar este time no tabuleiro';
-   b.addEventListener('click',()=>{carregarTime(1,idx[x.a]);mudarModo('adv');if(innerWidth<821)document.querySelector('.arenaboard').scrollIntoView({block:'start'});});c1.append(b);
+  for(const x of [deFitas?'Fita':'Jogador','Time','Você vence']){const c=el('th',null,x);c.scope='col';hr.append(c);}th.append(hr);t.append(th,tb);
+  ord.forEach((x,i)=>{const tr=el('tr'),c1=el('td'),b=el('button','link',deFitas?`${x.j.nick} · ${dataFita(fitas[x.a]?.em)}`:`${x.j.posicao}º ${x.j.nick}`);b.type='button';b.title=deFitas?'Carregar esta Fita no tabuleiro':'Carregar este time no tabuleiro';
+   b.addEventListener('click',()=>{if(deFitas)carregarFita(x.a);else{carregarTime(1,idx[x.a]);mudarModo('adv');}if(innerWidth<821)document.querySelector('.arenaboard').scrollIntoView({block:'start'});});c1.append(b);
+   // Na Fita, o que aconteceu de verdade naquela luta, para comparar com a % simulada.
+   if(deFitas&&fitas[x.a])c1.append(el('span','muted small fitareal',fitas[x.a].venci?' · na luta: você venceu':' · na luta: você perdeu'));
    const c2=el('td','topsprites');for(const pk of x.j.time.slice(0,MAX_TIME))c2.append(sprite(doTop(pk,null)));
    const m=margem(x.r.vitoriasA,x.r.lutas),cls=x.pct*100+m<50?'fruim':x.pct*100-m>50?'fbom':null;
    tr.append(c1,c2,el('td',cls,`${pct.format(x.pct*100)}%`));if(n>20&&i>=10&&!topMais)tr.hidden=true;tb.append(tr);});
   const w=el('div','cmpscroll');w.append(t);box.append(w);
   if(n>20){const b=el('button','toggle',topMais?'Mostrar menos':`Mostrar mais (${ord.length-10})`);b.type='button';b.setAttribute('aria-expanded',String(topMais));b.addEventListener('click',()=>transicao(()=>{topMais=!topMais;vereditoTop();}));box.append(b);}
-  const conf=el('div','confblock');conf.append(el('p','muted small',`${n} ${n===1?'time':'times'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · adversários na posição automática do Simulador.`));box.append(conf);
+  const conf=el('div','confblock');conf.append(el('p','muted small',deFitas?`${n} ${n===1?'Fita':'Fitas'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · cada adversário na Formação real da Fita.`:`${n} ${n===1?'time':'times'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · adversários na posição automática do Simulador.`));box.append(conf);
   voltarFoco(k);
  }
+ // Uma Fita no tabuleiro: o time do adversário na Formação real daquela luta (Um jogador).
+ function carregarFita(a){const f=fitas?.[a];if(!f)return;lados[1].pecas=f.j.time.map((pk,i)=>({pk:doTop(pk,f.nick),cand:null,casa:f.j.casas[i]}));lados[1].jogador=f.nick;if(fichaAberta()&&ficha.lado===1){ficha=null;mostrar('p-vazio');}mudarModo('adv');atualizar();}
  function mudarModo(m){
   if(modoSim===m)return;modoSim=m;$('arena').classList.toggle('modotop',m==='top');
-  $('advnota-texto').textContent=m==='top'?'Na faixa, cada time fica na posição automática.':'Você pode mudar o posicionamento do adversário.';
+  $('advnota-texto').textContent=m==='top'?(fonte==='fitas'?'Cada adversário fica na Formação real da Fita.':'Na faixa, cada time fica na posição automática.'):'Você pode mudar o posicionamento do adversário.';
   transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(m==='top'&&ultimoTop)vereditoTop();else if(m==='adv'&&ultimo)veredito();atualizar();});
  }
  function atualizar(){
@@ -856,9 +881,9 @@
   {const bn=$('veredito').querySelector('.buscanota');if(bn&&bn.dataset.chave!==chaveAtual())bn.remove();}
   desenhar();gravarEndereco();desenharFraquezas();if(!simulando)$('simular').disabled=!pronto()||!!busca;botaoBusca();
   const j=lados[1].jogador,pos=j?adversarios?.jogadores?.find(x=>x.nick===j)?.posicao:null;
-  $('sim-titulo').textContent=modoSim==='top'?`Seu time × ${faixa.rot}`:lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
+  $('sim-titulo').textContent=modoSim==='top'?`Seu time × ${alvo().rot}`:lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
   estadoVazio();
-  document.dispatchEvent(new CustomEvent('pi-estado',{detail:{modo:modoSim,jogador:lados[1].jogador,faixa:{de:faixa.de,ate:faixa.ate}}}));
+  document.dispatchEvent(new CustomEvent('pi-estado',{detail:{modo:modoSim,fonte,jogador:lados[1].jogador,faixa:{de:faixa.de,ate:faixa.ate}}}));
   const velho=!simulando&&!busca&&(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveTop():!!ultimo&&ultimo.chave!==chaveConfronto())&&!$('veredito').querySelector('.gauge.empty');$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
  }
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
@@ -889,6 +914,7 @@
  }
  function start(){
   central=PokeIdleCentral.create(window);lerEndereco();
+  if(fitas){$('arena').classList.add('modotop');$('advnota-texto').textContent='Cada adversário fica na Formação real da Fita.';}
   // Escolha do adversário (03/12/2026, js/adversario.js): um jogador pelo nick ou uma faixa do ranking, e a precisão.
   // Tutorial (03/12/2026, js/tutorial.js): troca a aba e, nos passos do resultado, monta um exemplo quando não há
   // resultado para o tabuleiro de agora (o 2º contra o 1º do top 100, em Rápida). Devolve a função que desfaz o exemplo.
@@ -914,7 +940,10 @@
    };}};
   window.PokeIdleAdversario={jogadores:()=>adversarios?.jogadores||[],
    jogador:i=>{carregarTime(1,i);mudarModo('adv');},umJogador:()=>mudarModo('adv'),
-   faixa:f=>{faixa={de:f.de,ate:f.ate,...rotuloFaixa(f.de,f.ate)};if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
+   // As Fitas do link (nick, quando e se você venceu), ou null; usarFitas troca o alvo para elas.
+   fitas:()=>fitas?fitas.map(f=>({nick:f.nick,em:f.em,venci:f.venci})):null,
+   usarFitas:()=>{if(!fitas)return;fonte='fitas';if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
+   faixa:f=>{fonte='faixa';faixa={de:f.de,ate:f.ate,...rotuloFaixa(f.de,f.ate)};if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
    lutas:n=>{LUTAS=LUTAS_TOP=n;}};
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_SEU)aviso(`Já são ${MAX_SEU} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
   $('nickpuxar').addEventListener('click',puxarPorNick);$('nickbusca').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();puxarPorNick();}});

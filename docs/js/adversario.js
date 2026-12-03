@@ -19,7 +19,9 @@
  const NIVEIS=[{nome:'Rápida',lutas:500},{nome:'Normal',lutas:1000},{nome:'Precisa',lutas:10000}].map(n=>({...n,margem:196*Math.sqrt(.25/n.lutas)}));
  let nivel=1;const CHAVE_VEL='simulador-lutas-por-seg';
  const velocidade=(()=>{try{const v=Number(localStorage.getItem(CHAVE_VEL));if(v>0)return {porSeg:v,medida:true};}catch{}return {porSeg:3030,medida:false};})();
- const nAdversarios=()=>modo==='um'?1:jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate).length||1;
+ // Fitas do link (Histórico simulador, 03/12/2026): a opção Fitas só aparece quando o link traz alguma.
+ let fitas=null;
+ const nAdversarios=()=>modo==='um'?1:modo==='fitas'?fitas?.length||1:jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate).length||1;
  function tempo(lutas){const s=lutas/velocidade.porSeg;if(s<1)return '< 1 s';if(s<60)return `~${Math.round(s)} s`;return `~${dec1.format(Math.round(s/6)/10)} min`;}
  const margemTxt=n=>`± ${dec1.format(n.margem)}`;
  const notaTxt=()=>velocidade.medida?'Margem perto de 50% · tempo medido neste PC.':'Margem perto de 50% · tempo estimado, pode demorar mais.';
@@ -42,10 +44,10 @@
 
  // ---- chave do modo
  function mostrarModo(m,avisar=true){
-  modo=m;$('modo-um').setAttribute('aria-pressed',String(m==='um'));$('modo-faixa').setAttribute('aria-pressed',String(m==='faixa'));
-  const um=$('adv-um'),fx=$('adv-faixa'),antes=m==='um'?fx.hidden:um.hidden;um.hidden=m!=='um';fx.hidden=m!=='faixa';
-  if(!antes)entra(m==='um'?um:fx);
-  if(avisar){if(m==='um')api()?.umJogador();else aplicarFaixa();}
+  const paineis={um:$('adv-um'),faixa:$('adv-faixa'),fitas:$('adv-fitas')},trocou=modo!==m;modo=m;
+  for(const [k,b] of [['um','modo-um'],['faixa','modo-faixa'],['fitas','modo-fitas']]){$(b).setAttribute('aria-pressed',String(m===k));paineis[k].hidden=m!==k;}
+  if(trocou)entra(paineis[m]);
+  if(avisar){if(m==='um')api()?.umJogador();else if(m==='fitas')api()?.usarFitas();else aplicarFaixa();}
   desenharPrecisao();
  }
 
@@ -116,6 +118,15 @@
 
  $('modo-um').addEventListener('click',()=>{if(modo!=='um')mostrarModo('um');});
  $('modo-faixa').addEventListener('click',()=>{if(modo!=='faixa')mostrarModo('faixa');});
+ $('modo-fitas').addEventListener('click',()=>{if(modo!=='fitas')mostrarModo('fitas');});
+ // Quem são as Fitas e de onde veio o seu time (a extensão põe no link o seu time da Fita mais recente).
+ function iniciarFitas(){
+  fitas=api()?.fitas?.()||null;if(!fitas)return;
+  const data=ms=>{const d=new Date(ms);return `${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;};
+  const n=fitas.length,recente=Math.max(...fitas.map(f=>f.em));
+  $('fitas-info').textContent=`${n} ${n===1?'Fita':'Fitas'}, cada adversário na Formação real da luta. O seu time é o da Fita mais recente (${data(recente)}).`;
+  $('modo-fitas').hidden=false;mostrarModo('fitas',false);
+ }
  document.addEventListener('pi-adversarios',e=>{jogadores=e.detail||[];if(modo==='faixa')contar();desenharPrecisao();});
  // O comparador pode trocar o adversário por fora (endereço, clique numa linha do resultado): o campo acompanha.
  // A velocidade de cada simulação terminada (lutas por segundo neste PC): o tempo das opções passa a ser medido.
@@ -123,8 +134,10 @@
   try{localStorage.setItem(CHAVE_VEL,String(Math.round(velocidade.porSeg)));}catch{}desenharPrecisao();});
  document.addEventListener('pi-estado',e=>{const {modo:m,jogador,faixa:f}=e.detail;
   if(m==='adv'&&modo!=='um')mostrarModo('um',false);
+  if(m==='top'&&e.detail.fonte==='fitas'){if(modo!=='fitas')mostrarModo('fitas',false);return;}
   if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);faixa={de:f.de,ate:f.ate};marcarAtalhos();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
   if(m==='adv'){const j=jogadores.find(x=>x.nick===jogador);atualNick=jogador||'';atualPos=j?j.posicao:null;if(document.activeElement!==inp){inp.value=atualNick;mostrarPos(atualPos);}}});
  jogadores=api()?.jogadores()||[];
+ iniciarFitas();
  desenharPrecisao();
 })();

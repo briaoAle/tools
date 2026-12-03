@@ -36,7 +36,7 @@
    <div class="advtopo">
     <span class="advrot" id="adv-rot">Adversário</span>
     <div class="switch" role="group" aria-labelledby="adv-rot">
-     <button type="button" id="modo-um" aria-pressed="true">Um jogador</button><button type="button" id="modo-faixa" aria-pressed="false">Faixa do ranking</button>
+     <button type="button" id="modo-um" aria-pressed="true">Um jogador</button><button type="button" id="modo-faixa" aria-pressed="false">Faixa do ranking</button><button type="button" id="modo-fitas" aria-pressed="false" hidden>Fitas</button>
     </div>
    </div>
    <div class="ladobar" id="adv-um">
@@ -57,6 +57,9 @@
      <button type="button" data-de="1" data-ate="10" aria-pressed="false">Top 10</button><button type="button" data-de="1" data-ate="100" aria-pressed="true">Top 100</button>
     </div>
     <span class="intervalo"><span aria-hidden="true">do</span><span class="num"><input type="number" id="faixa-de" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="Da posição"><span aria-hidden="true">º</span></span><span aria-hidden="true">ao</span><span class="num"><input type="number" id="faixa-ate" min="1" max="100" step="1" value="100" inputmode="numeric" aria-label="Até a posição"><span aria-hidden="true">º</span></span></span>
+   </div>
+   <div class="ladobar fitasbar" id="adv-fitas" hidden>
+    <p class="muted small" id="fitas-info"></p>
    </div>
    <div class="prec linha" id="precisao" data-forma="linha"></div>
   </div>
@@ -172,8 +175,8 @@
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=c548abc5"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
 <script src="../js/melhor-posicao.js?v=61b1391d" defer></script>
-<script src="../js/comparador.js?v=c7a022db" defer></script>
-<script src="../js/adversario.js?v=1770f4ed" defer></script>
+<script src="../js/comparador.js?v=bb2acc81" defer></script>
+<script src="../js/adversario.js?v=29abb3b9" defer></script>
 <script src="../js/tutorial.js?v=3039d136" defer></script>
 </body>
 </html>
