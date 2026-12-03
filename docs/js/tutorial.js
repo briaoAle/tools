@@ -144,8 +144,8 @@
   window.scrollTo({top:rolagem,behavior:'instant'});voltar?.focus?.({preventScroll:true});if(document.activeElement===document.body)botao?.focus({preventScroll:true});
  }
 
- // O "?" ao lado do título e o aviso da primeira visita: um cartão igual ao do tour, apontando para o "?" (marcado
- // como a área de um passo), para a pessoa ver onde o tutorial fica. No celular, o cartão fica embaixo, como no tour.
+ // O "?" ao lado do título e o aviso da primeira visita: um cartão igual ao do tour, no centro da tela, com o "?"
+ // marcado (como a área de um passo), para a pessoa ver onde o tutorial fica. No celular, o cartão fica embaixo, como no tour.
  const botao=$('tour-abrir');botao?.addEventListener('click',abrir);
  (()=>{const box=$('tour-convite'),sim=$('tour-convite-sim'),nao=$('tour-convite-nao'),marca=box?.querySelector('.convite-foco');if(!box||!sim||!nao||typeof box.showModal!=='function')return;
   let visto=false;try{visto=localStorage.getItem(CHAVE_TUTORIAL)==='1';}catch{}
@@ -156,7 +156,7 @@
    if(marca){marca.hidden=!r;if(r){const P=5;marca.style.left=`${r.left-P}px`;marca.style.top=`${r.top-P}px`;marca.style.width=`${r.width+2*P}px`;marca.style.height=`${r.height+2*P}px`;}}
    if(cel){box.style.left='';box.style.top='';return;}
    const cw=box.offsetWidth,ch=box.offsetHeight;
-   box.style.left=`${Math.round(r?Math.max(12,Math.min(r.left-16,vw-cw-12)):(vw-cw)/2)}px`;box.style.top=`${Math.round(r?r.bottom+16:(innerHeight-ch)/2)}px`;};
+   box.style.left=`${Math.round((vw-cw)/2)}px`;box.style.top=`${Math.round((innerHeight-ch)/2)}px`;};
   box.addEventListener('close',()=>{try{localStorage.setItem(CHAVE_TUTORIAL,'1');}catch{}removeEventListener('resize',por);document.documentElement.classList.remove('travado');if(ver)abrir();});
   sim.addEventListener('click',()=>{ver=true;box.close();});nao.addEventListener('click',()=>box.close());
   box.addEventListener('click',e=>{if(e.target!==box||e.button!==0)return;const r=box.getBoundingClientRect();
