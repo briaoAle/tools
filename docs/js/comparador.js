@@ -127,7 +127,7 @@
     const b=el('button','pecabanco');b.type='button';b.title=nomeDe(p.pk)+(p.cand?` ou ${nomeDe(p.cand)}`:'');b.append(sprite(p.pk));
     if(fichaAberta()&&ficha.lado===lado&&ficha.i===i)b.classList.add('selecionada');
     b.setAttribute('aria-label',`${resumo(p.pk)}, no banco. Abrir a ficha; depois, clique numa casa para posicionar`);
-    b.addEventListener('click',()=>{if(Date.now()>=ignorarCliqueAte)abrirFicha(lado,i,'pk',b);});arrastavel(b,lado,i);banco.append(b);});
+    b.addEventListener('click',()=>{if(Date.now()<ignorarCliqueAte)return;if(fichaDe(lado,i))fecharFicha();else abrirFicha(lado,i,'pk',b);});arrastavel(b,lado,i);banco.append(b);});
    {const n=noCampo(lado).length,res=lados[lado].pecas.length-n;$(lado?'contaB':'contaA').textContent=`${n}/${MAX_TIME}${!lado&&res?` · +${res}`:''}`;$(lado?'contaB':'contaA').title=!lado&&res?`${res} no banco, de reserva`:'';}
   }
   if(!$('cmp-painel').hidden)posicionar(false);
@@ -135,7 +135,11 @@
  }
  // Clique numa casa: com a ficha de um Pokémon do mesmo lado aberta, ele vai para a casa (trocando com quem estiver
  // lá); sem ficha, a casa ocupada abre a ficha, e a vazia do seu lado abre "Adicionar Pokémon".
+ // Clicar de novo no Pokémon da ficha aberta fecha a ficha (03/12/2026).
+ const fichaDe=(lado,i)=>fichaAberta()&&ficha.lado===lado&&ficha.i===i;
+ function fecharFicha(){ficha=null;mostrar('p-vazio');}
  function clicarCasa(lado,casa,quem,origemEl){
+  if(quem&&fichaDe(quem.lado,quem.i)){fecharFicha();return;}
   if(fichaAberta()&&ficha.lado===lado&&!(quem&&quem.i===ficha.i)){
    const ps=lados[lado].pecas,p=ps[ficha.i],outra=quem?ps[quem.i]:null;
    if(!outra&&p.casa==null&&noCampo(lado).length>=MAX_TIME){aviso('O tabuleiro já tem 5: clique num deles para trocar, ou devolva um ao banco.');return;}
