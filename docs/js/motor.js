@@ -55,7 +55,10 @@
   // Efeitos de passiva no Pokémon: soma no dano causado, soma na DEF/SP.DEF, multiplicador da recarga, status.
   u.ef={dano:0,defesa:0,chuva:false,congelado:0,medo:0,paralisia:-1,rockSmash:0,confuso:null,cavou:false};
   u.dots=[];u.usados=new Set();u.alvoAtual=null;
-  u.est={dano:0,recebido:0,abates:0,caiu:0,tipos:{},golpes:{},primeiro:null,morte:null};
+  // est: só contabilidade (não entra em nenhuma regra). tipos = dano recebido de golpe, pelo tipo do golpe; efeitos = dano
+  // recebido que o tipo não muda (fitas e partidas: sempre a mesma fração, com eficácia 100), pelo id do efeito: burn,
+  // poison, leech_seed, rocky_helmet, whirlwind, assurance, charm e confusion (o golpe do aliado confuso).
+  u.est={dano:0,recebido:0,abates:0,caiu:0,tipos:{},efeitos:{},golpes:{},primeiro:null,morte:null};
   return u;
  }
  // Escolha do golpe: o maior ((2·nível/5+2)·power·ATK/DEF/50 + 2) × STAB × eficácia^1,5 entre os prontos que o alvo não
@@ -84,7 +87,7 @@
   const recarga=(ms,u,t)=>O.recargaExata?Math.round(ms*(1-u.desconto)*fatorRecarga(u,t)):Math.ceil(Math.round(ms*(1-u.desconto)*fatorRecarga(u,t))/PASSO)*PASSO; // exata: o arredondamento para o instante sai da comparação pronto>t (igual sem Paralyze; com ela, o atraso soma sobre o valor exato)
   function pausar(u,ms,semPasso){u.golpePronto+=ms;if(!semPasso)u.passoPronto+=ms;u.investidaPronta+=ms;for(const g of u.golpes)if(g.pronto>0)g.pronto+=ms;}
   function morre(alvo,t,quem){alvo.vivo=false;alvo.est.caiu=1;alvo.est.morte=t;if(quem)quem.est.abates++;}
-  function ferir(alvo,v,t,quem,tipo){v=Math.max(0,Math.min(alvo.hp,v));alvo.hp-=v;if(quem){quem.est.dano+=v;}alvo.est.recebido+=v;if(tipo)alvo.est.tipos[tipo]=(alvo.est.tipos[tipo]||0)+v;if(alvo.hp<=0&&alvo.vivo)morre(alvo,t,quem);if(P)checaRecover(alvo,t);return v;}
+  function ferir(alvo,v,t,quem,tipo,efeito){v=Math.max(0,Math.min(alvo.hp,v));alvo.hp-=v;if(quem){quem.est.dano+=v;}alvo.est.recebido+=v;if(efeito)alvo.est.efeitos[efeito]=(alvo.est.efeitos[efeito]||0)+v;else if(tipo)alvo.est.tipos[tipo]=(alvo.est.tipos[tipo]||0)+v;if(alvo.hp<=0&&alvo.vivo)morre(alvo,t,quem);if(P)checaRecover(alvo,t);return v;}
   function curar(alvo,v){const s=Math.max(0,Math.min(v,alvo.hpMax-alvo.hp));alvo.hp+=s;return s;}
   // Dano de golpe: fórmula dos jogos de Pokémon; o sorteio entra antes do arredondamento e as passivas multiplicam
   // depois (floor(floor(base × STAB × eficácia × U[0,85;1]) × (1 + soma))). Fitas: 255.000 golpes, nenhum fora.
@@ -132,9 +135,9 @@
     case 'fear':{const ate=t+4000,extra=Math.max(0,ate-Math.max(t,alvo.ef.medo));alvo.ef.medo=ate;pausar(alvo,extra);alvo.passoPronto=Math.min(alvo.passoPronto,t+PASSO);break;}
     case 'rock_smash':alvo.ef.rockSmash=t+15000;break;
     case 'confusion':alvo.ef.confuso=u;break;
-    case 'whirlwind':{const p0=alvo.pos;empurrar(alvo,alvo.lado===0?1:-1);if(O.vento==='v7'&&alvo.pos!==p0)alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,'FLYING');break;}
-    case 'assurance':ferir(alvo,Math.round(alvo.hpMax*0.25+(alvo.hpMax-alvo.hp)*0.25),t,u,'DARK');break;
-    case 'charm':{puxar(alvo,u);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,'FAIRY');break;}
+    case 'whirlwind':{const p0=alvo.pos;empurrar(alvo,alvo.lado===0?1:-1);if(O.vento==='v7'&&alvo.pos!==p0)alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,null,'whirlwind');break;}
+    case 'assurance':ferir(alvo,Math.round(alvo.hpMax*0.25+(alvo.hpMax-alvo.hp)*0.25),t,u,null,'assurance');break;
+    case 'charm':{puxar(alvo,u);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,null,'charm');break;}
    }
   }
   function renovaDot(alvo,dono,id,frac,n,t){alvo.dots=alvo.dots.filter(d=>d.id!==id);alvo.dots.push({id,dono,v:Math.round(alvo.hpMax*frac),resta:n,curado:0,inicio:t});}
@@ -183,7 +186,7 @@
     for(const u of us){if(!u.vivo||!u.dots.length)continue;
      for(const d of u.dots.slice()){
       if(t<=d.inicio||(t-d.inicio)%1000!==0)continue;
-      const v=ferir(u,d.v,t,d.dono,null);
+      const v=ferir(u,d.v,t,d.dono,null,d.id);
       if(d.id==='leech_seed'&&d.dono.vivo){const teto=Math.round(d.dono.hpMax*0.15);d.curado+=curar(d.dono,Math.min(v,teto-d.curado));}
       if(--d.resta<=0)u.dots=u.dots.filter(x=>x!==d);
       if(!u.vivo)break;
@@ -214,14 +217,14 @@
      u.est.golpes[g.nome]=(u.est.golpes[g.nome]||0)+1;u.est.primeiro??=t;
      // Paralyze: 25% de falha; Confusion: o próximo golpe (até 600, sem Z/Investida) vai no aliado mais perto.
      if(P&&u.ef.paralisia>t&&(orac?orac.falha(u,t,g,alvo):rnd()<0.25)){registro?.push({t,golpe:g.nome,de:u.slot,para:alvo.slot,falhou:true});aposGolpe(u,g,alvo,t);continue;}
-     let quem=alvo,credito=u;
-     if(P&&u.ef.confuso&&!g.z&&!g.inv&&g.power<=600){const aliados=us.filter(o=>o.vivo&&o.lado===u.lado&&o!==u);quem=aliados.length?maisPerto(u,aliados).sort((a,b)=>a.slot-b.slot)[0]:u;credito=u.ef.confuso;u.ef.confuso=null;}
+     let quem=alvo,credito=u,efeito=null;
+     if(P&&u.ef.confuso&&!g.z&&!g.inv&&g.power<=600){const aliados=us.filter(o=>o.vivo&&o.lado===u.lado&&o!==u);quem=aliados.length?maisPerto(u,aliados).sort((a,b)=>a.slot-b.slot)[0]:u;credito=u.ef.confuso;u.ef.confuso=null;efeito='confusion';}
      let v;
      if(P&&quem.ef.cavou&&g.power>=600&&!g.z&&quem!==u&&quem.lado!==u.lado){quem.ef.cavou=false;v=0;}
      else v=danoGolpe(u,quem,g,t);
-     const real=ferir(quem,v,t,credito,g.tipo);
+     const real=ferir(quem,v,t,credito,g.tipo,efeito);
      registro?.push({t,golpe:g.nome,de:u.slot,para:quem.slot,dano:real});
-     if(P&&quem.capacete&&quem.lado!==u.lado&&real>0&&u.vivo)ferir(u,Math.round(real*0.20),t,quem,'ROCK');
+     if(P&&quem.capacete&&quem.lado!==u.lado&&real>0&&u.vivo)ferir(u,Math.round(real*0.20),t,quem,null,'rocky_helmet');
      if(u.vivo)aposGolpe(u,g,alvo.vivo?alvo:null,t);
     }else{
      if(t<u.passoPronto||t<u.ultimoGolpe+PASSO)continue;

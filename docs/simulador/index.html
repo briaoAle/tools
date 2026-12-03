@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=4a29294e">
+<link rel="stylesheet" href="../app.css?v=99e11830">
 </head>
 <body>
 <header class="top">
@@ -23,10 +23,33 @@
 </div>
 <main class="arena" id="arena">
  <section class="card arenaboard">
-  <div class="ladobar">
-   <label class="sr" for="advjog">Adversário: time de um jogador do top 100</label>
-   <select id="advjog"><option value="" disabled selected>Adversário do top 100</option><option value="top">Top 100 inteiro (todos os times)</option></select>
-   <span class="muted small conta" id="contaB"></span><button type="button" id="autoB" aria-label="Posição automática do adversário">Posicionar</button>
+  <div class="advbloco">
+   <div class="advtopo">
+    <span class="advrot" id="adv-rot">Adversário</span>
+    <div class="switch" role="group" aria-labelledby="adv-rot">
+     <button type="button" id="modo-um" aria-pressed="true">Um jogador</button><button type="button" id="modo-faixa" aria-pressed="false">Faixa do ranking</button>
+    </div>
+   </div>
+   <div class="ladobar" id="adv-um">
+    <div class="combo">
+     <label class="sr" for="advbusca">Nick de um jogador do top 100</label>
+     <span class="advpos" id="advpos" aria-hidden="true" hidden></span>
+     <input type="text" id="advbusca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="advlista" autocomplete="off" spellcheck="false" maxlength="40" enterkeyhint="search" placeholder="Buscar nick no top 100">
+     <div class="advpop" id="advpop" hidden>
+      <ul id="advlista" role="listbox" aria-label="Jogadores do top 100"></ul>
+      <p class="muted small advvazio" id="advvazio" hidden></p>
+     </div>
+     <span class="sr" id="advstatus" role="status"></span>
+    </div>
+    <span class="muted small conta" id="contaB"></span><button type="button" id="autoB" aria-label="Posição automática do adversário">Posicionar</button>
+   </div>
+   <div class="ladobar faixabar" id="adv-faixa" hidden>
+    <div class="switch" role="group" aria-label="Atalhos da faixa">
+     <button type="button" data-de="1" data-ate="10" aria-pressed="false">Top 10</button><button type="button" data-de="1" data-ate="100" aria-pressed="true">Top 100</button>
+    </div>
+    <span class="intervalo"><span aria-hidden="true">do</span><span class="num"><input type="number" id="faixa-de" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="Da posição"><span aria-hidden="true">º</span></span><span aria-hidden="true">ao</span><span class="num"><input type="number" id="faixa-ate" min="1" max="100" step="1" value="100" inputmode="numeric" aria-label="Até a posição"><span aria-hidden="true">º</span></span></span>
+   </div>
+   <div class="prec linha" id="precisao" data-forma="linha"></div>
   </div>
   <p class="muted small advnota"><em id="advnota-texto">Você pode mudar o posicionamento do adversário.</em></p>
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
@@ -140,9 +163,10 @@
 <script src="../js/novidades.js?v=e5627221" defer></script>
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
-<script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=b237de74"></script>
-<script id="v-motor" type="text/plain" src="../js/motor.js?v=96176149"></script>
+<script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=c548abc5"></script>
+<script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
 <script src="../js/melhor-posicao.js?v=61b1391d" defer></script>
-<script src="../js/comparador.js?v=006da056" defer></script>
+<script src="../js/comparador.js?v=4538d896" defer></script>
+<script src="../js/adversario.js?v=5e469133" defer></script>
 </body>
 </html>

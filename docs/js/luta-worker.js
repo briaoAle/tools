@@ -4,7 +4,9 @@
 //   ({nome, tipos, nivel, nivelReal, stats, golpes, zmove, fisico, casa, alcance, ivSpeed, baseSpeed}).
 // Saída: {t:'progresso', id, feitas, total}; no fim {t:'fim', id, resultados:[{rotulo, lutas, vitoriasA, duracaoMedia,
 //   hpSobraA, porPokemon:{a:[P], b:[P]}}]}, com P = médias por luta {dano, recebido, abates, caiu (0–1),
-//   tipoRecebido:{tipo, pct}}. {t:'cancelar', id} para.
+//   tipos:{tipo: dano de golpe recebido}, efeitos:{id: dano recebido que o tipo não muda — queimadura, veneno, Leech
+//   Seed, Rocky Helmet, Whirlwind, Assurance, Charm, golpe do aliado confuso}, queda:{tipo ou id: dano recebido só nas
+//   lutas em que ele caiu}, tipoRecebido:{tipo, pct do dano recebido}}. {t:'cancelar', id} para.
 // Melhor posição (js/melhor-posicao.js): {t:'preparar', base:[Pokémon sem casa], bs:[times adversários]} uma vez e
 //   {t:'avaliar', id, cands:[[casas]], n, inicio, placar} → {t:'avaliado', id, r:[{s, pl}]}: a luta k joga contra
 //   bs[k % bs.length], com o sorteio k (o mesmo para todos os candidatos).
@@ -24,18 +26,20 @@ async function simular({id,n,confrontos}){
  cancelado=null;const total=n*confrontos.length,resultados=[];let feitas=0;
  for(const c of confrontos){
   const r={rotulo:c.rotulo,lutas:0,vitoriasA:0,empates:0,duracaoMedia:0,hpSobraA:0},placar=[];
-  const acc=[...c.a,...c.b].map(()=>({dano:0,recebido:0,abates:0,caiu:0,tipos:{}}));
+  const acc=[...c.a,...c.b].map(()=>({dano:0,recebido:0,abates:0,caiu:0,tipos:{},efeitos:{},queda:{}}));
   let dur=0,sobra=0;
   for(let i=0;i<n;i++){
    const luta=self.PokeIdleMotor.lutar(c.a,c.b,(id*100003+i*7919+(c.semente??feitas)*1009)>>>0),ponto=luta.venceuA?1:luta.empate?.5:0;placar.push(ponto);
    r.lutas++;dur+=luta.ms/1000;
    r.vitoriasA+=ponto;if(luta.empate)r.empates++;
    if(luta.venceuA){const meus=luta.unidades.filter(u=>u.lado===0);sobra+=meus.reduce((s,u)=>s+Math.max(0,u.hp),0)/meus.reduce((s,u)=>s+u.hpMax,0);}
-   luta.unidades.forEach((u,k)=>{const x=acc[k];x.dano+=u.est.dano;x.recebido+=u.est.recebido;x.abates+=u.est.abates;x.caiu+=u.est.caiu;for(const [t,v] of Object.entries(u.est.tipos))x.tipos[t]=(x.tipos[t]||0)+v;});
+   luta.unidades.forEach((u,k)=>{const x=acc[k];x.dano+=u.est.dano;x.recebido+=u.est.recebido;x.abates+=u.est.abates;x.caiu+=u.est.caiu;for(const [t,v] of Object.entries(u.est.tipos)){x.tipos[t]=(x.tipos[t]||0)+v;if(u.est.caiu)x.queda[t]=(x.queda[t]||0)+v;}
+    for(const [t,v] of Object.entries(u.est.efeitos)){x.efeitos[t]=(x.efeitos[t]||0)+v;if(u.est.caiu)x.queda[t]=(x.queda[t]||0)+v;}});
    if(++feitas%50===0){postMessage({t:'progresso',id,feitas,total});await new Promise(ok=>setTimeout(ok,0));if(cancelado===id){postMessage({t:'cancelado',id});return;}}
   }
-  const media=x=>{const tot=Object.values(x.tipos).reduce((s,v)=>s+v,0),top=Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0];
-   return {dano:x.dano/n,recebido:x.recebido/n,abates:x.abates/n,caiu:x.caiu/n,tipoRecebido:top?{tipo:top[0],pct:tot?top[1]/tot:0}:null,tipos:Object.fromEntries(Object.entries(x.tipos).map(([t,v])=>[t,v/n]))};};
+  const porLuta=o=>Object.fromEntries(Object.entries(o).map(([t,v])=>[t,v/n]));
+  const media=x=>{const top=Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0];
+   return {dano:x.dano/n,recebido:x.recebido/n,abates:x.abates/n,caiu:x.caiu/n,tipoRecebido:top?{tipo:top[0],pct:x.recebido?top[1]/x.recebido:0}:null,tipos:porLuta(x.tipos),efeitos:porLuta(x.efeitos),queda:porLuta(x.queda)};};
   r.duracaoMedia=dur/n;r.hpSobraA=r.vitoriasA?sobra/r.vitoriasA:0;r.porPokemon={a:acc.slice(0,c.a.length).map(media),b:acc.slice(c.a.length).map(media)};if(c.placar)r.placar=placar;resultados.push(r);
  }
  postMessage({t:'progresso',id,feitas:total,total});postMessage({t:'fim',id,resultados,motor:self.PokeIdleMotor.versao});
