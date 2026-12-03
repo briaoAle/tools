@@ -22,8 +22,10 @@ dialog.news::backdrop,dialog.boasvindas::backdrop{background:rgba(0,0,0,.6)}.new
 .charthead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 12px}.charthead h4{margin:0;margin-right:auto;font-size:16px}
 .charthead .charttools{margin:0;max-width:none;gap:10px}.charttools .toggle{margin:0}.tooldiv{width:1px;align-self:stretch;background:var(--line)}
 /* Ficha e Preço com a mesma altura (04/11/2026): a caixa da ficha ocupa o espaço que sobrar, então o fundo das duas
-   fica alinhado com o resultado aberto ou fechado. No celular os blocos ficam empilhados e a caixa volta ao normal. */
-@media (min-width:821px){.layout{align-items:stretch}#form{display:flex;flex-direction:column}#form textarea{flex:1 1 0;min-height:120px;resize:none}.resultcard{display:flex;flex-direction:column}.sidecols{margin-top:auto}
+   fica alinhado com o resultado aberto ou fechado. No celular os blocos ficam empilhados e a caixa volta ao normal.
+   02/12/2026: Preço e Mercado com a mesma altura passam a ser ajustados pelo gráfico do Mercado (ver "Preço e Mercado com a
+   mesma altura", mais abaixo), em vez do esticar simples, que deixava um vão dentro do cartão mais baixo. */
+@media (min-width:821px){#form{display:flex;flex-direction:column}#form textarea{flex:1 1 0;min-height:120px;resize:none}.resultcard{display:flex;flex-direction:column}
  /* As linhas do cabeçalho, legenda, gráfico e notas são compartilhadas: as molduras dos dois gráficos ficam alinhadas mesmo se uma legenda quebrar. */
  .chartrow .chartcol{display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 5;grid-template-rows:subgrid}.chartbody{display:contents}.chartfallback{grid-row:span 5}.chartfallback h4:first-child{margin-top:0}}
 @media (max-width:820px){.chartrow{grid-template-columns:minmax(0,1fr);gap:16px}.chartrow>.chartcol+.chartcol{border-left:0;padding-left:0}.chartrow>.chartcol:first-child:not(:last-child){padding-right:0}}
@@ -43,7 +45,7 @@ legend{padding:0 4px;font-weight:600;color:var(--label)}
 #simlimpar{display:block;margin-bottom:8px}#simlimpar[hidden]{display:none}#sim{margin-bottom:0}
 .simnote{margin:8px 0;padding-left:8px;border-left:3px solid var(--line);color:var(--muted)}
 button{padding:6px 16px;cursor:pointer;font-weight:600}
-button:hover:not(:disabled){background:var(--hover);border-color:var(--primary-line)}
+@media (hover:hover){button:hover:not(:disabled){background:var(--hover);border-color:var(--primary-line)}}
 th button:hover:not(:disabled),button.link:hover:not(:disabled){background:none}
 #go{width:100%;background:var(--primary);border-color:var(--primary-line)}#go:hover:not(:disabled){background:var(--primary);border-color:var(--selected-line)}
 button:disabled{opacity:.6;cursor:default}
@@ -189,7 +191,7 @@ table.mkt .sprite.small,table.mkt .nosprite.small,.trendtitle .sprite.small{widt
 .trendlist{max-height:70vh;overflow:auto;margin-top:8px}
 button.linkrow{all:unset;cursor:pointer;display:block;width:100%}
 button.linkrow:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
-tr.pick:hover td{background:var(--hover)}tr.pick.on td{background:var(--raised)}
+@media (hover:hover){tr.pick:hover td{background:var(--hover)}}tr.pick.on td{background:var(--raised)}
 .trendtitle h2{margin:0}.trendsel{display:flex;align-items:center;gap:8px;margin:10px 0}
 .trendchart{width:100%;height:auto;margin-top:8px}
 .trendchart .grid{stroke:var(--line-soft);stroke-width:1}
@@ -272,7 +274,7 @@ table.sales th:first-child,table.sales td:first-child{text-align:right}table.sal
 /* Tools (01/12/2026): menu das ferramentas no topo, título da página embaixo dele, página inicial e Comparador. */
 .toolnav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .toolnav a{padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:var(--fs-note);font-weight:600}
-.toolnav a:hover{color:var(--text);background:var(--raised)}
+@media (hover:hover){.toolnav a:hover{color:var(--text);background:var(--raised)}}
 .toolnav a[aria-current="page"]{color:var(--text);background:var(--raised);box-shadow:inset 0 -2px 0 var(--ok)}
 .pagehead{max-width:1240px;margin:0 auto var(--sp-4);padding:0 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
 .pagehead h1{font-size:var(--fs-name);line-height:28px}.pagehead p{margin:0;font-size:var(--fs-note)}
@@ -485,7 +487,7 @@ dialog.boasvindas::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(3px)
 .boasvindas p{margin:0;line-height:1.5;text-wrap:pretty;color:var(--muted)}
 .boasvindas p.boasvindas-lead{margin:0 0 var(--sp-2);font-size:var(--fs-read);line-height:1.4;font-weight:650;color:var(--text)}
 .boasvindas-pe{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-5)}
-.boasvindas p.boasvindas-yetz{font-size:var(--fs-label);font-style:italic;color:var(--faint)}
+.boasvindas p.boasvindas-yetz{font-size:var(--fs-label);font-style:italic;color:var(--muted)}
 .boasvindas-pe button{flex:none}
 html.travado{overflow:hidden;scrollbar-gutter:stable}
 .advnota{margin:4px 0 0}
@@ -516,8 +518,85 @@ html.travado{overflow:hidden;scrollbar-gutter:stable}
 .fbarra>span{background:var(--ok)}
 #ficha details.colar>summary{font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
 .fsub{text-transform:none;letter-spacing:0}
+/* Correções da revisão do Precificador (02/12/2026): erro da ficha embaixo da caixa; campos com 16 px no toque (o iPhone dá zoom abaixo disso); sem o destaque azul ao tocar; área de toque do "cotação" maior sem mudar o desenho. */
+#fichaerro{margin:8px 0 0}
+html{-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){#ficha,#simnivel,#simforma,.partvalue input.unit{font-size:16px}}
+.partvalue button.link{padding:8px 6px;margin:-8px -6px}
+/* Régua do preço do Precificador (02/12/2026, variação A2 escolhida pelo usuário). Prefixo vp- para não cruzar com .gauge/.price, que o Simulador usa. Sem animação. */
+.vp{min-width:0;font-variant-numeric:tabular-nums}
+.vp-lbl{display:block;color:var(--muted);font-size:var(--fs-note);line-height:20px}
+.vp-num{display:flex;align-items:baseline;gap:var(--sp-2);white-space:nowrap}
+.vp-num b{font-size:var(--fs-read);line-height:24px;font-weight:600}
+.vp-main{position:relative;width:max-content;margin:0 0 var(--sp-3);text-align:center;transform:translateX(-50%)}
+.vp-main .vp-num{justify-content:center}
+.vp-main .vp-num>b{color:var(--ok);font-size:var(--fs-price);line-height:52px;letter-spacing:-.01em}
+.vp-ends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin:0 0 var(--sp-2)}
+.vp-ends>:last-child{text-align:right}.vp-ends>:last-child .vp-num{justify-content:flex-end}
+.vp-track{position:relative;height:12px;border-radius:6px;background:var(--line)}
+.vp-mark{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--ok);border:3px solid var(--surface)}
+/* Anel da Confiança: arco na cor do nível (vermelho < 20%, alerta < 60%, verde). */
+.vp-main .vp-num{position:relative}.vp-ring{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;margin-left:8px;white-space:nowrap}
+.vp-ring .fundo{fill:none;stroke:var(--line);stroke-width:3}.vp-ring .arco{fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round}
+.vp-ring.mid .arco{stroke:var(--warning)}.vp-ring.low .arco{stroke:var(--bad)}
+.vp-ringtxt{display:grid;text-align:left;line-height:16px}.vp-ringtxt b{font-size:var(--fs-note);line-height:16px;font-weight:600}.vp-ringtxt small{color:var(--muted);font-size:12px}
+/* Escala de % sob o trilho. */
+.vp-scale{position:relative;height:30px;margin-top:2px}
+.vp-tick{position:absolute;top:0;transform:translateX(-50%);padding-top:8px;color:var(--muted);font-size:var(--fs-label);line-height:16px;white-space:nowrap}
+.vp-tick::before{content:'';position:absolute;top:0;left:50%;width:1px;height:6px;background:var(--muted)}
+.vp-tick.ponta{color:var(--text);font-weight:700}.vp-tick.ini{transform:none}.vp-tick.ini::before{left:0}.vp-tick.fim{transform:translateX(-100%)}.vp-tick.fim::before{left:auto;right:0}
+.vp-tick.atual{color:var(--ok);font-weight:700}.vp-tick.atual::before{background:var(--ok);height:8px}
+.vp-leg{margin-top:-2px;color:var(--muted);font-size:12px;line-height:16px;opacity:.85}
+@media (max-width:420px){.vp-main .vp-num>b{font-size:40px;line-height:44px}.vp-ends .vp-num b{font-size:17px}.vp-ring{gap:4px}}
 /* Bancos nos cantos do tabuleiro (02/12/2026). */
 .tile.bancocasa{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line-soft);background:transparent}
 .bancocasa .pecabanco{width:100%;height:100%;padding:0;border:0;background:none;justify-content:center}
 .bancocasa .pecabanco .sprite{width:100%;height:100%;image-rendering:pixelated}
 .bancocasa.soltavel{border-color:var(--box)}.bancocasa.alvo{outline:2px dashed var(--ok);outline-offset:1px}
+/* Preço e Mercado com a mesma altura (02/12/2026). No computador os dois cartões esticam; o gráfico do Mercado ocupa a
+   diferença (app.js → encaixar). O que passar do limite vai para a linha do Preço justo (a coluna da Nota cresce junto), ou antes de "Últimos 30
+   dias" e do link do Mercado. Com .medindo, o app.js mede a altura própria de cada cartão. */
+@media (min-width:821px){
+ .mktpanel>.trendchart{display:block}
+ .layout:not(.medindo){align-items:stretch}
+ .layout:not(.medindo) #result{flex:1 0 auto}
+ .layout.hasresult:not(.medindo)>.mktpanel{display:flex;flex-direction:column}
+ .layout.hasresult:not(.medindo)>.mktpanel>h2{margin-bottom:0}
+ .layout.hasresult:not(.medindo)>.mktpanel>.mktstats,.layout.hasresult:not(.medindo)>.mktpanel>.trendchart{margin-top:0}
+ .layout.hasresult:not(.medindo)>.mktpanel>h3,.layout.hasresult:not(.medindo)>.mktpanel>.mktfoot{flex-grow:1;display:flex;align-items:flex-end}
+}
+/* Ficha no padrão do Simulador (02/12/2026): .fnota e .fcaixa vêm das regras dele. As caixas, inclusive a da Nota, levam a faixa
+   do jogo (--f1 a --f5; --ft é o tom do texto com contraste AA). */
+.pf{--f1:#9AA0A6;--f2:#22C55E;--f3:#3B82F6;--f4:#A855F7;--f5:#F5C542}
+.pf [data-faixa="1"]{--fx:var(--f1);--ft:var(--f1)}.pf [data-faixa="2"]{--fx:var(--f2);--ft:var(--f2)}.pf [data-faixa="3"]{--fx:var(--f3);--ft:#60A5FA}
+.pf [data-faixa="4"]{--fx:var(--f4);--ft:#C084FC}.pf [data-faixa="5"]{--fx:var(--f5);--ft:var(--f5)}
+.pf .fnotanum{display:flex;align-items:baseline;gap:6px}.fnotarot{color:var(--muted);font-size:12px}
+.pf .fnotanum b{font-size:22px;line-height:26px;color:var(--ft,var(--ok))}.pf .fnotabar i.on{background:var(--fx,var(--ok))}
+.pf .fcaixa b{white-space:nowrap}.pftopo{min-width:0}.pftopo h3{margin:0;font-size:var(--fs-read);line-height:24px}
+.pflinha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.pflinha .types,.pflinha .tags{margin:0}
+/* A partir de 481 px o cartão vira uma grade: à esquerda, a sprite num bloco próprio de tamanho fixo, do topo da ficha até o Preço
+   justo (a Nota é uma das caixas); à direita, o nome, os tipos, as caixas e o Preço justo; embaixo, em largura total, Vender rápido / Esperar e a régua.
+   A linha do Preço justo é a que cresce quando o cartão estica. */
+@media (min-width:481px){
+ #result{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:var(--sp-4);
+  grid-template-areas:"nota topo" "nota cx" "nota main" "ends ends" "track track" "scale scale" "leg leg"}
+ #result>*{grid-column:1/-1}#result>.pf,#result>.pricerow,#result .vp{display:contents}
+ .pf .fnota{grid-area:nota;align-self:stretch;display:grid;place-items:center;padding:8px;margin-bottom:var(--sp-5)}.pf .fnota .sprite{width:144px;height:144px}
+ .pftopo{grid-area:topo}.pf .fcaixas{grid-area:cx;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+ .pf .fcaixas>.fcaixa{flex:1 1 auto;white-space:nowrap}
+ #result .vp-main{grid-area:main;align-self:end;margin-top:var(--sp-5)}
+ #result .vp-ends{grid-area:ends}#result .vp-track{grid-area:track}#result .vp-scale{grid-area:scale}#result .vp-leg{grid-area:leg}
+}
+/* Celular (até 480 px): ficha compacta: a sprite à esquerda do nome e dos tipos, a Nota numa caixa de largura inteira e as
+   outras em 2 × 2 de uma linha, para o Preço justo ficar o mais alto possível. */
+@media (max-width:480px){
+ .pf{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-areas:"spr nome" "spr linha" "cx cx";gap:4px 10px;margin-bottom:var(--sp-3)}
+ .pf .fnota,.pftopo{display:contents}
+ .pf .fnota .sprite{grid-area:spr;width:64px;height:64px;align-self:start}
+ .pf .fnotanum{grid-area:num;align-self:start;gap:4px}.pf .fnotanum b{font-size:var(--fs-body);line-height:20px}.pf .fnotabar{display:none}
+ .pftopo h3{grid-area:nome;font-size:var(--fs-section);line-height:22px}.pflinha{grid-area:linha;margin:0}
+ .pf .fcaixas{grid-area:cx;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}.pf .fcaixa.fnotacx{grid-column:1/-1}
+ .pf .fcaixa{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:3px 8px}
+}
+/* Cor da faixa: uma bolinha antes do valor, como os selos do jogo. */
+.pf .fcaixa[data-faixa] b::before{content:'';display:inline-block;width:8px;height:8px;margin:0 6px 1px 0;border-radius:50%;background:var(--fx);vertical-align:middle}

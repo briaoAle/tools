@@ -89,9 +89,12 @@
  }
  const rotuloDia=d=>new Date(d*DIA+FUSO).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});
  // Gráfico pequeno: Gemas por venda (linha cheia, escala da esquerda) e vendas por dia (tracejada, escala própria).
+ let alturaGrafico=null;
  function mini(pts){
   // Cada linha na sua escala, do menor ao maior valor do período (com folga), para a variação aparecer.
-  const W=400,H=150,L=8,R=392,T=12,B=124,faixa=xs=>{const lo=Math.min(...xs),hi=Math.max(...xs),f=(hi-lo)*.15||Math.max(1,hi*.1);return [Math.max(0,lo-f),hi+f];};
+  // Altura pedida pela página (PokeIdleMercado.altura): o viewBox acompanha a largura real, para o texto e os pontos não deformarem.
+  const cs=getComputedStyle(alvo),larg=Math.min(520,alvo.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+  const W=400,H=alturaGrafico&&larg>0?Math.round(W*alturaGrafico/larg):150,L=8,R=392,T=12,B=H-26,faixa=xs=>{const lo=Math.min(...xs),hi=Math.max(...xs),f=(hi-lo)*.15||Math.max(1,hi*.1);return [Math.max(0,lo-f),hi+f];};
   const [m0,m1]=faixa(pts.filter(p=>p.n).map(p=>p.gemas/p.n).concat(pts.some(p=>p.n)?[]:[0])),[n0,n1]=faixa(pts.map(p=>p.n/GRUPO));
   const X=i=>L+(pts.length<2?0:i/(pts.length-1))*(R-L),Y1=v=>B-(v-m0)/(m1-m0)*(B-T),Y2=v=>B-(v-n0)/(n1-n0)*(B-T);
   const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'trendchart mini',role:'img','aria-label':'Gemas por venda e vendas por dia nos últimos 30 dias, de 3 em 3 dias'});
@@ -135,5 +138,7 @@
   if(JSON.stringify(nova)===JSON.stringify(cadeiaAtual))return;
   cadeiaAtual=nova;desenhar();
  }
- window.PokeIdleMercado={render,cadeia,semanas,variacao};
+ // Altura do gráfico em px (null volta ao padrão), para o cartão do Mercado ficar da altura do cartão do preço.
+ function altura(px){px=px>0?Math.round(px):null;if(px===alturaGrafico)return;alturaGrafico=px;desenhar();}
+ window.PokeIdleMercado={render,cadeia,semanas,variacao,altura};
 })();
