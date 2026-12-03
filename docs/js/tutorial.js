@@ -59,6 +59,8 @@
   for(const b of [bPular,bAnt,bSeg])b.type='button';
   const dir=el('div','tour-nav');dir.append(bAnt,bSeg);pe.append(bPular,dir);
   card.append(corpo,pe);raiz.append(foco,card);
+  // Clique no escurecido não faz nada e não tira o foco do cartão (as setas e o Enter continuam valendo).
+  raiz.addEventListener('mousedown',e=>{if(!card.contains(e.target))e.preventDefault();});
   bPular.addEventListener('click',()=>fechar());bAnt.addEventListener('click',()=>ir(passo-1));bSeg.addEventListener('click',()=>passo>=PASSOS.length-1?fechar():ir(passo+1));
  }
  // [Nome] no texto vira um botãozinho; o resto, texto.
@@ -82,7 +84,7 @@
   if(cx)rolar=false;card.classList.toggle('folha',cel);card.classList.remove('livre');
   const ch=card.offsetHeight,cw=card.offsetWidth,M=12,G=14;
   // No celular, espaço embaixo da página do tamanho do cartão: a área do fim da página também sobe até o topo.
-  if(rolar)extra=0;document.body.style.paddingBottom=cel?`${ch+24+extra}px`:'';
+  if(rolar)extra=0;document.body.style.paddingBottom=cel?`${ch+24+extra}px`:cx?'160px':'';
   if(r&&rolar){const util=cel?vh-ch-2*M:vh-2*M,h=r.bottom-r.top;
    const dy=cel||h>util?r.top-M-6:r.top-(vh-h)/2;
    // Se a página acaba antes de a área chegar ao topo, o espaço embaixo cresce o que falta.
@@ -113,8 +115,8 @@
   if(p.time&&api()?.ladoVazio?.()&&!desfazer){exemplo='montando';bSeg.disabled=bAnt.disabled=true;card.focus({preventScroll:true});texto.textContent='Montando um exemplo…';desfazer=await api()?.exemplo?.()||null;exemplo=desfazer?'sim':'nao';}
   // Ficha: fecha ao sair do passo; ao entrar, abre (fica sob o escurecimento, com o botão do Candidato claro).
   if(!p.ficha)fecharFicha();
-  else{if(!fichaAberta&&api()?.ficha?.()){fichaAberta=true;const pn=$('cmp-painel');if(pn){pn.inert=true;pn.classList.add('tour-folga');}await new Promise(r=>setTimeout(r,340));}
-   p.alvo()[0]?.scrollIntoView({block:'center'});}
+  else{if(!fichaAberta&&api()?.ficha?.()){fichaAberta=true;const pn=$('cmp-painel');if(pn){pn.inert=true;pn.classList.add('tour-folga');await Promise.all((pn.getAnimations?.({subtree:true})||[]).map(a=>a.finished.catch(()=>{})));}}
+   if(!celular())document.body.style.paddingBottom='160px';p.alvo()[0]?.scrollIntoView({block:'center'});}
   if(p.aba)api()?.aba(p.aba);
   const ultimoPasso=n===PASSOS.length-1;
   ind.textContent=`${n+1}/${PASSOS.length}`;indLido.textContent=`, passo ${n+1} de ${PASSOS.length}. `;titulo.textContent=p.titulo;pintar(typeof p.texto==='function'?p.texto():p.texto);

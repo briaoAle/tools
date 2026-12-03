@@ -228,6 +228,8 @@
  // celular, arrastando para baixo. O foco volta para quem abriu.
  const celular=()=>innerWidth<821;
  const FORA=['header.top','.pagehead','.arenaboard','.arenasim','footer'];
+ // Com o tutorial aberto, quem trava e solta a página é ele: a ficha não mexe nisso nem fecha por clique fora.
+ const emTour=()=>!!document.querySelector('.tour');
  function ancora(){
   if(fichaAberta()){const p=lados[ficha.lado].pecas[ficha.i];
    if(p&&p.casa!=null){const t=$('tabuleiro').querySelector(`.tile.casa[data-lado="${ficha.lado}"][data-casa="${p.casa}"]`);if(t)return t;}
@@ -237,7 +239,7 @@
  }
  function posicionar(entrar){
   const pn=$('cmp-painel'),veu=$('cmp-veu'),folha=celular();
-  for(const q of FORA)for(const e of document.querySelectorAll(q))e.inert=folha;
+  if(!emTour())for(const q of FORA)for(const e of document.querySelectorAll(q))e.inert=folha;
   pn.classList.toggle('folha',folha);veu.hidden=!folha;
   if(folha){pn.style.left='';pn.style.top='';
    if(entrar&&pn.animate){pn.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:280,easing:EASE});veu.animate([{opacity:0},{opacity:1}],{duration:200,easing:EASE});}
@@ -253,7 +255,7 @@
  }
  function fecharPainel(desde=0){
   const pn=$('cmp-painel'),veu=$('cmp-veu');
-  const fim=()=>{pn.hidden=true;veu.hidden=true;pn.style.transform='';for(const q of FORA)for(const e of document.querySelectorAll(q))e.inert=false;};
+  const fim=()=>{pn.hidden=true;veu.hidden=true;pn.style.transform='';if(!emTour())for(const q of FORA)for(const e of document.querySelectorAll(q))e.inert=false;};
   if(!pn.animate){fim();return;}
   for(const an of pn.getAnimations())an.cancel();
   const an=pn.classList.contains('folha')?pn.animate([{transform:`translateY(${desde}px)`},{transform:'translateY(100%)'}],{duration:200,easing:'cubic-bezier(.4,0,1,1)'})
@@ -930,7 +932,7 @@
   $('ficha-titular').addEventListener('click',()=>abrirFicha(ficha.lado,ficha.i,'pk'));$('ficha-cand').addEventListener('click',()=>abrirFicha(ficha.lado,ficha.i,'cand'));
   $('f-usar').addEventListener('click',()=>{const r=daFicha($('f-texto').value);if(r.erro){$('f-erro').textContent=r.erro;$('f-erro').hidden=false;return;}
    $('f-erro').hidden=true;ficha.rascunho=r.pk;ficha.base=r.pk.especie;$('f-colar').open=false;preencherFicha();});
-  document.addEventListener('pointerdown',e=>{const pn=$('cmp-painel');if(pn.hidden||celular()||arrasto)return;if(pn.contains(e.target)||e.target.closest?.('#tabuleiro,.banco,.ladobar,#desfazer'))return;ficha=null;mostrar('p-vazio');});
+  document.addEventListener('pointerdown',e=>{const pn=$('cmp-painel');if(pn.hidden||celular()||arrasto||emTour())return;if(pn.contains(e.target)||e.target.closest?.('#tabuleiro,.banco,.ladobar,#desfazer'))return;ficha=null;mostrar('p-vazio');});
   $('cmp-veu').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   addEventListener('resize',()=>{if(!$('cmp-painel').hidden)posicionar(false);});
   {const pn=$('cmp-painel');let y0=null,dy=0,id=null;
