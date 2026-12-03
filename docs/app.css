@@ -519,7 +519,8 @@ html.travado{overflow:hidden;scrollbar-gutter:stable}
 #ficha details.colar>summary{font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
 .fsub{text-transform:none;letter-spacing:0}
 /* Melhor posição (02/12/2026). */
-.ladobar #melhorA{margin-left:0}#posinfo:empty{display:none}#posinfo{margin:6px 0 0}
+.buscanota{margin:8px 0 0}.buscanota .link{margin-left:2px}
+.tile.casa.voando{overflow:visible;z-index:3}
 /* Correções da revisão do Precificador (02/12/2026): erro da ficha embaixo da caixa; campos com 16 px no toque (o iPhone dá zoom abaixo disso); sem o destaque azul ao tocar; área de toque do "cotação" maior sem mudar o desenho. */
 #fichaerro{margin:8px 0 0}
 html{-webkit-tap-highlight-color:transparent}
@@ -602,3 +603,15 @@ html{-webkit-tap-highlight-color:transparent}
 }
 /* Cor da faixa: uma bolinha antes do valor, como os selos do jogo. */
 .pf .fcaixa[data-faixa] b::before{content:'';display:inline-block;width:8px;height:8px;margin:0 6px 1px 0;border-radius:50%;background:var(--fx);vertical-align:middle}
+
+/* Melhor posição: o botão que sobe o número verde. Cor do resultado (--ok), ícone de alvo e giro ao buscar. */
+#melhorA{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ok);border-color:rgba(140,218,173,.45);transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+#melhorA::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle closest-side,currentColor 0 30%,transparent 34% 60%,currentColor 64% 94%,transparent 98%)}
+@media (hover:hover){#melhorA:hover:not(:disabled){background:rgba(140,218,173,.1);border-color:var(--ok)}}
+#melhorA:active:not(:disabled){transform:scale(.97)}
+#melhorA:disabled{color:var(--muted);border-color:var(--button-line)}
+#melhorA.buscando{color:var(--text);border-color:var(--primary-line)}
+#melhorA.buscando::before{background:none;border:2px solid currentColor;border-right-color:transparent;animation:melhor-giro .8s linear infinite}
+@keyframes melhor-giro{to{transform:rotate(1turn)}}
+.simbar.dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.simbar.dupla #melhorA{padding:8px 12px;font-size:inherit}
+@media (max-width:360px){.simbar.dupla{grid-template-columns:minmax(0,1fr)}}

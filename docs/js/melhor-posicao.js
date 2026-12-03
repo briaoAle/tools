@@ -4,6 +4,7 @@
 // com sorteios novos contra a posição atual. Todos com o mesmo sorteio luta a luta, para a comparação ser justa. Só
 // troca de posição quando o ganho passa da margem de 95%; no fim, a posição achada joga de novo contra a do começo, com
 // sorteios novos, e só fica se ganhar.
+// aoProgresso({fase:'busca',rodada,rodadas,feitas,total}) durante as rodadas e ({fase:'confere'}) antes da confirmação.
 // avaliar(cands, n, inicio, placar) → Promise<[{s, pl}]>: para cada lista de casas, a soma dos pontos (vitória 1,
 // empate 0,5) nas lutas inicio … inicio+n−1 e, com placar, os pontos luta a luta (no Simulador, js/luta-worker.js).
 (function(root){
@@ -29,7 +30,7 @@
   while(rodada<maxRodadas){
    rodada++;let cands=vizinhos(atual).filter(c=>!vistos.has(chave(c)));if(!cands.length)break;
    const total=custoRodada(cands.length);let feitas=0;
-   const passo=async(lista,n,inicio,placar)=>{const r=await avaliar(lista,n,inicio,placar);feitas+=lista.length*n;aoProgresso({rodada,feitas,total});return r;};
+   const passo=async(lista,n,inicio,placar)=>{const r=await avaliar(lista,n,inicio,placar);feitas+=lista.length*n;aoProgresso({fase:'busca',rodada,rodadas:maxRodadas,feitas,total});return r;};
    for(const [n,fica] of E.peneira){
     if(parar())return null;
     const r=await passo(cands,n,rodada*1e6,false);
@@ -46,6 +47,7 @@
   if(chave(atual)===chave(inicial))return {casas:inicial,melhorou:false,rodadas:rodada};
   // Confirmação: a do começo contra a achada, com sorteios que a busca nunca usou.
   if(parar())return null;
+  aoProgresso({fase:'confere'});
   const r=await avaliar([inicial,atual],E.confirma,9e8,true),d=diferenca(r[0].pl,r[1].pl),n=E.confirma;
   const antes=r[0].s/n,depois=r[1].s/n;
   return {casas:d.media-d.margem>0?atual:inicial,melhorou:d.media-d.margem>0,antes,depois,ganho:d.media,margem:d.margem,lutas:n,rodadas:rodada};

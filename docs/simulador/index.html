@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=97114b57">
+<link rel="stylesheet" href="../app.css?v=c09f796c">
 </head>
 <body>
 <header class="top">
@@ -32,9 +32,8 @@
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
   <div class="ladobar">
    <button type="button" id="addA">Adicionar</button>
-   <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button><button type="button" id="melhorA" disabled>Melhor posição</button>
+   <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button>
   </div>
-  <p class="muted small" id="posinfo" role="status"></p>
   <div class="nickbar">
    <label class="sr" for="nickbusca">Seu nick no Ranqueado do mês</label>
    <input type="search" id="nickbusca" placeholder="Seu nick no Ranqueado" autocomplete="off" spellcheck="false" maxlength="40" enterkeyhint="search">
@@ -43,8 +42,10 @@
   <p class="muted small" id="nickinfo" role="status"></p>
   <p id="cmp-aviso" class="error" role="status"></p>
   <div id="desfazer" class="desfazer" hidden><span id="desfazer-texto"></span><button type="button" class="link" id="desfazer-botao">Desfazer</button></div>
-  <div class="simbar">
+  <div class="simbar dupla">
    <button type="button" id="simular" disabled>Simular</button>
+   <button type="button" id="melhorA" disabled aria-describedby="melhorA-dica">Melhor posição</button>
+   <span class="sr" id="melhorA-dica">Procura as casas do seu time que mais vencem e muda o tabuleiro.</span>
   </div>
   <p class="muted small" id="advinfo"></p>
   <details class="sub plano"><summary>Como usar</summary>
@@ -140,7 +141,7 @@
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=b237de74"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=f10f7c46"></script>
-<script src="../js/melhor-posicao.js?v=897caf80" defer></script>
-<script src="../js/comparador.js?v=7f87a84f" defer></script>
+<script src="../js/melhor-posicao.js?v=61b1391d" defer></script>
+<script src="../js/comparador.js?v=df6f75db" defer></script>
 </body>
 </html>
