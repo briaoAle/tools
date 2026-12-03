@@ -695,17 +695,19 @@
  function botaoBusca(){const b=$('melhorA');if(!b)return;b.textContent=busca?'Parar busca':'Melhor posição';b.classList.toggle('buscando',!!busca);b.disabled=!busca&&(!pronto()||simulando||noCampo(0).length<1);}
  function pararBusca(){if(busca)fimDaBusca('Busca parada. A posição não mudou.');}
  function redesenharCard(){$('veredito').replaceChildren();if(modoSim==='top'?ultimoTop:ultimo)(modoSim==='top'?vereditoTop:veredito)();else estadoVazio();}
- function fimDaBusca(texto,animar=true){
+ function fimDaBusca(texto,animar=true,fraq=false){
   if(!busca)return;for(const w of busca.ws)w.terminate();busca=null;document.querySelector('.arenasim')?.removeAttribute('aria-busy');
   if(!simulando)$('simular').disabled=!pronto();botaoBusca();
-  if(texto)buscaInfo={texto,chave:chaveAtual()};
+  if(texto)buscaInfo={texto,fraq,chave:chaveAtual()};
   if(animar)transicao(()=>{mostrarAba('aba-sim');redesenharCard();});else redesenharCard();
  }
  // A linha embaixo da régua: só vale para o confronto e o modo em que foi escrita.
  function linhaBusca(){
   const k=chaveAtual();let p=null;
   if(posNova&&posNova.chave===k){p=el('p','muted small buscanota',`Posição nova · antes ${pct.format(posNova.antes*100)}% · `);const d=el('button','link','Desfazer');d.type='button';d.addEventListener('click',desfazerPosicao);p.append(d);}
-  else if(buscaInfo&&buscaInfo.chave===k)p=el('p','muted small buscanota',buscaInfo.texto);
+  else if(buscaInfo&&buscaInfo.chave===k){p=el('p','muted small buscanota',buscaInfo.texto);
+   // Com vitória baixa, o texto termina em "veja o que trocar em Fraquezas": o link abre a aba.
+   if(buscaInfo.fraq){const f=el('button','link','Fraquezas');f.type='button';f.addEventListener('click',()=>transicao(()=>mostrarAba('aba-fraq')));p.append(f,'.');}}
   if(p)p.dataset.chave=k;return p;
  }
  function progressoBusca(p,texto){
@@ -761,7 +763,12 @@
   catch{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');return;}
   if(busca!==b||!r)return;
   if(chaveAtual()!==chaveAntes){fimDaBusca(null);return;}
-  if(!r.melhorou){fimDaBusca('Sua posição já é a melhor encontrada.');return;}
+  // Sem posição melhor (03/12/2026): com vitória perto de zero, o problema é o time, não a posição; com vitória baixa,
+  // a posição é a melhor mas o time vence pouco. Os dois apontam para "O que trocar" nas Fraquezas.
+  if(!r.melhorou){const v=vitoriasAntes(chaveAntes,r),quem=top?'os times da faixa':'este adversário';
+   if(v<.01)fimDaBusca(`Nenhuma posição fez o seu time vencer ${quem}. O que pesa é a escolha dos Pokémon, não a posição: veja o que trocar em `,true,true);
+   else if(v<.2)fimDaBusca('Sua posição já é a melhor encontrada, mas o seu time vence pouco aqui. Veja o que trocar em ',true,true);
+   else fimDaBusca('Sua posição já é a melhor encontrada.');return;}
   const antes=retratos();
   posNova={antes:vitoriasAntes(chaveAntes,r),casas:campo.map(p=>[p,p.casa]),ultimo,ultimoTop,chave:null};
   campo.forEach((p,i)=>{p.casa=r.casas[i];});posNova.chave=chaveAtual();
