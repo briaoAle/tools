@@ -448,7 +448,7 @@
   const e=especie(pk),nv=nivelPvp(pk.nivel);
   return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,passiva:PASSIVA.get(e.id)||null,bst:e.b.reduce((s,v)=>s+v,0)};
  }
- function fimDaSimulacao(){simulando=false;$('simular').textContent=modoSim==='top'?'Simular contra o top 100':'Simular';$('simular').disabled=!pronto();}
+ function fimDaSimulacao(){simulando=false;$('simular').textContent=modoSim==='top'?'Simular contra o top 100':'Simular';$('simular').disabled=!pronto()||!!busca;botaoBusca();}
  let simulando=false;
  // A régua vazia do lugar do resultado (antes de simular e durante a simulação, quando vira a barra de progresso).
  function reguaVazia(numero,texto,progresso=null){
@@ -469,7 +469,7 @@
  const chaveConfronto=()=>codLado({pecas:noCampo(0)})+'|'+codLado(lados[1]);
  const chaveMeu=()=>codLado({pecas:noCampo(0)});
  function simular(){
-  if(!pronto())return;
+  if(!pronto()||busca)return;
   if(modoSim==='top')return simularTop();
   const campo=noCampo(0),timeB=lados[1].pecas.map(p=>praLuta(p.pk,p.casa)),cand=campo.findIndex(p=>p.cand);
   const versoes=cand<0?[{rotulo:'Seu time',troca:null}]:[{rotulo:nomeDe(campo[cand].pk),troca:'pk'},{rotulo:nomeDe(campo[cand].cand),troca:'cand'}];
@@ -627,6 +627,39 @@ function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jo
  }
 
  function mostrarAba(aba){for(const [a,m] of [['aba-sim','cmp-sim'],['aba-fraq','fraq']]){$(a).setAttribute('aria-pressed',String(a===aba));$(m).hidden=a!==aba;}desenharFraquezas();}
+ // ---- Melhor posição (02/12/2026): as casas dos seus 5 do tabuleiro que mais vencem no motor contra o que está no
+ // seletor (o adversário, ou os times do top 100), pela busca de js/melhor-posicao.js, em vários workers ao mesmo tempo.
+ // Muda o tabuleiro direto, com Desfazer. O seu Candidato (A/B) não entra: a busca usa o titular.
+ let busca=null;
+ function botaoBusca(){const b=$('melhorA');if(!b)return;b.textContent=busca?'Parar busca':'Melhor posição';b.disabled=!busca&&(!pronto()||simulando||noCampo(0).length<1);}
+ function pararBusca(){if(!busca)return;busca.parado=true;fimDaBusca('Busca parada.');}
+ function fimDaBusca(texto){if(!busca)return;for(const w of busca.ws)w.terminate();busca=null;$('posinfo').textContent=texto;if(!simulando)$('simular').disabled=!pronto();botaoBusca();}
+ // Cada worker recebe os times uma vez e depois só as casas de cada candidato.
+ function avaliador(b){let seq=0;return (cands,n,inicio,placar)=>new Promise((ok,falha)=>{
+  const res=new Array(cands.length);let prox=0,feitos=0;
+  const manda=w=>{if(b.parado)return falha(Error('parado'));if(prox>=cands.length)return;const i=prox++,id=++seq;
+   w.onmessage=e=>{const m=e.data||{};if(m.id!==id)return;if(m.t!=='avaliado')return falha(Error(m.msg||'erro'));res[i]=m.r[0];if(++feitos===cands.length)ok(res);else manda(w);};
+   w.postMessage({t:'avaliar',id,cands:[cands[i]],n,inicio,placar});};
+  b.ws.forEach(manda);});}
+ async function melhorPosicao(){
+  if(busca||simulando||!pronto())return;
+  const campo=noCampo(0),top=modoSim==='top',inicial=campo.map(p=>p.casa);
+  const base=campo.map(p=>praLuta(p.pk,null)),bs=top?adversarios.jogadores.map(timeDoTop):[lados[1].pecas.map(p=>praLuta(p.pk,p.casa))];
+  const chaveAntes=top?chaveMeu():chaveConfronto(),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||2)-1));
+  const b=busca={parado:false,ws:[]};
+  for(let k=0;k<n;k++){const w=new Worker(urlDoWorker());w.onerror=()=>{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');};w.postMessage({t:'preparar',base,bs});b.ws.push(w);}
+  $('simular').disabled=true;botaoBusca();$('posinfo').textContent=`Buscando a melhor posição ${top?'contra o top 100':'contra este adversário'}…`;
+  let r;
+  try{r=await PokeIdleMelhorPosicao.buscar({inicial,modo:top?'top':'adv',avaliar:avaliador(b),parar:()=>b.parado,
+   aoProgresso:({rodada,feitas,total})=>{if(busca===b)$('posinfo').textContent=`Buscando a melhor posição · rodada ${rodada} · ${pct.format(feitas/total*100)}%`;}});}
+  catch{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');return;}
+  if(busca!==b||!r)return;
+  if((top?chaveMeu():chaveConfronto())!==chaveAntes){fimDaBusca('O confronto mudou durante a busca: clique em Melhor posição de novo.');return;}
+  if(!r.melhorou){fimDaBusca('A sua posição já é a melhor que a busca achou.');return;}
+  const txt=`${pct.format(r.antes*100)}% → ${pct.format(r.depois*100)}% (± ${r.margem*100<1?'<1 ponto':pct.format(r.margem*100)+' pontos'})`;
+  guardarDesfazer('Posição melhorada.');campo.forEach((p,i)=>{p.casa=r.casas[i];});
+  fimDaBusca(`Melhor posição ${top?'contra o top 100':'contra este adversário'}: ${txt}, em ${inteiro.format(r.lutas)} lutas.`);atualizar();
+ }
  // ---- Contra o top 100: o seu time (só quem está no tabuleiro) contra cada time do top 100, 500 lutas cada.
  // Os adversários em posição automática; o que está no tabuleiro usa a posição que você deu a ele.
  function timeDoTop(j){
@@ -697,7 +730,7 @@ function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jo
   transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(m==='top'&&ultimoTop)vereditoTop();else if(m==='adv'&&ultimo)veredito();atualizar();});
  }
  function atualizar(){
-  desenhar();gravarEndereco();desenharFraquezas();if(!simulando)$('simular').disabled=!pronto();
+  desenhar();gravarEndereco();desenharFraquezas();if(!simulando)$('simular').disabled=!pronto()||!!busca;botaoBusca();
   const j=lados[1].jogador,pos=j?adversarios?.jogadores?.find(x=>x.nick===j)?.posicao:null;
   $('sim-titulo').textContent=modoSim==='top'?'Seu time × Top 100':lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
   if(!simulando)$('simular').textContent=modoSim==='top'?'Simular contra o top 100':'Simular';
@@ -735,7 +768,7 @@ function timesDoTop(){if(!adversarios)return [];return topCache??=adversarios.jo
   $('addA').addEventListener('click',e=>{if(lados[0].pecas.length>=MAX_SEU)aviso(`Já são ${MAX_SEU} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:0,casa:null},e.currentTarget);});
   $('nickpuxar').addEventListener('click',puxarPorNick);$('nickbusca').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();puxarPorNick();}});
   $('autoA').addEventListener('click',()=>automatica(0));$('autoB').addEventListener('click',()=>automatica(1));
-  $('simular').addEventListener('click',simular);
+  $('simular').addEventListener('click',simular);$('melhorA').addEventListener('click',()=>busca?pararBusca():melhorPosicao());
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;fecharDialogo();const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});

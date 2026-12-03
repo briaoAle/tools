@@ -5,11 +5,21 @@
 // Saída: {t:'progresso', id, feitas, total}; no fim {t:'fim', id, resultados:[{rotulo, lutas, vitoriasA, duracaoMedia,
 //   hpSobraA, porPokemon:{a:[P], b:[P]}}]}, com P = médias por luta {dano, recebido, abates, caiu (0–1),
 //   tipoRecebido:{tipo, pct}}. {t:'cancelar', id} para.
+// Melhor posição (js/melhor-posicao.js): {t:'preparar', base:[Pokémon sem casa], bs:[times adversários]} uma vez e
+//   {t:'avaliar', id, cands:[[casas]], n, inicio, placar} → {t:'avaliado', id, r:[{s, pl}]}: a luta k joga contra
+//   bs[k % bs.length], com o sorteio k (o mesmo para todos os candidatos).
 'use strict';
 // O motor com a versão que a página passou (?motor=), para não usar um motor antigo guardado no navegador.
 {const v=new URLSearchParams(self.location.search).get('motor');importScripts('motor.js'+(v&&/^[0-9a-f]{8}$/.test(v)?'?v='+v:''));}
-let cancelado=null;
-self.onmessage=e=>{const m=e.data||{};if(m.t==='cancelar'){cancelado=m.id;return;}if(m.t==='simular')simular(m).catch(err=>postMessage({t:'erro',id:m.id,msg:String(err?.message||err).slice(0,200)}));};
+let cancelado=null,prep=null;
+function avaliar({cands,n,inicio,placar}){
+ return cands.map(casas=>{
+  const a=prep.base.map((u,i)=>({...u,casa:casas[i]}));let s=0;const pl=placar?new Array(n):null;
+  for(let i=0;i<n;i++){const k=inicio+i,l=self.PokeIdleMotor.lutar(a,prep.bs[k%prep.bs.length],(Math.imul(k,7919)+12345)>>>0),p=l.venceuA?1:l.empate?.5:0;s+=p;if(pl)pl[i]=p;}
+  return {s,pl};
+ });
+}
+self.onmessage=e=>{const m=e.data||{};if(m.t==='cancelar'){cancelado=m.id;return;}if(m.t==='preparar'){prep={base:m.base,bs:m.bs};return;}if(m.t==='avaliar'){try{postMessage({t:'avaliado',id:m.id,r:avaliar(m)});}catch(err){postMessage({t:'erro',id:m.id,msg:String(err?.message||err).slice(0,200)});}return;}if(m.t==='simular')simular(m).catch(err=>postMessage({t:'erro',id:m.id,msg:String(err?.message||err).slice(0,200)}));};
 async function simular({id,n,confrontos}){
  cancelado=null;const total=n*confrontos.length,resultados=[];let feitas=0;
  for(const c of confrontos){

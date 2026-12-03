@@ -518,6 +518,8 @@ html.travado{overflow:hidden;scrollbar-gutter:stable}
 .fbarra>span{background:var(--ok)}
 #ficha details.colar>summary{font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
 .fsub{text-transform:none;letter-spacing:0}
+/* Melhor posição (02/12/2026). */
+.ladobar #melhorA{margin-left:0}#posinfo:empty{display:none}#posinfo{margin:6px 0 0}
 /* Correções da revisão do Precificador (02/12/2026): erro da ficha embaixo da caixa; campos com 16 px no toque (o iPhone dá zoom abaixo disso); sem o destaque azul ao tocar; área de toque do "cotação" maior sem mudar o desenho. */
 #fichaerro{margin:8px 0 0}
 html{-webkit-tap-highlight-color:transparent}
