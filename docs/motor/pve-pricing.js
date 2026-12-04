@@ -92,7 +92,7 @@ function estimate(target,rows,{k=5,variant='factor',addons=0}={}){
   sources:{family:family.length,market:market.length,levelNear:near.length>=MIN_MARKET},
   uncertain:{family:family.filter(r=>r.uncertain).length,market:market.filter(r=>r.uncertain).length}};
 }
-const NEIGHBORS={megaQuoteNow:{soShiny:true},mixNota:{de:6,ate:7.2,meioDe:6.8,soShiny:true},familyK:2,maxShare:.3,layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
+const NEIGHBORS={megaCurve:{parte:.25,soShiny:true},megaQuoteNow:{soShiny:true},mixNota:{de:6,ate:7.2,meioDe:6.8,soShiny:true},familyK:2,maxShare:.3,layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
 const CONFIDENCE={minVendas:5,priorK:10,step:5};
 function priorFor(correcao,target){const v=correcao?.acerto?.[(target?.shiny?'shiny':'normal')+(target?.mega?'Mega':'')];return Number.isFinite(v)?v:undefined;}
 function marketLine(points){
@@ -200,7 +200,9 @@ function priceTarget(central,target,rows,{p=target?.ficha?{...target.ficha,speci
  const cfg=opts.cfg||NEIGHBORS,m=cfg.mixNota,mq=cfg.megaQuoteNow;
  if(mq&&target.mega&&(!mq.soShiny||target.shiny)&&typeof quoteNow==='function'){
   const same=rows.filter(r=>r.shiny===target.shiny),L=requoted(same,target.shiny,quoteNow),stone=quoteNow(target.shiny?MEGA_SHINY:MEGA),megaUnit=opts.megaUnit||(()=>0);
-  const e=neighbors(target,L,{...opts,fit:opts.fit||marketFit(same),megaUnit:(shiny,at)=>shiny===target.shiny&&stone!=null?stone:megaUnit(shiny,at)});
+  const geral=opts.fit||marketFit(same),mc=cfg.megaCurve,megas=mc&&(!mc.soShiny||target.shiny)?same.filter(r=>r.mega):[];let fit=geral;
+  if(megas.length>=MIN_MARKET){const m=marketFit(megas),a=mc.parte;fit=Object.assign((x,l,n,iv)=>a*m(x,l,n,iv)+(1-a)*geral(x,l,n,iv),{level:l=>a*m.level(l)+(1-a)*geral.level(l)});}
+  const e=neighbors(target,L,{...opts,fit,megaUnit:(shiny,at)=>shiny===target.shiny&&stone!=null?stone:megaUnit(shiny,at)});
   return e&&{...e,influence:e.influence.map(i=>i.r.forma?{...i,r:i.r.forma}:i)};
  }
  const forms=p?earlierForms(central,p,target):[];
