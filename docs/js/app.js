@@ -136,9 +136,8 @@
   if(cx-L>=tw(lowText)+tw(mineText)/2+6)chart.append(svg('text',{class:'axis',x:L,y:under},lowText));
   if(R-cx>=tw(highText)+tw(mineText)/2+6)chart.append(svg('text',{class:'axis',x:R,y:under,'text-anchor':'end'},highText));
   const above=sales.filter(s=>m.of(s)>mine),cheapAbove=above.filter(s=>s.base<r.base).length,below=sales.filter(s=>m.of(s)<mine),dearBelow=below.filter(s=>s.base>r.base).length;
-  const inside=prices.filter(v=>v>=lo&&v<=hi).length;
   chart.setAttribute('aria-label',`${sales.length} vendas ${chainOf(r).of}${r.shiny?' shiny':''} por preço e ${m.axis}; ${above.length} ${m.more} que este, ${cheapAbove} delas mais baratas que o Preço justo`);
-  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in',`Na faixa de preço: ${inside} de ${gems(sales.length)} vendas`]]),chart];
+  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in','Faixa de preço']]),chart];
  }
  function familyChart(r){
   const all=rows.filter(x=>x.family===r.familyId&&x.shiny===r.shiny);
