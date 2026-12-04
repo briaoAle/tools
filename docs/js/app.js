@@ -449,9 +449,9 @@
   track.tabIndex=0;track.setAttribute('role','slider');track.setAttribute('aria-valuemin',Math.round(r.low));track.setAttribute('aria-valuemax',Math.round(r.high));
   let k=span>0?Math.log(r.median/r.low)/span:.5;
   const mostra=()=>{const v=r.low*Math.exp(span*k),c=chanceVenda(r,v),x=extrasEm(r,v);pop.replaceChildren();
-   const fala=[gems(v)+' Gemas'],linha=(b,t)=>{pop.append(el('b',null,b),el('span',null,t));fala.push(b+' '+t);};
+   const fala=[gems(v)+' Gemas'],linha=(b,t,dito=b)=>{pop.append(el('b',null,b),el('span',null,t));fala.push(dito+' '+t);};
    pop.append(el('strong',null,gems(v)+' Gemas'));if(c!=null)linha(pct100(c),'de quem anunciou a esse preço vendeu em 24 h');
-   if(x){linha(pct100(x.baixaram),'baixaram o preço antes de vender');linha(horasTxt(x.horas),'tempo típico até vender');}else{pop.append(el('small',null,'Poucas vendas para medir quantos baixaram o preço e o tempo.'));fala.push('poucas vendas para medir quantos baixaram o preço e o tempo');}
+   if(x){linha(pct100(x.baixaram),'baixaram o preço antes de vender');linha(horasTxt(x.horas).replace('menos de','<'),'tempo típico até vender',horasTxt(x.horas));}else{pop.append(el('small',null,'Poucas vendas para medir quantos baixaram o preço e o tempo.'));fala.push('poucas vendas para medir quantos baixaram o preço e o tempo');}
    track.setAttribute('aria-valuenow',Math.round(v));track.setAttribute('aria-valuetext',fala.join(', '));
    pop.hidden=cur.hidden=false;cur.style.left=k*100+'%';
    const w=track.clientWidth,pw=pop.offsetWidth;pop.style.left=Math.min(w-pw/2,Math.max(pw/2,k*w))+'px';};
@@ -472,7 +472,12 @@
    const t=el('span','vp-ringtxt');t.append(el('small',null,'confiança'),el('b',null,c.few?'baixa':c.percent+'%'));ring.append(s,t);num.append(ring);}
   main.append(el('span','vp-lbl','Preço justo'),num);
   const ends=el('div','vp-ends'),fim=k=>{const d=el('div'),n=el('div','vp-num');n.append(el('b',null,gems(r[k])));d.append(n);return d;};
-  ends.append(fim('low'),fim('high'));
+  // Legenda entre as pontas (04/12/2026): diz o que os dois valores são, sem nome para cada um. O traço liga a frase aos
+  // dois preços. No celular some o "parecidas" (CSS). Com pouco espaço saem primeiro os traços (um toco de 8 px parecia
+  // hífen) e, se nem assim couber (números de 7 dígitos), a frase. O trilho já diz a faixa ao leitor de tela.
+  const meio=el('span','vp-mid'),frase=el('span',null,'metade das vendas');frase.append(el('i',null,' parecidas'));meio.append(frase);meio.setAttribute('aria-hidden','true');
+  ends.append(fim('low'),meio,fim('high'));
+  new ResizeObserver(()=>{const f=frase.offsetWidth,w=meio.clientWidth;meio.style.visibility=f+16>w?'hidden':'';meio.classList.toggle('curto',f+48>w);}).observe(meio);
   const track=el('div','vp-track'),mark=el('i','vp-mark');mark.style.left=at(r.median)+'%';track.append(mark);track.setAttribute('role','img');
   track.setAttribute('aria-label',`Preço justo ${gems(r.median)} Gemas, entre ${gems(r.low)} e ${gems(r.high)}`+(ch?`. Anúncios a esse preço que venderam em 24 h: ${pct100(ch.low)}, ${pct100(ch.median)} e ${pct100(ch.high)}.`:'.'));
   box.append(main,ends,track);
@@ -501,7 +506,7 @@
   // da grade do cartão (computador), onde ele não passa da borda esquerda da coluna.
   new ResizeObserver(()=>{const t=track.getBoundingClientRect();if(!t.width)return;main.style.left='0px';
    const m=main.getBoundingClientRect(),w=m.width,x0=m.left+w/2,ring=main.querySelector('.vp-ring'),rw=ring?ring.offsetWidth+8:0;
-   main.style.left=Math.min(t.right-w/2-rw,Math.max(x0+w/2,t.left+t.width*at(r.median)/100))-x0+'px';}).observe(track);
+   main.style.left=Math.max(x0+w/2,Math.min(t.right-w/2-rw,t.left+t.width*at(r.median)/100))-x0+'px';}).observe(track);
   return box;
  }
  const dataCurta=d=>{const [a,m,dia]=String(d).split('-');return `${dia}/${m}`;};

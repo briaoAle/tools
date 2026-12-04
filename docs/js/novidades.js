@@ -6,7 +6,7 @@
   {data:'04/12/2026',itens:[
    'Precificador: para shiny e Mega shiny, a cor da barra mostra quem anunciou a esse preço e vendeu em até 24 h. Passe o mouse ou toque na barra para ver também quantos baixaram o preço antes de vender e o tempo típico até vender.',
    'Precificador: clique em uma venda da tabela para ver os dados dela e do anúncio: por quanto abriu, quantas trocas de preço e por quanto vendeu. O botão "Anúncios destas vendas" mostra isso de todas de uma vez.',
-   'Precificador: as pontas da barra mostram só os dois valores da faixa de preço, sem os nomes Vender rápido e Esperar.']},
+   'Precificador: as pontas da barra mostram os dois valores entre os quais saiu metade das vendas parecidas, sem os nomes Vender rápido e Esperar.']},
   {data:'03/12/2026',itens:[
    'Simulador: escolha do adversário por um jogador do top 100 (busca pelo nick) ou por uma faixa do ranking (Top 10, Top 100 ou do __º ao __º). Contra uma faixa, aparecem a % de vitórias contra cada time e quem mais derruba o seu time. A Melhor posição também funciona contra a faixa inteira.',
    'Simulador: Precisão Rápida, Normal ou Precisa (500, 1.000 ou 10.000 lutas), com a margem e o tempo estimado medidos no seu computador.',
