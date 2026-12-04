@@ -200,7 +200,7 @@
    para('Quais vendas contam?',`${ch.formsText} Só entram os últimos 30 dias, e shiny só se compara com shiny. Pesam mais as vendas de PvE, Nota e nível parecidos e as mais recentes. Com poucas vendas parecidas ${ch.of}, entram outras espécies, com bem menos peso: primeiro as com os mesmos dois tipos, depois com um tipo em comum, depois todas.`),
    para('PvE, Nota e nível.',ch.powerText),
    para('Peso neste preço.',`${share}% do cálculo vem das ${gems(r.familyCount)} vendas ${ch.of}; os outros ${100-share}% vêm das demais vendas. É o peso no cálculo, não a quantidade de vendas.`));
-  if(c)details.append(c.few?para('Confiança baixa.',`Há poucas vendas parecidas ${ch.of} para medir quantas vezes o motor acertou. Use o preço só como referência.`):para(`Confiança ${c.percent}%.`,`Nas vendas parecidas ${ch.of} dos últimos 30 dias, o Preço justo acertou (a até 25% do valor pago) cerca de ${c.percent} em cada 100 vezes.`));
+  if(c)details.append(c.few?para('Confiança baixa.',`Há poucas vendas parecidas ${ch.of} para medir quantas vezes o motor acertou. Use o preço só como referência.`):para(`Confiança ${c.percent}%.`,`Pelas vendas parecidas ${ch.of} dos últimos 30 dias e pelo acerto do motor na última semana em vendas do mesmo grupo, o Preço justo deve acertar (ficar a até 25% do valor pago) cerca de ${c.percent} em cada 100 vezes.`));
   // Parte técnica, no mesmo dropdown.
   const how=[el('h4',null,'Detalhes técnicos'),
    para('Pesos.','Uma venda de duas semanas atrás vale metade de uma de hoje. Uma venda com PvE 19% diferente, ou com Nota 0,35 diferente, também vale metade.'),
@@ -357,10 +357,11 @@
   return box;
  }
  // Chance de vender em 24 h (02/12/2026): precos.json → tempoVenda, refeito a cada exportação com os anúncios guardados (por
- // faixa da razão preço do anúncio ÷ Preço justo, para shiny sem Mega e para Mega, quantos anúncios e quantos venderam em 24 h).
+ // faixa da razão preço do anúncio ÷ Preço justo, para shiny sem Mega e para Mega shiny, quantos anúncios e quantos venderam em
+ // 24 h). Só shiny (03/12/2026): a Mega normal não tem grupo e não mostra o número.
  // O valor de uma razão é interpolado entre os meios das faixas (escala log), só com faixas de 30 anúncios ou mais.
  const MIN_ANUNCIOS=30;
- const grupoVenda=r=>(r.parts||[]).some(p=>p.id===P.MEGA||p.id===P.MEGA_SHINY)?'mega':r.shiny?'shiny':null;
+ const grupoVenda=r=>!r.shiny?null:(r.parts||[]).some(p=>p.id===P.MEGA||p.id===P.MEGA_SHINY)?'mega':'shiny';
  function chanceVenda(r,valor){
   const tv=precos?.tempoVenda,g=tv?.grupos?.[grupoVenda(r)];if(!g||!(r.median>0)||!(valor>0))return null;
   const E=tv.faixas,meio=i=>i===0?E[0]*E[0]/E[1]:i===E.length?E.at(-1)*E.at(-1)/E.at(-2):Math.sqrt(E[i-1]*E[i]);

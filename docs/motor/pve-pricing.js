@@ -21,7 +21,11 @@ function attackIv(e,ivs){
  if(Math.abs(share-.5)>.03+1e-9)return share>.5?ivs.atk:ivs.spAtk;
  const lo=Math.min(ivs.atk,ivs.spAtk),hi=Math.max(ivs.atk,ivs.spAtk);return Math.round((2*lo+hi)/3*100)/100;
 }
-function biasFor(correcao,shiny){
+const megaUnitOf=quote=>(shiny,at)=>quote.near(shiny?MEGA_SHINY:MEGA,at,FAR_ITEM_DAYS)?.price??0;
+const quoteNowOf=(quote,at)=>id=>quote.near(id,at,FAR_ITEM_DAYS)?.price??null;
+const BIAS_CUTS=[4,4.5],biasBand=nota=>!(nota>=BIAS_CUTS[0])?0:nota<BIAS_CUTS[1]?1:2;
+function biasFor(correcao,shiny,nota){
+ const f=shiny?undefined:correcao?.normal?.faixas?.[biasBand(nota)];if(Number.isFinite(f))return f;
  const g=correcao?.[shiny?'shiny':'normal']?.bias;
  return Number.isFinite(g)?g:Number.isFinite(correcao?.bias)?correcao.bias:undefined;
 }
@@ -52,8 +56,8 @@ function prepare(central,sales,itemPrices){
   if(addons==null){skip('sem cotação dos Adicionais');continue;}
   const base=s.price-addons;if(!(base>0)){skip('Adicionais acima do preço');continue;}
   const uncertain=far||(!!s.ficha?.tmElemental||yes(s.ficha?.tmAoe))&&s.fichaOrigem!=='anuncio'&&!(s.readAt>=s.at&&s.readAt-s.at<=LATE_READ_MS);
-  rows.push({at:s.at,price:s.price,base,logBase:Math.log(base),addons,hasAddons:d.addons.length>0,mega:d.addons.some(a=>a.id===MEGA||a.id===MEGA_SHINY),pve:d.pve,family:d.family,familyName:d.familyName,shiny:d.shiny,level:d.level,speciesId,name:s.speciesChanged&&central.species.get(speciesId)?.n||s.name,nota:Number.isFinite(s.ficha?.nota)?s.ficha.nota:null,notaBase:d.notaBase,ivAtaque:d.ivAtaque,uncertain,refined,zmove:!!s.ficha?.tmElemental,aoe:yes(s.ficha?.tmAoe),
-   ficha:{level:d.level,potencia:s.ficha.potencia,quality:s.ficha.quality,shiny:d.shiny,ivs:s.ficha.ivs,tmElemental:s.ficha.tmElemental||null,tmAoe:yes(s.ficha.tmAoe)}});
+  const ficha={level:d.level,potencia:s.ficha.potencia,quality:s.ficha.quality,shiny:d.shiny,ivs:s.ficha.ivs,tmElemental:s.ficha.tmElemental||null,tmAoe:yes(s.ficha.tmAoe)},nf=!d.mega&&typeof central.nota==='function'?central.nota(d.family,ficha):null;
+  rows.push({at:s.at,price:s.price,base,logBase:Math.log(base),addons,hasAddons:d.addons.length>0,mega:d.addons.some(a=>a.id===MEGA||a.id===MEGA_SHINY),pve:d.pve,family:d.family,familyName:d.familyName,shiny:d.shiny,level:d.level,speciesId,name:s.speciesChanged&&central.species.get(speciesId)?.n||s.name,nota:Number.isFinite(s.ficha?.nota)?s.ficha.nota:null,notaBase:d.notaBase,notaF:Number.isFinite(nf)?nf:null,ivAtaque:d.ivAtaque,uncertain,refined,zmove:!!s.ficha?.tmElemental,aoe:yes(s.ficha?.tmAoe),ficha});
  }
  return {rows,skipped};
 }
@@ -88,8 +92,9 @@ function estimate(target,rows,{k=5,variant='factor',addons=0}={}){
   sources:{family:family.length,market:market.length,levelNear:near.length>=MIN_MARKET},
   uncertain:{family:family.filter(r=>r.uncertain).length,market:market.filter(r=>r.uncertain).length}};
 }
-const NEIGHBORS={layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
-const CONFIDENCE={minVendas:5};
+const NEIGHBORS={megaQuoteNow:{soShiny:true},mixNota:{de:6,ate:7.2,meioDe:6.8,soShiny:true},familyK:2,maxShare:.3,layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
+const CONFIDENCE={minVendas:5,priorK:10,step:5};
+function priorFor(correcao,target){const v=correcao?.acerto?.[(target?.shiny?'shiny':'normal')+(target?.mega?'Mega':'')];return Number.isFinite(v)?v:undefined;}
 function marketLine(points){
  const n=points.length,m=k=>points.reduce((s,p)=>s+p[k],0)/n,mx=m('x'),ml=m('l'),my=m('y');let xx=0,ll=0,xl=0,xy=0,ly=0;
  for(const p of points){const dx=p.x-mx,dl=p.l-ml,dy=p.y-my;xx+=dx*dx;ll+=dl*dl;xl+=dx*dl;xy+=dx*dy;ly+=dl*dy;}
@@ -113,13 +118,14 @@ function marketFit(same){
  const g=(x,l,nota,iv)=>a0+f.pve(x)+f.nota(Number.isFinite(nota)?nota:notaMean)+f.iv(Number.isFinite(iv)?iv:ivMean)+f.level(l);g.level=l=>f.level(l);return g;
 }
 function weightedQuantile(points,q){const s=[...points].sort((a,b)=>a.v-b.v),total=s.reduce((t,p)=>t+p.w,0);let acc=0;for(const p of s){acc+=p.w;if(acc>=q*total)return p.v;}return s.at(-1).v;}
-function confidence(list){
+function confidence(list,prior){
  let W=0,W2=0,H=0;for(const {w,hit}of list){W+=w;W2+=w*w;if(hit)H+=w;}
  const neff=W?W*W/W2:0;if(!(neff>=CONFIDENCE.minVendas))return {percent:null,few:true,neff};
- const chance=H/W;return {percent:Math.min(90,Math.max(10,Math.round(chance*10)*10)),few:false,chance,neff};
+ const medido=H/W,k=CONFIDENCE.priorK,chance=Number.isFinite(prior)?(medido*neff+k*prior)/(neff+k):medido,s=CONFIDENCE.step;
+ return {percent:Math.min(95,Math.max(5,Math.round(chance*100/s)*s)),few:false,chance,medido,neff};
 }
 function influence(pts,W){const by=new Map();for(const p of pts)if(p.layer===0)by.set(p.r,(by.get(p.r)||0)+p.w);return [...by].map(([r,w])=>({r,share:w/W,closeness:w})).sort((a,b)=>b.share-a.share).slice(0,30);}
-function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGHBORS,bias=cfg.bias??0,fit:given}={}){
+function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGHBORS,bias=cfg.bias??0,fit:given,prior}={}){
  if(!target||addons==null)return null;
  const same=rows.filter(r=>r.shiny===target.shiny),near=same.filter(r=>nearLevel(r.level,target.level)),market=near.length>=MIN_MARKET?near:same;
  if(market.length<3)return null;
@@ -134,6 +140,9 @@ function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGH
   const up=cfg.uncertainPlain??.5;pts.push({v:r.logBase-expected,w:w*(1-up),layer,uncertain,r},{v:Math.log(plain)-expected,w:w*up,layer,uncertain,r});
  }
  if(!pts.length)return null;
+ if(cfg.familyK&&target.shiny&&!target.mega){let wf=0,wf2=0,wo=0;for(const p of pts){if(p.layer===0){wf+=p.w;wf2+=p.w*p.w;}else wo+=p.w;}
+  if(wf>0&&wo>0){const s=Math.min(1,cfg.familyK*wf2/wf/wo);if(s<1)for(const p of pts)if(p.layer!==0)p.w*=s;}}
+ if(cfg.maxShare)for(let it=0;it<4;it++){const lim=cfg.maxShare*pts.reduce((t,p)=>t+p.w,0);let mudou=false;for(const p of pts)if(p.w>lim*1.0001){p.w=lim;mudou=true;}if(!mudou)break;}
  const mid=weightedQuantile(pts,.5),lo=weightedQuantile(pts,.25)-mid,hi=weightedQuantile(pts,.75)-mid,center=fit(Math.log(target.pve),Math.log(target.level),tNota,target.ivAtaque)+mid-bias;
  const price=x=>Math.max(MIN_PRICE,Math.round(Math.exp(x)+addons)),sum=f=>pts.filter(f).reduce((s,p)=>s+p.w,0),W=sum(()=>true);
  const close=pts.filter(p=>p.layer<=1),cw=close.reduce((s,p)=>s+p.w,0),neff=cw?cw**2/close.reduce((s,p)=>s+p.w*p.w,0):0;
@@ -141,7 +150,7 @@ function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGH
  const family=same.filter(r=>r.family===target.family),measured=new Map();
  for(const p of pts)if(p.layer===0&&typeof p.r.acertou==='boolean')measured.set(p.r,(measured.get(p.r)||0)+p.w);
  return {low:price(center+lo),median:price(center),high:price(center+hi),rawMedian:price(center+bias),base:Math.exp(center),addons,weight:parts.ampliacao,familyCount:family.length,marketCount:same.length,
-  parts,confidence:confidence([...measured].map(([r,w])=>({w,hit:r.acertou}))),influence:influence(pts,W),uncertain:{family:family.filter(r=>r.uncertain).length,market:same.filter(r=>r.uncertain).length}};
+  parts,confidence:confidence([...measured].map(([r,w])=>({w,hit:r.acertou})),prior),influence:influence(pts,W),uncertain:{family:family.filter(r=>r.uncertain).length,market:same.filter(r=>r.uncertain).length}};
 }
 const parentMaps=new WeakMap();
 function parentsOf(central){
@@ -162,6 +171,52 @@ function earlierForms(central,p,target){
 }
 function withFloor(e,forms,priceOf){
  for(const f of forms){if(!e)break;const a=priceOf(f.target);if(a&&a.median>e.median)e={...e,low:a.low,median:a.median,high:a.high,rawMedian:a.rawMedian,base:a.base,piso:f.id};}
+ return e;
+}
+const ramp=(x,a,b)=>Number.isFinite(x)?Math.max(0,Math.min(1,(x-a)/(b-a))):0;
+const mixNota=(nota,notaF,m)=>m&&Number.isFinite(nota)&&Number.isFinite(notaF)?nota+ramp(notaF,m.de,m.ate)*(notaF-nota):nota;
+const MIXED=new WeakMap(),MIXLISTS=new WeakMap();
+function mixedRow(r,m=NEIGHBORS.mixNota){
+ if(!m||r.mega)return r;const nota=mixNota(r.nota,r.notaF,m);if(nota===r.nota)return r;
+ let c=MIXED.get(r);if(!c||c.m!==m){const row=Object.create(r);row.nota=nota;row.forma=r;c={m,row};MIXED.set(r,c);}
+ return c.row;
+}
+function mixedLists(rows,m){
+ let c=MIXLISTS.get(rows);if(!c||c.n!==rows.length||c.m!==m){c={n:rows.length,m,list:rows.map(r=>mixedRow(r,m)),tem:rows.some(r=>Number.isFinite(r.notaF))};MIXLISTS.set(rows,c);}
+ return c;
+}
+const mixedRows=(rows,m=NEIGHBORS.mixNota)=>m?mixedLists(rows,m).list:rows;
+const mixApplies=(shiny,cfg=NEIGHBORS)=>!!cfg.mixNota&&(!cfg.mixNota.soShiny||shiny===true);
+function requoted(rows,shiny,quoteNow){
+ const z=quoteNow(B.Z_FRAGMENT),a=quoteNow(B.AOE_FRAGMENT),s=quoteNow(shiny?MEGA_SHINY:MEGA);
+ return rows.map(r=>{
+  if(!(r.zmove||r.aoe||r.mega)||r.zmove&&z==null||r.aoe&&a==null||r.mega&&s==null)return r;
+  const addons=PER_ADDON*((r.zmove?z:0)+(r.aoe?a:0)+(r.mega?s:0)),base=Math.max(MIN_PRICE,r.price-addons),row=Object.create(r);
+  row.addons=addons;row.base=base;row.logBase=Math.log(base);row.forma=r;return row;
+ });
+}
+function priceTarget(central,target,rows,{p=target?.ficha?{...target.ficha,speciesId:target.speciesId,refino:{}}:null,rowsMix,fitMix,quoteNow,...opts}={}){
+ if(!target)return null;
+ const cfg=opts.cfg||NEIGHBORS,m=cfg.mixNota,mq=cfg.megaQuoteNow;
+ if(mq&&target.mega&&(!mq.soShiny||target.shiny)&&typeof quoteNow==='function'){
+  const same=rows.filter(r=>r.shiny===target.shiny),L=requoted(same,target.shiny,quoteNow),stone=quoteNow(target.shiny?MEGA_SHINY:MEGA),megaUnit=opts.megaUnit||(()=>0);
+  const e=neighbors(target,L,{...opts,fit:opts.fit||marketFit(same),megaUnit:(shiny,at)=>shiny===target.shiny&&stone!=null?stone:megaUnit(shiny,at)});
+  return e&&{...e,influence:e.influence.map(i=>i.r.forma?{...i,r:i.r.forma}:i)};
+ }
+ const forms=p?earlierForms(central,p,target):[];
+ const world=m&&p&&!target.mega&&mixApplies(target.shiny,cfg)?rowsMix?{list:rowsMix,tem:true}:mixedLists(rows,m):null;
+ if(!world?.tem)return withFloor(neighbors(target,rows,opts),forms,f=>neighbors({...f,at:target.at},rows,opts));
+ const nf=Number.isFinite(target.notaF)?target.notaF:typeof central.nota==='function'?central.nota(target.family,p):null,notaF=Number.isFinite(nf)?nf:null;
+ const total=earlierForms(central,{...p,speciesId:target.family},target).length,left=Math.max(0,total-forms.length),fr=left&&total?left/total:0,pre=left>0;
+ const L=world.list,oM={...opts,fit:rowsMix?fitMix:fitOf(L,target.shiny)};
+ let e=pre?neighbors({...target,nota:mixNota(target.nota,notaF,m)},L,oM):neighbors(target,rows,opts);
+ if(e&&pre)e={...e,misturada:true,influence:e.influence.map(i=>i.r.forma?{...i,r:i.r.forma}:i)};
+ e=withFloor(e,forms.map(f=>({...f,target:{...f.target,nota:mixNota(f.target.nota,notaF,m)}})),f=>neighbors({...f,at:target.at},L,oM));
+ const l=pre?ramp(notaF,m.meioDe,m.ate)*(1-fr):0;
+ if(e&&l>0){
+  const eF=neighbors({...target,nota:notaF},rows,opts),ad=opts.addons||0,b0=Math.max(1,e.median-ad),bF=eF?Math.max(1,eF.median-ad):0;
+  if(bF>b0){const k=Math.exp((1-l)*Math.log(b0)+l*Math.log(bF))/b0,f=x=>Math.max(MIN_PRICE,Math.round((x-ad)*k+ad));e={...e,low:f(e.low),median:f(e.median),high:f(e.high),rawMedian:f(e.rawMedian),base:e.base*k,meio:true};}
+ }
  return e;
 }
 const MODEL={k:5,variant:'curve'};
@@ -198,10 +253,11 @@ function priceSheet(central,sheet,{rows,itemPrices=[],currentItems={},now=Date.n
  const p={speciesId,level:sheet.level,potencia:sheet.potencia,quality:sheet.quality,shiny:sheet.shiny===true,ivs:sheet.ivs,tmElemental:sheet.tmElemental||null,tmAoe:sheet.tmAoe===true,refino:{}},target=describe(central,p);
  if(!target)throw Error('Não foi possível calcular o PvE desta ficha.');
  const quote=itemQuotes(itemPrices),parts=target.addons.map(a=>{const current=Number(currentItems?.[a.id]),unit=current>0?current:quote(a.id,now);return {id:a.id,label:a.label,quantity:a.quantity,unit:unit??null,quote:quote(a.id,now)??null,total:unit!=null?Math.round(unit*a.quantity):null};});
- const known=parts.reduce((s,p)=>s+(p.total||0),0),typesOf=id=>central.species.get(id)?.t||[],megaUnit=(shiny,at)=>quote(shiny?MEGA_SHINY:MEGA,at)??0;
- const nota=Number(sheet.nota),fit=fitOf(rows,target.shiny),b=correcao?biasFor(correcao,target.shiny):bias;
- const opts={addons:known,typesOf,megaUnit,fit,...(Number.isFinite(b)?{bias:b}:{})};
- const notaT=Number.isFinite(nota)&&sheet.nota!=null?nota:null,priceAt=(q,t)=>withFloor(neighbors({...t,at:now,nota:notaT},rows,opts),earlierForms(central,q,t),f=>neighbors({...f,at:now},rows,opts));
+ const known=parts.reduce((s,p)=>s+(p.total||0),0),typesOf=id=>central.species.get(id)?.t||[],megaUnit=megaUnitOf(quote);
+ const nota=Number(sheet.nota),fit=fitOf(rows,target.shiny),b=correcao?biasFor(correcao,target.shiny,notaOf({...target,nota:Number.isFinite(nota)&&sheet.nota!=null?nota:null})):bias;
+ const quoteNow=id=>{const current=Number(currentItems?.[id]);return current>0?current:quote(id,now);};
+ const opts={addons:known,typesOf,megaUnit,fit,quoteNow,prior:priorFor(correcao,target),...(Number.isFinite(b)?{bias:b}:{})};
+ const notaT=Number.isFinite(nota)&&sheet.nota!=null?nota:null,priceAt=(q,t)=>priceTarget(central,{...t,at:now,nota:notaT},rows,{...opts,p:q});
  let e=priceAt(p,target);
  if(e&&minLevel>0&&minLevel<target.level)for(const level of [minLevel,...LEVEL_STEPS.filter(l=>l>minLevel&&l<target.level)]){
   const q={...p,level},t=describe(central,q),a=t&&priceAt(q,t);
@@ -212,10 +268,11 @@ function priceSheet(central,sheet,{rows,itemPrices=[],currentItems={},now=Date.n
  if(!e)return {...result,available:false};
  const comps=e.influence.map(({r,share,closeness})=>({share,closeness:Math.round(closeness*1000)/1000,at:r.at,price:r.price,base:Math.round(r.base),level:r.level,pve:Math.round(r.pve),nota:r.nota??null,speciesId:r.speciesId,name:r.name,shiny:r.shiny,uncertain:r.uncertain===true,refined:r.refined===true,zmove:r.zmove===true,aoe:r.aoe===true,acertou:typeof r.acertou==='boolean'?r.acertou:null,types:central.species.get(r.speciesId)?.t||[]}));
  const drop=dropLevel(central,rows,speciesId),top=rows.reduce((m,r)=>r.shiny===target.shiny&&r.level>m?r.level:m,target.level),from=Math.min(target.level,drop);
- const levels=[...new Set([...LEVEL_STEPS.filter(l=>l>from&&l<=top),from,target.level])].sort((a,b)=>a-b),here=fit.level(Math.log(target.level));
- const byLevel=levels.map(level=>{const k=Math.exp(fit.level(Math.log(level))-here),p=x=>Math.max(MIN_PRICE,Math.round(x*k+known));return {level,low:p(e.low-known),median:p(e.base),high:p(e.high-known),current:level===target.level,drop:level===drop};});
+ const levels=[...new Set([...LEVEL_STEPS.filter(l=>l>from&&l<=top),from,target.level])].sort((a,b)=>a-b);
+ const fitL=e.misturada?fitOf(mixedRows(rows),target.shiny):fit,here=fitL.level(Math.log(target.level));
+ const byLevel=levels.map(level=>{const k=Math.exp(fitL.level(Math.log(level))-here),p=x=>Math.max(MIN_PRICE,Math.round(x*k+known));return {level,low:p(e.low-known),median:p(e.base),high:p(e.high-known),current:level===target.level,drop:level===drop};});
  return {...result,available:true,low:e.low,median:e.median,high:e.high,byLevel,dropLevel:drop,base:Math.round(e.base),weight:e.weight,familyCount:e.familyCount,marketCount:e.marketCount,uncertain:e.uncertain,confidence:e.confidence,correcao:Number.isFinite(b)?b:null,comps,
   piso:e.piso!=null?{speciesId:e.piso,name:central.species.get(e.piso)?.n||''}:null,pisoNivel:e.pisoNivel??null};
 }
-root.PokeIdlePvePricing={earlierForms,withFloor,describe,biasFor,prepare,estimate,neighbors,marketFit,confidence,priceSheet,pav,at,itemQuotes,day,MEGA,MEGA_SHINY,MODEL,NEIGHBORS,CONFIDENCE};
+root.PokeIdlePvePricing={quoteNowOf,priceTarget,mixedRows,mixedRow,mixNota,mixApplies,biasBand,notaOf,megaUnitOf,priorFor,earlierForms,withFloor,describe,biasFor,prepare,estimate,neighbors,marketFit,confidence,priceSheet,pav,at,itemQuotes,day,MEGA,MEGA_SHINY,MODEL,NEIGHBORS,CONFIDENCE};
 })(window);
