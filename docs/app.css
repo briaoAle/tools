@@ -750,7 +750,7 @@ dialog.convite.folha{left:8px;right:8px;bottom:8px;width:auto}
 .minitab .mt{aspect-ratio:1.15;border-radius:3px;background:var(--side-me);border:1px solid var(--box);display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0}
 .minitab .mt.fora{background:none;border-color:transparent}.minitab .mt.frente{box-shadow:inset 0 2px 0 -1px var(--warning)}
 .minitab .sprite.mini{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.poscard .posnum{flex-direction:row;flex-wrap:wrap;gap:0 12px}
+.poscard .posnum{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 12px}
 .posicoes button.usar{padding:4px 10px;font-size:13px;font-weight:600;color:var(--text);background:var(--raised);border:1px solid var(--button-line);border-radius:6px}.posicoes button.usar.aqui{color:var(--ok);opacity:1;border-color:transparent;background:none}
 .poscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:8px}
 .poscard{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.poscard h4{margin:0;font-size:15px}.poscard .usar{align-self:flex-start;margin-top:6px}
