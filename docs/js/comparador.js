@@ -18,9 +18,22 @@
  // Fitas (Histórico simulador, 03/12/2026): lutas do Ranqueado gravadas, vindas no link (#fitas=…). Cada Fita é um
  // adversário, com o time e a Formação reais daquela luta. O modo só existe quando o link traz Fitas.
  let fitas=null,fonte='faixa';
- const naFaixa=()=>fonte==='fitas'&&fitas?fitas.map((f,a)=>({j:f.j,a})):(adversarios?.jogadores||[]).map((j,a)=>({j,a})).filter(x=>x.j.posicao>=faixa.de&&x.j.posicao<=faixa.ate);
+ // Você fora da faixa (04/12/2026): o seu próprio time não entra na simulação contra a faixa. O Simulador reconhece você
+ // pelo nick (quando o time foi puxado pelo nick) ou por um Pokémon idêntico ao de alguém da faixa (espécie, IVs,
+ // qualidade e shiny), que é o caso de quem cola as fichas.
+ const assinatura=pk=>`${pk.especie}|${pk.ivs.join('_')}|${pk.qualidade}|${pk.shiny?1:0}`;
+ let euCache=null;
+ function euNaLista(){
+  if(!adversarios)return new Set();
+  const meus=lados[0].pecas.map(p=>assinatura(p.pk)),nick=String(lados[0].jogador||'').toLowerCase(),k=meus.join(';')+'|'+nick+'|'+adversarios.lidoEm;
+  if(euCache?.k!==k){const tenho=new Set(meus);euCache={k,nicks:new Set(adversarios.jogadores.filter(j=>nick&&j.nick.toLowerCase()===nick||j.time.some(pk=>tenho.has(assinatura(pk)))).map(j=>j.nick))};}
+  return euCache.nicks;
+ }
+ // Quem saiu da faixa por ser o seu time (para a nota do resultado).
+ const foraDaFaixa=()=>fonte==='fitas'||!adversarios?[]:adversarios.jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate&&euNaLista().has(j.nick));
+ const naFaixa=()=>{if(fonte==='fitas'&&fitas)return fitas.map((f,a)=>({j:f.j,a}));const eu=euNaLista();return (adversarios?.jogadores||[]).map((j,a)=>({j,a})).filter(x=>x.j.posicao>=faixa.de&&x.j.posicao<=faixa.ate&&!eu.has(x.j.nick));};
  // Contra quem o modo 'top' joga: a faixa do ranking ou as Fitas (rot, frase, de2 e a chave k).
- function alvo(){if(fonte==='fitas'&&fitas){const n=fitas.length;return {rot:`${n} ${n===1?'Fita':'Fitas'}`,frase:n===1?'o adversário da Fita':`os adversários das ${n} Fitas`,de2:'das Fitas',fitas:true,k:'fitas'};}return {...faixa,k:`${faixa.de}-${faixa.ate}`};}
+ function alvo(){if(fonte==='fitas'&&fitas){const n=fitas.length;return {rot:`${n} ${n===1?'Fita':'Fitas'}`,frase:n===1?'o adversário da Fita':`os adversários das ${n} Fitas`,de2:'das Fitas',fitas:true,k:'fitas'};}const fora=foraDaFaixa();return {...faixa,k:`${faixa.de}-${faixa.ate}`+(fora.length?'-sem-'+fora.map(j=>j.nick).join(','):'')};}
  const dataFita=ms=>{const d=new Date(ms);return `${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;};
  // Modo da simulação: 'adv' (o adversário do tabuleiro) ou 'top' (cada um dos times do top 100).
  let modoSim='adv',ultimoTop=null,topVersao=0,topMais=false;
@@ -152,7 +165,9 @@
    if(outra)outra.casa=p.casa;p.casa=casa;aviso('');atualizar();return;
   }
   if(quem){abrirFicha(quem.lado,quem.i,'pk',origemEl);return;}
-  if(lado!==0)return;
+  // Casa vazia do adversário (04/12/2026): abre o Adicionar também, para montar com fichas coladas o time de quem não
+  // está no top 100. Só no modo de um adversário; contra a faixa ou as Fitas o tabuleiro de cima não é editado.
+  if(lado===1){if(modoSim==='top')return;if(lados[1].pecas.length>=MAX_TIME)aviso(`O adversário já tem ${MAX_TIME} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:1,casa},origemEl);return;}
   if(lados[0].pecas.length>=MAX_SEU)aviso(`Já são ${MAX_SEU} Pokémon. Tire um para adicionar outro.`);else abrirDialogo({tipo:'novo',lado:0,casa:noCampo(0).length<MAX_TIME?casa:null},origemEl);
  }
  // Setas: andam pelas casas do tabuleiro (uma só casa entra no Tab).
@@ -371,10 +386,11 @@
   dlgAlvo=alvo;$('dlg-erro').hidden=true;$('dlg-texto').value='';$('dlg-busca').value='';
   $('dlg-titulo').textContent=alvo.tipo==='cand'?'Adicionar Candidato':alvo.tipo==='trocar'?'Trocar Pokémon':'Adicionar Pokémon';
   $('dlg-ok').textContent=alvo.tipo==='trocar'?'Trocar':'Adicionar';
-  // A lista do top 100 só para trocar um Pokémon do adversário; o seu lado vem pelas fichas coladas (02/12/2026).
+  // A lista do top 100 só para o lado do adversário; o seu lado vem pelas fichas coladas (02/12/2026). Ao adicionar numa
+  // casa vazia do adversário, o diálogo abre na ficha colada (04/12/2026); a lista continua no seletor.
   const comLista=alvo.lado===1&&!!adversarios;$('dlg-modo-lista').parentElement.hidden=!comLista;
-  $('dlg-ficha-dica').hidden=alvo.tipo!=='novo';
-  modo(comLista?'lista':'ficha');listar();mostrar('dlg',origemEl);
+  $('dlg-ficha-dica').hidden=alvo.tipo!=='novo';$('dlg-ficha-dica').textContent=`Dá para colar várias fichas seguidas: cada uma entra no ${alvo.lado===1?'time adversário':'seu time'}.`;
+  modo(comLista&&alvo.tipo!=='novo'?'lista':'ficha');listar();mostrar('dlg',origemEl);
  }
  function modo(m){dlgModo=m;$('dlg-lista').hidden=m!=='lista';$('dlg-ficha').hidden=m!=='ficha';$('dlg-modo-lista').setAttribute('aria-pressed',String(m==='lista'));$('dlg-modo-ficha').setAttribute('aria-pressed',String(m==='ficha'));}
  function listar(){
@@ -409,15 +425,15 @@
   return inicios.map((ini,k)=>linhas.slice(k?ini:0,inicios[k+1]??linhas.length).join('\n'));
  }
  function confirmarVarias(fichas){
-  const ps=lados[0].pecas,vagas=MAX_SEU-ps.length,erros=[],novos=[];
+  const lado=dlgAlvo?.lado===1?1:0,maximo=maxLado(lado),ps=lados[lado].pecas,vagas=maximo-ps.length,erros=[],novos=[];
   fichas.forEach((t,k)=>{const r=daFicha(t);if(r.erro)erros.push(`ficha ${k+1}: ${r.erro}`);else novos.push(r.pk);});
   if(!novos.length){mostrarErro(erros.join(' '));return;}
-  if(vagas<=0){mostrarErro(`Já são ${MAX_SEU} Pokémon.`);return;}
+  if(vagas<=0){mostrarErro(`Já são ${maximo} Pokémon.`);return;}
   if(ps.length)guardarDesfazer(`${Math.min(novos.length,vagas)} Pokémon adicionados das fichas.`);
   for(const pk of novos.slice(0,vagas))ps.push({pk,cand:null,casa:null});
-  lados[0].jogador=null;
-  const sobra=novos.length-vagas,partes=[`${Math.min(novos.length,vagas)} adicionados`];if(sobra>0)partes.push(`${sobra} não couberam (máximo ${MAX_SEU})`);if(erros.length)partes.push(`${erros.length} com erro: ${erros.join(' ')}`);
-  mostrar('p-vazio');automatica(0);aviso(partes.join(' · ')+'.');
+  lados[lado].jogador=null;
+  const sobra=novos.length-vagas,partes=[`${Math.min(novos.length,vagas)} adicionados`];if(sobra>0)partes.push(`${sobra} não couberam (máximo ${maximo})`);if(erros.length)partes.push(`${erros.length} com erro: ${erros.join(' ')}`);
+  mostrar('p-vazio');automatica(lado);aviso(partes.join(' · ')+'.');
  }
  function mostrarErro(t){const e=$('dlg-erro');e.textContent=t;e.hidden=false;}
 
@@ -705,7 +721,7 @@
   fim();
  }
 
- function mostrarAba(aba){for(const [a,m] of [['aba-sim','cmp-sim'],['aba-fraq','fraq']]){$(a).setAttribute('aria-pressed',String(a===aba));$(m).hidden=a!==aba;}desenharFraquezas();}
+ function mostrarAba(aba){for(const [a,m] of [['aba-sim','cmp-sim'],['aba-fraq','fraq'],['aba-pos','posicoes']]){$(a).setAttribute('aria-pressed',String(a===aba));$(m).hidden=a!==aba;}desenharFraquezas();}
  // ---- Melhor posição (02/12/2026): as casas dos seus 5 do tabuleiro que mais vencem no motor contra o que está no
  // seletor (o adversário, ou os times do top 100), pela busca de js/melhor-posicao.js, em vários workers ao mesmo tempo.
  // Muda o tabuleiro direto, com Desfazer. O seu Candidato (A/B) não entra: a busca usa o titular.
@@ -721,6 +737,7 @@
   if(!simulando)$('simular').disabled=!pronto();botaoBusca();
   if(texto)buscaInfo={texto,fraq,chave:chaveAtual()};
   if(animar)transicao(()=>{mostrarAba('aba-sim');redesenharCard();});else redesenharCard();
+  desenharPosicoes();
  }
  // A linha embaixo da régua: só vale para o confronto e o modo em que foi escrita.
  function linhaBusca(){
@@ -766,9 +783,145 @@
   else if(ultimo&&ultimo.chave+'|adv'===chaveAntes){const x=ultimo.resultados[0];return x.vitoriasA/x.lutas;}
   return r.antes;
  }
- async function melhorPosicao(){
+ // ---- Posições (04/12/2026): contra a faixa ou as Fitas, a Melhor posição não troca mais o tabuleiro sozinha. Ela traz
+ // até 3 posições além da atual, escolhidas por critérios diferentes (maior média, vence mais adversários, menos
+ // confrontos ruins), mede cada uma contra cada adversário e mostra um cartão por posição, na aba "Posições"; a pessoa
+ // escolhe e clica em "Usar esta". O resultado fica guardado no navegador e vale enquanto o time, a
+ // faixa (ou as Fitas) e a leitura dos adversários forem os mesmos.
+ const CHAVE_POSICOES='simulador-posicoes-v1',LUTAS_POSICOES=1000;
+ let posicoes=null;
+ const resumoTexto=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0;}return x.toString(16);};
+ const chavePosicoes=()=>[noCampo(0).map(p=>codPk(p.pk)).join('!'),alvo().k,fonte==='fitas'?resumoTexto(codFitas()):String(adversarios?.lidoEm||'')].join('|');
+ function guardarPosicoes(){try{if(posicoes)localStorage.setItem(CHAVE_POSICOES,JSON.stringify(posicoes));else localStorage.removeItem(CHAVE_POSICOES);}catch{}}
+ function lerPosicoes(){try{const p=JSON.parse(localStorage.getItem(CHAVE_POSICOES));if(p&&typeof p.chave==='string'&&Array.isArray(p.pos)&&Array.isArray(p.advs)&&p.pos.every(x=>Array.isArray(x.casas)&&Array.isArray(x.taxas)&&x.taxas.length===p.advs.length))posicoes=p;}catch{}}
+ // A taxa de vitória contra cada adversário, a partir dos pontos luta a luta (a luta i foi contra o (inicio+i) % nB).
+ function porAdversario(pl,inicio,nB){const v=new Float64Array(nB),q=new Uint32Array(nB);for(let i=0;i<pl.length;i++){const a=(inicio+i)%nB;v[a]+=pl[i];q[a]++;}return Array.from(v,(x,a)=>q[a]?x/q[a]:0);}
+ // Média, quantos adversários vence (mais de 50%) e a média dos 10% piores confrontos.
+ function medidas(t){const o=[...t].sort((a,b)=>a-b),k=Math.max(1,Math.ceil(t.length*.1)),m=Math.max(1,Math.ceil(t.length*.5)),md=l=>l.reduce((s,x)=>s+x,0)/l.length;return {media:md(t),vence:t.filter(x=>x>.5).length,pior:md(o.slice(0,k)),piorMetade:md(o.slice(0,m))};}
+ // As candidatas saem das finalistas da busca: as duas melhores em cada critério na peneira (poucas lutas por
+ // adversário), mais a posição que a busca confirmou. Depois elas jogam uma etapa intermediária e só então são escolhidas
+ // as três: a de maior média, a que vence mais adversários entre as que sobram e a de menos confrontos ruins entre as que
+ // sobram. Os nomes são neutros ("Posição 1, 2, 3"): quem é a melhor em cada número aparece destacado na comparação,
+ // medido na etapa precisa. (Antes cada posição levava o nome do critério da peneira, e o número medido podia desmentir.)
+ const ORDENS=[(a,b)=>b.media-a.media,(a,b)=>b.vence-a.vence||b.media-a.media,(a,b)=>b.pior-a.pior||b.piorMetade-a.piorMetade||b.media-a.media];
+ // Pontos de partida da busca contra a faixa (04/12/2026): partindo só da posição atual, a busca anda de vizinha em
+ // vizinha e só acha posições parecidas. Ela roda também a partir da posição automática do Simulador (por papel), da
+ // automática do jogo (por alcance) e da atual espelhada; as repetidas saem.
+ function pontosDePartida(campo,inicial){
+  const bases=campo.map(p=>especie(p.pk).b),ch=x=>x.join(','),lista=[inicial];
+  const poe=k=>{if(Array.isArray(k)&&k.length===inicial.length&&k.every(Number.isInteger)&&new Set(k).size===k.length&&!lista.some(x=>ch(x)===ch(k)))lista.push(k);};
+  try{poe(T.posicionar(campo.map(()=>null),bases));}catch{}
+  try{poe(T.automaticas(campo.map(()=>null),bases.map(T.alcance)));}catch{}
+  poe(inicial.map(k=>{const q=T.CASAS[k],f=T.FILEIRAS[q.fileira];return T.CASAS.findIndex(x=>x.fileira===q.fileira&&x.cx===f.de+f.ate-q.cx);}));
+  return lista;
+ }
+ // De cada busca: o ponto de partida, a posição que ela confirmou e a melhor finalista em cada critério.
+ function candidatasDaBusca(rs,inicial,nB){
+  const ch=x=>x.join(','),lista=[],poe=k=>{if(k&&ch(k)!==ch(inicial)&&!lista.some(x=>ch(x.casas)===ch(k)))lista.push({casas:k});};
+  for(const {partida,r} of rs){
+   poe(partida);if(r.melhorou)poe(r.casas);
+   const fin=(r.finalistas||[]).map(f=>({casas:f.casas,...medidas(porAdversario(f.pl,f.inicio,nB))}));
+   for(const ordem of ORDENS)poe([...fin].sort(ordem)[0]?.casas);
+  }
+  return lista;
+ }
+ // Das candidatas já medidas (cada uma com as taxas por adversário), as três: uma por critério, sem repetir. Duas
+ // posições com um Pokémon uma casa para o lado costumam dar o mesmo resultado contra todo mundo: só entra a candidata
+ // que muda pelo menos um confronto em 10 pontos ou mais em relação à atual e a cada uma das já escolhidas (as lutas têm
+ // os mesmos sorteios, então posições equivalentes dão números iguais, não parecidos por acaso).
+ const DIFERENCA_MINIMA=.1;
+ const mesmoResultado=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<DIFERENCA_MINIMA);
+ function tresPosicoes(cands,atual){
+  const resto=cands.map(x=>({...x,...medidas(x.taxas)})),saida=[],fixas=[atual];
+  for(const ordem of ORDENS){resto.sort(ordem);const i=resto.findIndex(x=>!fixas.some(t=>mesmoResultado(x.taxas,t)));if(i<0)continue;const [p]=resto.splice(i,1);saida.push(p);fixas.push(p.taxas);}
+  return saida;
+ }
+ // Cada posição joga N lutas contra cada adversário, todas com os mesmos sorteios, repartidas entre os workers.
+ function medirPosicoes(b,lista,nB,N,aoProgresso){
+  const partes=Math.min(N,Math.max(1,b.ws.length*2)),porParte=Math.ceil(N/partes),tarefas=[];
+  lista.forEach((p,i)=>{for(let k=0,feito=0;feito<N;k++,feito+=porParte)tarefas.push({i,inicio:5e8+k*porParte*nB,n:Math.min(porParte,N-feito)*nB});});
+  const soma=lista.map(()=>({v:new Float64Array(nB),q:new Uint32Array(nB)}));let prox=0,feitas=0,seq=5e6;
+  return new Promise((ok,falha)=>{
+   const manda=w=>{if(b.parado||busca!==b)return falha(Error('parado'));if(prox>=tarefas.length)return;const t=tarefas[prox++],id=++seq;
+    w.onmessage=e=>{const d=e.data||{};if(d.id!==id)return;if(d.t!=='avaliado')return falha(Error(d.msg||'erro'));
+     const pl=d.r[0].pl,s=soma[t.i];for(let k=0;k<pl.length;k++){const a=(t.inicio+k)%nB;s.v[a]+=pl[k];s.q[a]++;}
+     aoProgresso(++feitas/tarefas.length);if(feitas===tarefas.length)ok(soma.map(x=>Array.from(x.v,(y,a)=>x.q[a]?y/x.q[a]:0)));else manda(w);};
+    w.postMessage({t:'avaliar',id,cands:[lista[t.i].casas],n:t.n,inicio:t.inicio,placar:true});};
+   b.ws.forEach(manda);});
+ }
+ async function concluirPosicoes(b,rs,{inicial,nB,chave,mostra}){
+  const N=Math.min(LUTAS_TOP,LUTAS_POSICOES),N1=Math.min(N,100),fx=naFaixa(),cands=candidatasDaBusca(rs,inicial,nB);
+  let lista=[{rot:'Atual',casas:inicial}],taxas;
+  try{
+   // Etapa intermediária: as candidatas com N1 lutas por adversário, para escolher as três.
+   if(cands.length){const t1=await medirPosicoes(b,[{casas:inicial},...cands],nB,N1,f=>mostra(.6+.1*f,'Escolhendo as posições'));if(busca!==b)return;
+    lista=lista.concat(tresPosicoes(cands.map((x,i)=>({casas:x.casas,taxas:t1[i+1]})),t1[0]).map(x=>({casas:x.casas})));}
+   taxas=await medirPosicoes(b,lista,nB,N,f=>mostra(.7+.3*f,'Medindo cada posição contra cada adversário'));
+  }catch{if(busca===b&&!b.parado)fimDaBusca('A busca falhou. Tente de novo.');return;}
+  if(busca!==b)return;
+  // As novas em ordem de média (medida agora), com nomes neutros.
+  {const novas=lista.slice(1).map((p,i)=>({p,t:taxas[i+1],m:medidas(taxas[i+1]).media})).sort((x,y)=>y.m-x.m);
+   lista=[lista[0],...novas.map((x,i)=>({rot:`Posição ${i+1}`,casas:x.p.casas}))];taxas=[taxas[0],...novas.map(x=>x.t)];}
+  posicoes={chave,em:Date.now(),lutas:N,candidatas:cands.length,partidas:rs.length,advs:fx.map(x=>({nick:x.j.nick,posicao:x.j.posicao??null,em:fonte==='fitas'?fitas[x.a]?.em??null:null})),
+   pos:lista.map((p,i)=>({rot:p.rot,casas:p.casas,taxas:taxas[i].map(x=>Math.round(x*1000)/1000),...medidas(taxas[i])}))};
+  guardarPosicoes();
+  const v=posicoes.pos[0].media,quem=fonte==='fitas'?'os adversários das Fitas':'os times da faixa';
+  if(lista.length===1&&cands.length&&v>=.2)fimDaBusca('A busca não achou posição com resultado diferente da sua contra estes adversários.');
+  else if(lista.length>1)fimDaBusca(`${lista.length-1} ${lista.length===2?'posição nova':'posições novas'} para comparar, na aba Posições. Nada mudou no tabuleiro.`);
+  if(lista.length>1&&busca===null)transicao(()=>mostrarAba('aba-pos'));
+  else if(v<.01)fimDaBusca(`Nenhuma posição fez o seu time vencer ${quem}. O que pesa é a escolha dos Pokémon, não a posição: veja o que trocar em `,true,true);
+  else if(v<.2)fimDaBusca('Sua posição já é a melhor encontrada, mas o seu time vence pouco aqui. Veja o que trocar em ',true,true);
+  else fimDaBusca('Sua posição já é a melhor encontrada.');
+ }
+ // O meio tabuleiro de uma posição (as mesmas casas do tabuleiro grande), com os seus Pokémon.
+ function miniTabuleiro(casas){
+  const g=el('div','minitab'),campo=noCampo(0),porCasa=new Map(casas.map((k,i)=>[k,campo[i]]));
+  for(let f=0;f<5;f++)for(let col=0;col<8;col++){const k=T.CASAS.findIndex(x=>x.fileira===f&&x.cx-11===col);if(k<0){g.append(el('span','mt fora'));continue;}
+   const t=el('span','mt'+(f===0?' frente':'')),p=porCasa.get(k);if(p){t.classList.add('tem');t.append(sprite(p.pk,'sprite mini'));t.title=nomeDe(p.pk);}g.append(t);}
+  g.setAttribute('role','img');g.setAttribute('aria-label','Posição: '+casas.map((k,i)=>`${campo[i]?nomeDe(campo[i].pk):'?'} na fileira ${(T.CASAS[k]?.fileira??0)+1}`).join(', '));
+  return g;
+ }
+ function usarPosicao(i){
+  if(busca||simulando||!posicoes)return;const campo=noCampo(0),p=posicoes.pos[i];if(!p||campo.length!==p.casas.length)return;
+  const antes=retratos(),agora=campo.map(q=>q.casa).join(','),atualNaLista=posicoes.pos.find(x=>x.casas.join(',')===agora);
+  posNova={antes:(atualNaLista||posicoes.pos[0]).media,casas:campo.map(q=>[q,q.casa]),ultimo,ultimoTop,chave:null};
+  campo.forEach((q,k)=>{q.casa=p.casas[k];});posNova.chave=chaveAtual();buscaInfo=null;
+  atualizar();deslizar(antes);simular({semRolar:true});
+ }
+ function desenharPosicoes(){
+  const box=$('posicoes');if(!box)return;
+  const vale=!!posicoes&&modoSim==='top'&&!busca&&posicoes.chave===chavePosicoes()&&noCampo(0).length===posicoes.pos[0].casas.length;
+  // A aba "Posições" só existe enquanto houver posições que valem para o time e os adversários de agora.
+  $('aba-pos').hidden=!vale;if(!vale&&$('aba-pos').getAttribute('aria-pressed')==='true')mostrarAba('aba-sim');
+  box.replaceChildren();if(!vale)return;
+  const P=posicoes,n=P.advs.length,mg=1.96*Math.sqrt(.25/P.lutas),noTab=noCampo(0).map(p=>p.casa).join(','),d=new Date(P.em);
+  const cls=x=>x-mg>.5?'fbom':x+mg<.5?'fruim':null,por=x=>`${pct.format(x*100)}%`,quem=a=>a.posicao?`${a.posicao}º ${a.nick}`:a.em?`${a.nick} · ${dataFita(a.em)}`:a.nick;
+  box.append(el('h3',null,'Posições para comparar'));
+  const nota=el('p','muted small',`Calculadas em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${inteiro.format(P.lutas)} lutas contra cada adversário · `),ref=el('button','link','Refazer');
+  ref.type='button';ref.addEventListener('click',()=>melhorPosicao(true));nota.append(ref);box.append(nota);
+  // Menos de três posições novas: a busca testou outras, mas elas davam o mesmo resultado contra todos os adversários.
+  if(P.pos.length<4&&P.candidatas>P.pos.length-1)box.append(el('p','muted small',`A busca partiu de ${P.partidas||1} ${(P.partidas||1)===1?'posição':'posições'} e testou ${P.candidatas} candidatas; as que ficaram de fora davam o mesmo resultado que estas contra todos os adversários (diferença menor que 10 pontos em cada confronto).`));
+  const usar=(i,p)=>{const aqui=p.casas.join(',')===noTab,b=el('button',aqui?'usar aqui':'usar',aqui?'No tabuleiro':'Usar esta');b.type='button';b.disabled=aqui;if(!aqui)b.addEventListener('click',()=>usarPosicao(i));return b;};
+  // Os três números de cada posição; o melhor de cada número entre as posições fica destacado (quando não é empate geral).
+  const topo3=['media','vence','pior'].map(k=>{const v=P.pos.map(p=>p[k]),mx=Math.max(...v);return v.every(x=>x===mx)?null:mx;});
+  const numeros=p=>{const d=el('div','posnum'),linha=(k,i,texto)=>{const s=el('span',p[k]===topo3[i]?'num melhor':'num',texto);if(p[k]===topo3[i])s.title='O melhor entre as posições';d.append(s);};
+   linha('media',0,`${por(p.media)} de média`);linha('vence',1,`vence ${p.vence} de ${n}`);linha('pior',2,`10% piores: ${por(p.pior)}`);return d;};
+  {
+   const g=el('div','poscards');
+   P.pos.forEach((p,i)=>{const cd=el('div','poscard');cd.append(el('h4',null,p.rot),miniTabuleiro(p.casas),numeros(p));
+    const ord=P.advs.map((a,k)=>({a,x:p.taxas[k]})).sort((x,y)=>x.x-y.x),lista=el('ol','posadv');
+    const linha=o=>{const li=el('li');li.append(el('span','pnome',quem(o.a)),el('span',cls(o.x),por(o.x)));return li;};
+    cd.append(el('p','muted small','Piores confrontos'));ord.slice(0,5).forEach(o=>lista.append(linha(o)));cd.append(lista);
+    if(ord.length>5){const dt=el('details','postodos'),sm=el('summary',null,'Mostrar mais'),l2=el('ol','posadv');ord.slice(5).forEach(o=>l2.append(linha(o)));dt.append(l2,sm);dt.addEventListener('toggle',()=>{sm.textContent=dt.open?'Mostrar menos':'Mostrar mais';});cd.append(dt);}
+    cd.append(usar(i,p));g.append(cd);});
+   box.append(g);
+  }
+ }
+ async function melhorPosicao(forcar){
   if(busca||simulando||!pronto())return;
-  const campo=noCampo(0),top=modoSim==='top',inicial=campo.map(p=>p.casa);
+  // Posições já calculadas para este time contra estes adversários: mostra as guardadas (o "Refazer" força a busca).
+  if(forcar!==true&&modoSim==='top'&&posicoes&&posicoes.chave===chavePosicoes()&&!$('aba-pos').hidden){transicao(()=>mostrarAba('aba-pos'));if(innerWidth<821)$('posicoes').scrollIntoView({block:'start'});return;}
+  const campo=noCampo(0),top=modoSim==='top',inicial=campo.map(p=>p.casa),chavePos=top?chavePosicoes():null;
   const base=campo.map(p=>praLuta(p.pk,null)),bs=top?naFaixa().map(x=>timeDoTop(x.j)):[lados[1].pecas.map(p=>praLuta(p.pk,p.casa))];
   const chaveAntes=chaveAtual(),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||2)-1));
   const b=busca={parado:false,ws:[],chave:chaveAntes};buscaInfo=null;posNova=null;semAvisoVelho();
@@ -776,14 +929,20 @@
   $('simular').disabled=true;botaoBusca();document.querySelector('.arenasim')?.setAttribute('aria-busy','true');
   avisoSim('');
   // A régua só anda para a frente: a busca para antes das 5 rodadas quando não acha mais nada.
+  const esc=top?.6:1; // contra a faixa, os 40% finais da régua são a medição das posições
   let visto=0;const mostra=(p,texto)=>{visto=Math.max(visto,p);if(busca===b)progressoBusca(visto,`${texto} · ${pct.format(Math.round(visto*100))}% `);};
   transicao(()=>{mostrarAba('aba-sim');mostra(0,'Buscando a melhor posição');});
-  let r;
-  try{r=await PokeIdleMelhorPosicao.buscar({inicial,modo:top?'top':'adv',avaliar:avaliador(b),parar:()=>b.parado||busca!==b,
-   aoProgresso:({fase,rodada,rodadas,feitas,total})=>fase==='confere'?mostra(.92,'Conferindo a posição nova'):mostra(Math.min(.9,(rodada-1+feitas/total)/rodadas*.9),'Buscando a melhor posição')});}
+  const partidas=top?pontosDePartida(campo,inicial):[inicial],rs=[];let r;
+  try{for(let i=0;i<partidas.length;i++){
+   const de=i/partidas.length*esc,larg=esc/partidas.length,texto=partidas.length>1?`Buscando a melhor posição (${i+1} de ${partidas.length})`:'Buscando a melhor posição';
+   r=await PokeIdleMelhorPosicao.buscar({inicial:partidas[i],modo:top?'top':'adv',avaliar:avaliador(b),parar:()=>b.parado||busca!==b,
+    aoProgresso:({fase,rodada,rodadas,feitas,total})=>fase==='confere'?mostra(de+.92*larg,'Conferindo a posição nova'):mostra(de+Math.min(.9,(rodada-1+feitas/total)/rodadas*.9)*larg,texto)});
+   if(busca!==b||!r)return;rs.push({partida:partidas[i],r});}}
   catch{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');return;}
-  if(busca!==b||!r)return;
+  if(busca!==b)return;
   if(chaveAtual()!==chaveAntes){fimDaBusca(null);return;}
+  if(top){await concluirPosicoes(b,rs,{inicial,nB:bs.length,chave:chavePos,mostra});return;}
+  r=rs[0].r;
   // Sem posição melhor (03/12/2026): com vitória perto de zero, o problema é o time, não a posição; com vitória baixa,
   // a posição é a melhor mas o time vence pouco. Os dois apontam para "O que trocar" nas Fraquezas.
   if(!r.melhorou){const v=vitoriasAntes(chaveAntes,r),quem=top?(fonte==='fitas'?'os adversários das Fitas':'os times da faixa'):'este adversário';
@@ -866,14 +1025,15 @@
    tr.append(c1,c2,el('td',cls,`${pct.format(x.pct*100)}%`));if(n>20&&i>=10&&!topMais)tr.hidden=true;tb.append(tr);});
   const w=el('div','cmpscroll');w.append(t);box.append(w);
   if(n>20){const b=el('button','toggle',topMais?'Mostrar menos':`Mostrar mais (${ord.length-10})`);b.type='button';b.setAttribute('aria-expanded',String(topMais));b.addEventListener('click',()=>transicao(()=>{topMais=!topMais;vereditoTop();}));box.append(b);}
-  const conf=el('div','confblock');conf.append(el('p','muted small',deFitas?`${n} ${n===1?'Fita':'Fitas'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · cada adversário na Formação real da Fita.`:`${n} ${n===1?'time':'times'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · adversários na posição automática do Simulador.`));box.append(conf);
+  const conf=el('div','confblock');{const fora=foraDaFaixa();if(fora.length)conf.append(el('p','muted small',`${fora.map(j=>`${j.posicao}º ${j.nick}`).join(' e ')} ${fora.length===1?'ficou':'ficaram'} de fora: é o seu time.`));}
+  conf.append(el('p','muted small',deFitas?`${n} ${n===1?'Fita':'Fitas'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · cada adversário na Formação real da Fita.`:`${n} ${n===1?'time':'times'} · ${inteiro.format(ultimoTop.lutas)} lutas cada · adversários na posição automática do Simulador.`));box.append(conf);
   voltarFoco(k);
  }
  // Uma Fita no tabuleiro: o time do adversário na Formação real daquela luta (Um jogador).
  function carregarFita(a){const f=fitas?.[a];if(!f)return;lados[1].pecas=f.j.time.map((pk,i)=>({pk:doTop(pk,f.nick),cand:null,casa:f.j.casas[i]}));lados[1].jogador=f.nick;if(fichaAberta()&&ficha.lado===1){ficha=null;mostrar('p-vazio');}mudarModo('adv');atualizar();}
  function mudarModo(m){
   if(modoSim===m)return;modoSim=m;$('arena').classList.toggle('modotop',m==='top');
-  $('advnota-texto').textContent=m==='top'?(fonte==='fitas'?'Cada adversário fica na Formação real da Fita.':'Na faixa, cada time fica na posição automática.'):'Você pode mudar o posicionamento do adversário.';
+  $('advnota-texto').textContent=m==='top'?(fonte==='fitas'?'Cada adversário fica na Formação real da Fita.':'Na faixa, cada time fica na posição automática.'):'Para um resultado fiel ao jogo, use a posição real do adversário.';
   transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(m==='top'&&ultimoTop)vereditoTop();else if(m==='adv'&&ultimo)veredito();atualizar();});
  }
  function atualizar(){
@@ -884,6 +1044,7 @@
   $('sim-titulo').textContent=modoSim==='top'?`Seu time × ${alvo().rot}`:lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
   estadoVazio();
   document.dispatchEvent(new CustomEvent('pi-estado',{detail:{modo:modoSim,fonte,jogador:lados[1].jogador,faixa:{de:faixa.de,ate:faixa.ate}}}));
+  desenharPosicoes();
   const velho=!simulando&&!busca&&(modoSim==='top'?!!ultimoTop&&ultimoTop.chave!==chaveTop():!!ultimo&&ultimo.chave!==chaveConfronto())&&!$('veredito').querySelector('.gauge.empty');$('velho').hidden=!velho;$('cmp-sim').classList.toggle('velho',velho);
  }
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
@@ -942,6 +1103,8 @@
    jogador:i=>{carregarTime(1,i);mudarModo('adv');},umJogador:()=>mudarModo('adv'),
    // As Fitas do link (nick, quando e se você venceu), ou null; usarFitas troca o alvo para elas.
    fitas:()=>fitas?fitas.map(f=>({nick:f.nick,em:f.em,venci:f.venci})):null,
+   // Quem saiu da faixa por ser o time de quem simula (os nicks).
+   fora:()=>foraDaFaixa().map(j=>j.nick),
    usarFitas:()=>{if(!fitas)return;fonte='fitas';if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
    faixa:f=>{fonte='faixa';faixa={de:f.de,ate:f.ate,...rotuloFaixa(f.de,f.ate)};if(modoSim==='top')transicao(()=>{mostrarAba('aba-sim');$('veredito').replaceChildren();if(ultimoTop&&ultimoTop.chave===chaveTop())vereditoTop();atualizar();});else mudarModo('top');},
    lutas:n=>{LUTAS=LUTAS_TOP=n;}};
@@ -952,7 +1115,7 @@
   $('tabuleiro').addEventListener('keydown',teclasTabuleiro);
   $('dlg-fechar').addEventListener('click',()=>mostrar('p-vazio'));$('ficha-fechar').addEventListener('click',()=>{ficha=null;mostrar('p-vazio');});
   $('desfazer-botao').addEventListener('click',()=>{if(!desfazerEstado)return;fecharDialogo();const s=JSON.parse(desfazerEstado);lados[0].pecas=s[0].pecas;lados[0].jogador=s[0].jogador;lados[1].pecas=s[1].pecas;lados[1].jogador=s[1].jogador;desfazerEstado=null;$('desfazer').hidden=true;ficha=null;mostrar('p-vazio');atualizar();});
-  for(const aba of ['aba-sim','aba-fraq'])$(aba).addEventListener('click',()=>{if($(aba).getAttribute('aria-pressed')!=='true')transicao(()=>mostrarAba(aba));});
+  for(const aba of ['aba-sim','aba-fraq','aba-pos'])$(aba).addEventListener('click',()=>{if($(aba).getAttribute('aria-pressed')!=='true')transicao(()=>mostrarAba(aba));});
   // Abrir e fechar as seções da coluna da direita também anima (o details nativo abriria de uma vez).
   document.querySelector('.arenasim').addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm||sm.parentElement.tagName!=='DETAILS')return;e.preventDefault();const d=sm.parentElement;transicao(()=>{d.open=!d.open;});});
   $('dlg-modo-lista').addEventListener('click',()=>modo('lista'));$('dlg-modo-ficha').addEventListener('click',()=>modo('ficha'));
@@ -974,6 +1137,7 @@
   // Esc: cancela o arrasto ou fecha o painel, devolvendo o foco para quem o abriu.
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(arrasto){cancelarArrasto();return;}if(!$('dlg').hidden||fichaAberta()){ficha=null;mostrar('p-vazio');}});
   addEventListener('hashchange',()=>{ficha=null;fecharDialogo();if(!$('cmp-painel').hidden)mostrar('p-vazio');lerEndereco();atualizar();});
+  lerPosicoes();
   atualizar();carregarAdversarios();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

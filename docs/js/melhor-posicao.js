@@ -26,6 +26,9 @@
  async function buscar({inicial,avaliar,modo='adv',maxRodadas=5,aoProgresso=()=>{},parar=()=>false}){
   const E=ETAPAS[modo]||ETAPAS.adv,vistos=new Set([chave(inicial)]);
   let atual=inicial.slice(),rodada=0;
+  // As finalistas de cada rodada, com os pontos luta a luta (04/12/2026): a luta i jogou contra o adversário
+  // (inicio+i) % total de adversários. O Simulador usa para escolher posições por outros critérios além da média.
+  const finais=new Map();
   const custoRodada=k=>{let t=0,c=k;for(const [n,fica] of E.peneira){t+=c*n;c=Math.min(c,fica);}return t+(c+1)*E.final;};
   while(rodada<maxRodadas){
    rodada++;let cands=vizinhos(atual).filter(c=>!vistos.has(chave(c)));if(!cands.length)break;
@@ -39,18 +42,20 @@
    for(const c of cands)vistos.add(chave(c));
    if(parar())return null;
    const r=await passo([atual,...cands],E.final,rodada*1e6+5e5,true);
+   [atual,...cands].forEach((cc,i)=>finais.set(chave(cc),{casas:cc.slice(),pl:r[i].pl,inicio:rodada*1e6+5e5}));
    let melhor=1;for(let i=2;i<r.length;i++)if(r[i].s>r[melhor].s)melhor=i;
    const d=diferenca(r[0].pl,r[melhor].pl);
    if(d.media-d.margem<=0)break;
    atual=cands[melhor-1];
   }
-  if(chave(atual)===chave(inicial))return {casas:inicial,melhorou:false,rodadas:rodada};
+  const finalistas=[...finais.values()];
+  if(chave(atual)===chave(inicial))return {casas:inicial,melhorou:false,rodadas:rodada,finalistas};
   // Confirmação: a do começo contra a achada, com sorteios que a busca nunca usou.
   if(parar())return null;
   aoProgresso({fase:'confere'});
   const r=await avaliar([inicial,atual],E.confirma,9e8,true),d=diferenca(r[0].pl,r[1].pl),n=E.confirma;
   const antes=r[0].s/n,depois=r[1].s/n;
-  return {casas:d.media-d.margem>0?atual:inicial,melhorou:d.media-d.margem>0,antes,depois,ganho:d.media,margem:d.margem,lutas:n,rodadas:rodada};
+  return {casas:d.media-d.margem>0?atual:inicial,melhorou:d.media-d.margem>0,antes,depois,ganho:d.media,margem:d.margem,lutas:n,rodadas:rodada,finalistas};
  }
  root.PokeIdleMelhorPosicao={buscar,vizinhos,ETAPAS};
 })(typeof window==='object'?window:globalThis);

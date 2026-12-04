@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=f9f306da">
+<link rel="stylesheet" href="../app.css?v=24ed0653">
 </head>
 <body>
 <header class="top">
@@ -63,7 +63,7 @@
    </div>
    <div class="prec linha" id="precisao" data-forma="linha"></div>
   </div>
-  <p class="muted small advnota"><em id="advnota-texto">Você pode mudar o posicionamento do adversário.</em></p>
+  <p class="muted small advnota"><em id="advnota-texto">Para um resultado fiel ao jogo, use a posição real do adversário.</em></p>
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
   <div class="ladobar">
    <button type="button" id="addA">Adicionar</button>
@@ -89,6 +89,7 @@
   <div class="switch" role="group" aria-label="O que mostrar">
    <button type="button" id="aba-sim" aria-pressed="true">Resultado</button>
    <button type="button" id="aba-fraq" aria-pressed="false">Fraquezas</button>
+   <button type="button" id="aba-pos" aria-pressed="false" hidden>Posições</button>
   </div>
   <div id="cmp-sim">
    <p class="aviso velho" id="velho" hidden>O confronto mudou desde esta simulação: clique em Simular para atualizar.</p>
@@ -96,6 +97,7 @@
    <p class="muted small" id="simstatus" role="status"></p>
   </div>
   <div id="fraq" hidden></div>
+  <div id="posicoes" class="posicoes" hidden></div>
  </section>
  <div class="lixeira" id="lixeira" data-lixeira="" hidden>Solte aqui para tirar do time</div>
  <div class="veu" id="cmp-veu" hidden></div>
@@ -174,9 +176,9 @@
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=c548abc5"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
-<script src="../js/melhor-posicao.js?v=61b1391d" defer></script>
-<script src="../js/comparador.js?v=84fa64a6" defer></script>
-<script src="../js/adversario.js?v=29abb3b9" defer></script>
+<script src="../js/melhor-posicao.js?v=7c391271" defer></script>
+<script src="../js/comparador.js?v=b1ac05f9" defer></script>
+<script src="../js/adversario.js?v=7eb63d94" defer></script>
 <script src="../js/tutorial.js?v=3039d136" defer></script>
 </body>
 </html>

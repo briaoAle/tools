@@ -21,7 +21,9 @@
  const velocidade=(()=>{try{const v=Number(localStorage.getItem(CHAVE_VEL));if(v>0)return {porSeg:v,medida:true};}catch{}return {porSeg:3030,medida:false};})();
  // Fitas do link (Histórico simulador, 03/12/2026): a opção Fitas só aparece quando o link traz alguma.
  let fitas=null;
- const nAdversarios=()=>modo==='um'?1:modo==='fitas'?fitas?.length||1:jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate).length||1;
+ // Na faixa, sem o time de quem está simulando (04/12/2026): o Simulador diz quem ficou de fora (api().fora).
+ const daFaixa=()=>{const fora=new Set(api()?.fora?.()||[]);return jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate&&!fora.has(j.nick));};
+ const nAdversarios=()=>modo==='um'?1:modo==='fitas'?fitas?.length||1:daFaixa().length||1;
  function tempo(lutas){const s=lutas/velocidade.porSeg;if(s<1)return '< 1 s';if(s<60)return `~${Math.round(s)} s`;return `~${dec1.format(Math.round(s/6)/10)} min`;}
  const margemTxt=n=>`± ${dec1.format(n.margem)}`;
  const notaTxt=()=>velocidade.medida?'Margem perto de 50% · tempo medido neste PC.':'Margem perto de 50% · tempo estimado, pode demorar mais.';
@@ -107,7 +109,7 @@
   if(a===1&&(b===10||b===100))return {rot:`Top ${b}`,frase:`o Top ${b}`};
   if(a===b)return {rot:`${a}º`,frase:`o ${a}º`};return {rot:`${a}º ao ${b}º`,frase:`os times do ${a}º ao ${b}º`};}
  // Quantos times entram na faixa (quem estava sem time montado fica de fora), na nota de cima do tabuleiro.
- function contar(){const n=jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate).length;
+ function contar(){const n=daFaixa().length;
   $('advnota-texto').textContent=!jogadores.length?'Na faixa, cada time fica na posição automática.':n===0?'Nenhum jogador dessa faixa estava com time montado.':n===1?'1 time, na posição automática.':`${n} times, cada um na posição automática.`;}
  function aplicarFaixa(){
   let a=limita(de.value),b=limita(ate.value);if(a>b)[a,b]=[b,a];de.value=String(a);ate.value=String(b);faixa={de:a,ate:b};marcarAtalhos();
