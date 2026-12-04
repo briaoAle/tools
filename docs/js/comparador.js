@@ -448,11 +448,11 @@
   try{history.replaceState(null,'',location.pathname+location.search+(p.toString()?'#'+p.toString():''));}catch{}
  }
  // Fitas no link: separadas por "*"; cada uma "nick|minuto da luta em base 36|1 se você venceu|time" (o time como o do lado
- // b, com a casa de cada Pokémon). Fita sem time inteiro na casa fica de fora; no máximo 50.
+ // b, com a casa de cada Pokémon). Fita sem time inteiro na casa fica de fora; no máximo 500.
  const codFitas=()=>fitas.map(f=>[f.nick,Math.round(f.em/60000).toString(36),f.venci?1:0,f.j.time.map((pk,i)=>[f.j.casas[i],codPk(pk),''].join('~')).join('!')].join('|')).join('*');
  function decFitas(s){
   const out=[];
-  for(const t of String(s||'').split('*').slice(0,100)){
+  for(const t of String(s||'').split('*').slice(0,500)){
    const [nick,em,v,lado]=t.split('|'),ps=decLado(lado,1),ms=parseInt(em,36)*60000;
    if(!nick||!ps.length||ps.some(p=>p.casa==null)||!(ms>0)||new Set(ps.map(p=>p.casa)).size!==ps.length)continue;
    const n=nick.slice(0,40);out.push({nick:n,em:ms,venci:v==='1',j:{nick:n,posicao:null,time:ps.map(p=>({...p.pk,dono:n})),casas:ps.map(p=>p.casa)}});
