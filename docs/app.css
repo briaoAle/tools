@@ -11,6 +11,11 @@ h1{font-size:var(--fs-section);line-height:22px;font-weight:650;margin:0}h2{font
 .top{padding:10px max(16px,calc((100% - 1240px)/2 + 16px));margin:0 0 var(--sp-4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.top p{margin:0;font-size:var(--fs-note)}.toptext{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
 .newsbtn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;color:var(--muted)}.newsbtn:hover{color:var(--text)}
 .newsicon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog.news.anuncios{max-width:860px}dialog.news.anuncios p{margin:8px 0 12px}dialog.anuncios table.sales th,dialog.anuncios table.sales td{padding:6px 10px;white-space:nowrap}.toggle+.toggle{margin-left:8px}
+/* Dados de uma venda (04/12/2026): a linha da tabela de vendas abre um diálogo com a venda e o anúncio dela. */
+table.sales tr.abre{cursor:pointer}table.sales tr.abre:hover td{background:var(--raised)}table.sales tr.abre:focus-visible{outline-offset:-2px}
+dialog.news.venda{max-width:420px}dialog.venda:focus{outline:none}dialog.venda p{margin:8px 0 0}
+.vdados{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;margin:12px 0 0;font-variant-numeric:tabular-nums}.vdados dt{color:var(--muted)}.vdados dd{margin:0;text-align:right;font-weight:600}
 dialog.news,dialog.boasvindas{max-width:560px;width:calc(100% - 32px);max-height:80vh;overflow:auto;padding:20px;color:var(--text);background:var(--surface);border:1px solid var(--box);border-radius:10px;box-shadow:0 16px 60px #000a}
 dialog.news::backdrop,dialog.boasvindas::backdrop{background:rgba(0,0,0,.6)}.newshead{display:flex;justify-content:space-between;align-items:center;gap:12px}.newshead h2{margin:0}
 .newsclose{padding:4px 12px;font-size:13px}dialog.news h3{font-size:14px;margin:16px 0 4px;color:var(--muted)}dialog.news ul{margin:0;padding-left:20px}dialog.news li{margin:4px 0}
@@ -73,7 +78,7 @@ button:disabled{opacity:.6;cursor:default}
 .addon{font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--focus);border-radius:999px;background:var(--raised);color:var(--text)}
 .addon.shiny{border-color:var(--warning);color:var(--warning)}
 .addon.none{border-color:var(--line);color:var(--muted);font-weight:400}
-/* Mostrador: o Preço justo fica em cima da marca, na posição real dele entre Vender rápido e Esperar (--at, definido pelo script). */
+/* Mostrador: o Preço justo fica em cima da marca, na posição real dele dentro da faixa de preço (--at, definido pelo script). */
 .gauge{min-width:0}
 .price{min-width:0}
 .price span{display:block;color:var(--muted);font-size:var(--fs-note);line-height:20px}
@@ -210,7 +215,7 @@ table.mkt th{white-space:nowrap}
 /* Cabeçalho: Tendências é a navegação; Apoie e Novidades ficam discretos. No celular, tudo numa linha só. */
 .newsbtn.support{background:none;border-color:transparent;color:var(--muted)}.newsbtn.support:hover{color:var(--text);border-color:var(--button-line)}
 @media (max-width:700px){.top{gap:8px}.newsbtn{padding:6px 8px;font-size:13px}}
-/* Ajustes da revisão (30/11/2026): números e nomes não quebram no meio; no celular, Vender rápido e Esperar um embaixo do
+/* Ajustes da revisão (30/11/2026): números e nomes não quebram no meio; no celular, os dois valores da faixa um embaixo do
    outro, e o cabeçalho com o título numa linha e os botões na seguinte. */
 th,td{overflow-wrap:normal;white-space:nowrap}table.mkt th{white-space:normal;vertical-align:bottom}.mktwho span{white-space:nowrap}
 @media (max-width:420px){.ends{grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}.ends .price:last-child{text-align:left}.mktsep{display:none}}
@@ -551,6 +556,12 @@ html{-webkit-tap-highlight-color:transparent}
 .vp-tick.ponta{color:var(--text);font-weight:700}.vp-tick.ini{transform:none}.vp-tick.ini::before{left:0}.vp-tick.fim{transform:translateX(-100%)}.vp-tick.fim::before{left:auto;right:0}
 .vp-tick.atual{color:var(--ok);font-weight:700}.vp-tick.atual::before{background:var(--ok);height:8px}
 .vp-leg{margin-top:-2px;color:var(--muted);font-size:12px;line-height:16px;opacity:.85}
+/* Trocas de preço e tempo desde o anúncio (04/12/2026): balão ao percorrer a barra. */
+.vp-track[role=slider]{cursor:crosshair;touch-action:pan-y}.vp-track[role=slider]:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
+.vp-cur{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);pointer-events:none}
+.vp-pop{position:absolute;z-index:5;top:calc(100% + 10px);transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;width:max-content;max-width:min(300px,100%);padding:10px 12px;background:var(--raised);border:1px solid var(--box);border-radius:8px;box-shadow:0 8px 24px #0008;color:var(--muted);font-size:var(--fs-label);line-height:20px;pointer-events:none}
+.vp-pop strong{grid-column:1/-1;margin-bottom:2px;color:var(--text);font-size:var(--fs-body)}.vp-pop b{color:var(--text);font-weight:600}.vp-pop small{grid-column:1/-1;font-size:12px;line-height:16px}
+.vp-pop[hidden],.vp-cur[hidden]{display:none}
 @media (max-width:420px){.vp-main .vp-num>b{font-size:40px;line-height:44px}.vp-ends .vp-num b{font-size:17px}.vp-ring{gap:4px}}
 /* Bancos nos cantos do tabuleiro (02/12/2026). */
 .tile.bancocasa{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line-soft);background:transparent}
@@ -579,7 +590,7 @@ html{-webkit-tap-highlight-color:transparent}
 .pf .fcaixa b{white-space:nowrap}.pftopo{min-width:0}.pftopo h3{margin:0;font-size:var(--fs-read);line-height:24px}
 .pflinha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.pflinha .types,.pflinha .tags{margin:0}
 /* A partir de 481 px o cartão vira uma grade: à esquerda, a sprite num bloco próprio de tamanho fixo, do topo da ficha até o Preço
-   justo (a Nota é uma das caixas); à direita, o nome, os tipos, as caixas e o Preço justo; embaixo, em largura total, Vender rápido / Esperar e a régua.
+   justo (a Nota é uma das caixas); à direita, o nome, os tipos, as caixas e o Preço justo; embaixo, em largura total, os dois valores da faixa e a régua.
    A linha do Preço justo é a que cresce quando o cartão estica. */
 @media (min-width:481px){
  #result{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:var(--sp-4);

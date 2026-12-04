@@ -85,7 +85,7 @@
  // Dispersão das vendas reais da cadeia evolutiva deste Pokémon (mesmo shiny, 30 dias): preço sem os Adicionais (escala log, no eixo vertical) ×
  // Poder (PvE, o que o cálculo compara: IV, qualidade e potência, no Nv 100, escala log) ou × Nota da Calculadora (0 a 10
  // dentro da espécie, escala linear), no eixo horizontal, escolhido no seletor. As linhas cruzam neste Pokémon: Preço justo e o valor dele.
- // Faixa verde = Vender rápido–Esperar. Nada projetado: só o que vendeu.
+ // Faixa verde = a faixa de preço (metade central das vendas parecidas). Nada projetado: só o que vendeu.
  // SEM filtro de nível (decisão de 03/11/2026): entram vendas de todos os níveis da cadeia evolutiva; o eixo é o PvE ou a nota.
  const SVG='http://www.w3.org/2000/svg',MIN_GEMS=2,MAX_LEVEL=10000;
  const svg=(tag,attrs,text)=>{const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;};
@@ -113,7 +113,7 @@
   chart.append(svg('rect',{class:'band',x:L,y:yh,width:R-L,height:Math.max(1,yl-yh)}),svg('rect',{class:'frame',x:L,y:T,width:R-L,height:B-T}));
   chart.append(svg('line',{class:'axisline',x1:L,x2:R,y1:cy,y2:cy}));
   // "Agrupar": grade de 24 × 14 quadrados; a cor fica mais forte com mais vendas no quadrado (raiz da contagem) e a
-  // cor é verde quando o meio do quadrado está entre Vender rápido e Esperar. Cada quadrado resume as suas vendas.
+  // cor é verde quando o meio do quadrado está dentro da faixa de preço. Cada quadrado resume as suas vendas.
   if(grouped){const CW=(R-L)/24,CH=(B-T)/14,cells=new Map();
    for(const s of sales){const i=Math.min(23,Math.max(0,Math.floor((X(m.of(s))-L)/CW))),j=Math.min(13,Math.max(0,Math.floor((B-Y(s.base))/CH))),k=i+':'+j;
     if(!cells.has(k))cells.set(k,{i,j,list:[]});cells.get(k).list.push(s);}
@@ -138,7 +138,7 @@
   const above=sales.filter(s=>m.of(s)>mine),cheapAbove=above.filter(s=>s.base<r.base).length,below=sales.filter(s=>m.of(s)<mine),dearBelow=below.filter(s=>s.base>r.base).length;
   const inside=prices.filter(v=>v>=lo&&v<=hi).length;
   chart.setAttribute('aria-label',`${sales.length} vendas ${chainOf(r).of}${r.shiny?' shiny':''} por preço e ${m.axis}; ${above.length} ${m.more} que este, ${cheapAbove} delas mais baratas que o Preço justo`);
-  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in',`Entre Vender rápido e Esperar: ${inside} de ${gems(sales.length)} vendas`]]),chart];
+  return [chartKey([['dot-mine','Este Pokémon'],['line-fair','Preço justo'],['in',`Na faixa de preço: ${inside} de ${gems(sales.length)} vendas`]]),chart];
  }
  function familyChart(r){
   const all=rows.filter(x=>x.family===r.familyId&&x.shiny===r.shiny);
@@ -161,7 +161,7 @@
  // Teste contra vendas passadas (precos.json → teste): onde o preço pago caiu em relação à faixa, em todas as espécies.
  const pct=x=>Math.round(x*100);
  function generic(t,heading){
-  const bands=[['out',t.abaixo,'abaixo de Vender rápido'],['in',t.dentroDaFaixa,'entre Vender rápido e Esperar'],['out',t.acima,'acima de Esperar']];
+  const bands=[['out',t.abaixo,'abaixo da faixa'],['in',t.dentroDaFaixa,'dentro da faixa'],['out',t.acima,'acima da faixa']];
   const stack=el('div','stack');stack.setAttribute('role','img');stack.setAttribute('aria-label','Onde o preço pago caiu: '+bands.map(([,x,label])=>`${pct(x)}% ${label}`).join(', '));
   const legend=el('ul','legend');
   for(const [cls,x,label]of bands){const seg=el('div','seg '+cls);seg.style.flexGrow=String(x);seg.title=`${pct(x)}% das vendas ${label}`;stack.append(seg);
@@ -196,7 +196,7 @@
   const ch=chainOf(r),share=Math.round((r.weight||0)*100),c=r.confidence,u=r.uncertain||{},story=r.available?priceStory(r):null;
   const para=(lead,text)=>{const p=el('p');p.append(el('b',null,lead+' '),text);return p;};
   details.append(
-   para(`Preço justo: ${gems(r.median)} Gemas.`,`É o valor do meio das vendas parecidas, ajustadas para a ficha deste Pokémon, com os Adicionais somados.${story?' '+story:''} Vender rápido e Esperar marcam a metade central dessas vendas.${t?.dentroDaFaixa?` No teste com vendas novas, ${pct(t.dentroDaFaixa)}% saíram dentro da faixa: o número é outro porque ali conta o que aconteceu depois, não as vendas usadas no cálculo.`:''}`),
+   para(`Preço justo: ${gems(r.median)} Gemas.`,`É o valor do meio das vendas parecidas, ajustadas para a ficha deste Pokémon, com os Adicionais somados.${story?' '+story:''} A faixa de preço, os dois valores nas pontas da barra, é a metade central dessas vendas.${t?.dentroDaFaixa?` No teste com vendas novas, ${pct(t.dentroDaFaixa)}% saíram dentro da faixa: o número é outro porque ali conta o que aconteceu depois, não as vendas usadas no cálculo.`:''}`),
    para('Quais vendas contam?',`${ch.formsText} Só entram os últimos 30 dias, e shiny só se compara com shiny. Pesam mais as vendas de PvE, Nota e nível parecidos e as mais recentes. Com poucas vendas parecidas ${ch.of}, entram outras espécies, com bem menos peso: primeiro as com os mesmos dois tipos, depois com um tipo em comum, depois todas.`),
    para('PvE, Nota e nível.',ch.powerText),
    para('Peso neste preço.',`${share}% do cálculo vem das ${gems(r.familyCount)} vendas ${ch.of}; os outros ${100-share}% vêm das demais vendas. É o peso no cálculo, não a quantidade de vendas.`));
@@ -215,11 +215,11 @@
   const proof=[];
   if(t?.precificadas){
    const times=t.erroMediano.toLocaleString('pt-BR',{maximumFractionDigits:1}),list=el('ul');
-   list.append(li(`${pct(t.dentroDaFaixa)}% saíram entre Vender rápido e Esperar.`),li(`${pct(t.ate25)}% saíram a até 25% do Preço justo (mais ou menos 1 em cada ${Math.round(1/t.ate25)}).`),
+   list.append(li(`${pct(t.dentroDaFaixa)}% saíram dentro da faixa de preço.`),li(`${pct(t.ate25)}% saíram a até 25% do Preço justo (mais ou menos 1 em cada ${Math.round(1/t.ate25)}).`),
     li(`Em metade das vendas, o preço pago ficou a até ${times} vez do Preço justo, para mais ou para menos.`),
     li(Math.abs(t.vies)<.01?'Em geral, o Preço justo ficou alinhado ao valor pago (já com a correção).':t.vies>0?`Em geral, o Preço justo ficou ${pct(t.vies)}% acima do valor pago.`:`Em geral, o Preço justo ficou ${pct(-t.vies)}% abaixo do valor pago.`));
    proof.push(el('p',null,`Calculamos o preço de ${gems(t.vendas)} vendas reais, cada uma usando só as vendas que aconteceram antes dela, como se fosse a primeira vez:`),list,...generic(t,'h5'),
-    el('p',null,'O que isso quer dizer: o mercado é feito por jogadores e varia muito; dois Pokémon quase iguais podem sair por preços bem diferentes no mesmo dia. Use a faixa entre Vender rápido e Esperar, não só o número do meio.'));
+    el('p',null,'O que isso quer dizer: o mercado é feito por jogadores e varia muito; dois Pokémon quase iguais podem sair por preços bem diferentes no mesmo dia. Use a faixa de preço, não só o número do meio.'));
   }
   const cal=precos.confianca,rows=(cal?.conferencia?.faixas||[]).filter(f=>f.vendas>=30);
   if(rows.length){
@@ -258,11 +258,11 @@
  }
  let esperaDe=null;
  function salesTable(comps,showForm,labelId){
-  if(!esperaDe){esperaDe=new Map();for(const x of rows){if(x.espera!=null&&x.at<registroDesde)registroDesde=x.at;const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,edicoes:x.edicoes??null});}}
-  comps=comps.map(c=>({...c,espera:null,esperaTotal:null,edicoes:null,...esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)}));
+  if(!esperaDe){esperaDe=new Map();for(const x of rows){if(x.espera!=null&&x.at<registroDesde)registroDesde=x.at;const k=x.at+'|'+x.price+'|'+x.speciesId;esperaDe.set(k,esperaDe.has(k)?null:{espera:x.espera??null,esperaTotal:x.esperaTotal??null,edicoes:x.edicoes??null,primeiroPreco:x.primeiroPreco??null});}}
+  comps=comps.map(c=>({...c,espera:null,esperaTotal:null,edicoes:null,primeiroPreco:null,...esperaDe.get(c.at+'|'+c.price+'|'+c.speciesId)}));
   const cols=[{key:'closeness',label:'Parecida com a sua'},{key:'price',label:'Gemas'},{key:'level',label:'Nível'},{key:'nota',label:'Nota'},{key:'pve',label:'PvE'},{key:'at',label:'Data'},{key:'esperaTotal',label:'À venda por'},{key:'espera',label:'Último preço'}];
   showForm=showForm&&new Set(comps.map(c=>c.name)).size>1;
-  let sort={key:'closeness',dir:'desc'},open=false;const FIRST=10;
+  let sort={key:'closeness',dir:'desc'},open=false;const FIRST=10,abre=dadosDaVenda(showForm);
   const table=el('table','sales'),head=el('tr'),body=el('tbody'),more=el('button','toggle');table.append(el('thead'),body);table.tHead.append(head);more.type='button';
   more.addEventListener('click',()=>{open=!open;draw();});
   function draw(){
@@ -279,6 +279,10 @@
     b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:sort.dir==='asc'?'desc':'asc'}:{key:c.key,dir:'desc'};draw();};th.append(b);return th;}),...(hasObs?[obsHead]:[]));
    body.replaceChildren(...list.slice(0,open?list.length:FIRST).map(c=>{
     const tr=el('tr'),price=el('td','paid',gems(c.price));
+    // A linha abre os dados da venda (mouse, toque, Enter ou Espaço). Arrastar para selecionar texto não abre.
+    if(abre){tr.className='abre';tr.tabIndex=0;tr.setAttribute('aria-haspopup','dialog');
+     tr.addEventListener('click',e=>{if(!String(getSelection()))abre(c,tr,e.pointerType==='touch');});
+     tr.addEventListener('keydown',e=>{if(e.target!==tr||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();abre(c,tr,false);});}
     // Observação numa coluna própria: Z-Move e AoE da venda e o Adicional incerto (o refino é explicado na auditoria, não aqui).
     const obs=el('td','obs'),marks=[],late='O jogo mostra o AoE e o Z-Move que o Pokémon tem hoje: esta venda foi lida depois e eles podem ter sido aplicados pelo comprador';
     for(const [on,label]of [[c.zmove,'Z-Move'],[c.aoe,'AoE']])if(on){const m=el('span',c.uncertain?'warn':null,label+(c.uncertain?' (incerto)':''));m.title=c.uncertain?late:'A venda tinha este Adicional; o valor dele já está somado em Gemas';marks.push(m);}
@@ -298,7 +302,58 @@
    ['Último preço','do último preço do anúncio até a venda. Bem menor que "À venda por" quer dizer que o preço mudou pouco antes de vender, o que pode ser venda combinada.'],
    ['Observação','Z-Move e AoE que a venda tinha (já somados em Gemas). "Incerto": a venda foi lida depois e eles podem ter sido aplicados pelo comprador, ou a cotação dos Adicionais é de outro dia.']]){
    const li=el('li');li.append(el('b',null,t+': '),d);items.append(li);}
-  draw();const wrap=el('div','tablewrap');wrap.append(table);const box=el('div');box.append(wrap,more,help);return box;
+  draw();const wrap=el('div','tablewrap');wrap.append(table);const box=el('div'),hist=anunciosDasVendas(comps,showForm);box.append(wrap,more,...(hist?[hist]:[]),help);return box;
+ }
+ // Dados de uma venda (04/12/2026, pedido do usuário): clicar numa linha da tabela abre uma tela com o que a linha já diz e
+ // a história do anúncio daquela venda, quando registrada (abertura, trocas de preço, diferença, tempos). Um diálogo por
+ // tabela, preenchido a cada abertura; ao fechar, o foco volta para a linha.
+ function dadosDaVenda(showForm){
+  if(typeof HTMLDialogElement!=='function')return null;
+  let dialog=null,title,corpo,linha=null;
+  return (c,tr,toque)=>{
+   if(!dialog){dialog=el('dialog','news venda');dialog.tabIndex=-1;const head=el('div','newshead'),close=el('button','newsclose','Fechar');close.type='button';title=el('h2');corpo=el('div');
+    title.id='venda-titulo-'+Math.random().toString(36).slice(2);dialog.setAttribute('aria-labelledby',title.id);head.append(title,close);dialog.append(head,corpo);
+    close.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('click',e=>{if(e.target!==dialog||e.button!==0)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+    dialog.addEventListener('close',()=>{document.documentElement.classList.remove('travado');if(linha?.isConnected)linha.focus();});document.body.append(dialog);}
+   linha=tr;title.textContent=showForm?'Venda de '+c.name:'Dados da venda';
+   const lista=pares=>{const dl=el('dl','vdados');for(const [t,d,cls] of pares)dl.append(el('dt',null,t),el('dd',cls||null,d));return dl;};
+   const obs=[c.zmove&&'Z-Move',c.aoe&&'AoE'].filter(Boolean).join(' · ')+(c.uncertain?(c.zmove||c.aoe?' (incerto)':'Adicional incerto'):'');
+   const partes=[lista([['Gemas pagas',gems(c.price),'paid'],['Vendido em',when(c.at)],['Nível',gems(c.level)],['Nota',Number.isFinite(c.nota)?METRICS.nota.fmt(c.nota):'–'],['PvE',Number.isFinite(c.pve)?gems(c.pve):'–'],
+    ['Parecida com a sua',share(c.closeness)],...(obs?[['Observação',obs,c.uncertain?'warn':null]]:[])]),el('h3',null,'Anúncio')];
+   if(c.esperaTotal==null&&c.espera==null)partes.push(el('p','muted small',c.at<registroDesde?'Venda de antes do registro dos anúncios (25/11).':'O anúncio desta venda não chegou a ser lido.'));
+   else{const ab=c.esperaTotal!=null?when(c.at-c.esperaTotal*60000):null,d=c.primeiroPreco>0?c.price/c.primeiroPreco-1:null,pares=[];
+    if(c.primeiroPreco>0&&ab){pares.push(['Abriu por',gems(c.primeiroPreco)],['Anunciado em',ab]);}else if(ab)pares.push(['Anunciado em',ab]);
+    if(c.edicoes!=null)pares.push(['Trocas de preço',c.edicoes?String(c.edicoes):'nenhuma']);
+    if(d!=null)pares.push(['Diferença até a venda',Math.abs(d)<.005?'igual':(d>0?'+':'−')+Math.round(Math.abs(d)*100)+'%']);
+    pares.push(['À venda por',c.esperaTotal!=null?espera(c.esperaTotal):'≥ '+espera(c.espera)],['No último preço',espera(c.espera)]);partes.push(lista(pares));
+    if(c.esperaTotal==null)partes.push(el('p','muted small','Abertura do anúncio não registrada: o tempo à venda é pelo menos este.'));
+    else if(!(c.primeiroPreco>0))partes.push(el('p','muted small','Preço de abertura só para anúncios desde 30/11.'));}
+   corpo.replaceChildren(...partes);
+   document.documentElement.classList.add('travado');dialog.showModal();if(toque)dialog.focus();};
+ }
+ // Anúncios destas vendas (04/12/2026, pedido do usuário): tela à parte com a história do anúncio de cada venda parecida:
+ // preço e data de abertura, quantas trocas de preço, preço e data da venda. Só vendas com o anúncio registrado desde a
+ // abertura (precos.json: primeiroPreco, esperaTotal, edicoes; anúncios desde 30/11). Sem nenhuma, o botão não aparece.
+ function anunciosDasVendas(comps,showForm){
+  const list=comps.filter(c=>c.primeiroPreco>0&&c.esperaTotal!=null&&c.edicoes!=null).sort((a,b)=>b.at-a.at);if(!list.length||typeof HTMLDialogElement!=='function')return null;
+  const btn=el('button','toggle',`Anúncios destas vendas (${list.length})`);btn.type='button';btn.setAttribute('aria-haspopup','dialog');
+  let dialog=null;
+  btn.addEventListener('click',()=>{
+   if(!dialog){dialog=el('dialog','news anuncios');const head=el('div','newshead'),title=el('h2',null,'Anúncios destas vendas'),close=el('button','newsclose','Fechar');close.type='button';
+    title.id='anuncios-titulo-'+Math.random().toString(36).slice(2);dialog.setAttribute('aria-labelledby',title.id);head.append(title,close);
+    const table=el('table','sales'),tr=el('tr'),body=el('tbody');table.append(el('thead'),body);table.tHead.append(tr);
+    for(const [t,cls] of [...(showForm?[['Forma','name']]:[]),['1º preço'],['Trocas'],['Vendeu por'],['Diferença'],['Anunciado em'],['Vendido em']]){const th=el('th',cls||null,t);th.scope='col';tr.append(th);}
+    for(const c of list){const row=el('tr'),d=c.price/c.primeiroPreco-1,dif=el('td',null,Math.abs(d)<.005?'igual':(d>0?'+':'−')+Math.round(Math.abs(d)*100)+'%');
+     if(showForm)row.append(el('td','name',c.name));
+     row.append(el('td',null,gems(c.primeiroPreco)),el('td',null,c.edicoes?String(c.edicoes):'nenhuma'),el('td','paid',gems(c.price)),dif,el('td',null,when(c.at-c.esperaTotal*60000)),el('td',null,when(c.at)));body.append(row);}
+    const wrap=el('div','tablewrap');wrap.append(table);
+    dialog.append(head,el('p','muted small','Cada linha é o anúncio de uma venda parecida: por quanto abriu, quantas vezes o preço foi trocado e por quanto vendeu. Só anúncios registrados desde a abertura (a partir de 30/11).'),wrap);
+    close.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('click',e=>{if(e.target!==dialog||e.button!==0)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+    dialog.addEventListener('close',()=>{document.documentElement.classList.remove('travado');btn.focus();});document.body.append(dialog);}
+   document.documentElement.classList.add('travado');dialog.showModal();});
+  return btn;
  }
 
  // Números da ficha ao lado da sprite, os mesmos dos tooltips do gráfico e da tabela de vendas.
@@ -307,7 +362,7 @@
   if(Number.isInteger(r.potencia))item('','P'+r.potencia,'Potência');if(Number.isFinite(r.quality))item('Qualidade',r.quality.toLocaleString('pt-BR',{maximumFractionDigits:2}));if(r.ivSum)item('IV',String(r.ivSum));
   return box;}
  // Preço por nível (04/11/2026): a mesma ficha em outros níveis (priceSheet.byLevel), para o usuário ver quanto ganha
- // upando antes de vender. Nível em escala log; faixa entre Vender rápido e Esperar; o ponto amarelo é o nível atual.
+ // upando antes de vender. Nível em escala log; faixa de preço em volta da linha; o ponto amarelo é o nível atual.
  function levelChart(r){
   // Só o Pokémon (sem Adicionais): é a parte que muda ao upar; os Adicionais somam o mesmo em qualquer nível.
   const add=r.median-r.base,pts=(r.byLevel||[]).map(p=>({...p,low:Math.max(MIN_GEMS,p.low-add),median:Math.max(MIN_GEMS,p.median-add),high:Math.max(MIN_GEMS,p.high-add)}));if(pts.length<3)return [];
@@ -330,7 +385,7 @@
   for(const lv of [100,1000,pts.at(-1).level,pts[0].level]){const p=pts.find(x=>x.level===lv);if(p&&!p.current&&!p.drop)label(p,gems(lv));}
   chart.append(svg('text',{x:L-6,y:B,'text-anchor':'end'},'0'),svg('text',{x:L-6,y:T+10,'text-anchor':'end'},gems(Math.round(top))));
   chart.append(svg('text',{class:'axisname',x:(L+R)/2,y:H-6,'text-anchor':'middle'},'Nível →'),svg('text',{class:'axisname',x:L,y:12},'↑ Pokémon (Gemas)'));
-  return [el('h4',null,'Preço por nível'),chartKey([['dot-mine','Nível atual'],['line-ok','Preço justo'],['in','Entre Vender rápido e Esperar']]),chart];
+  return [el('h4',null,'Preço por nível'),chartKey([['dot-mine','Nível atual'],['line-ok','Preço justo'],['in','Faixa de preço']]),chart];
  }
  // "Como chegamos ao preço" (as vendas da cadeia evolutiva que mais pesaram, média ponderada pelo peso em escala log, com o nível e a Nota delas, contra este Pokémon).
  function priceStory(r){
@@ -370,11 +425,16 @@
   for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const [a,pa]=pts[i-1],[b,pb]=pts[i];return pa+(pb-pa)*(x-a)/(b-a);}
   return null;
  }
- // Régua do preço (02/12/2026, escolhida pelo usuário entre as variações da revisão visual): um eixo só, de Vender rápido a
- // Esperar (escala log). A cor do trilho e a escala embaixo dele mostram quantos anúncios a esse preço venderam em 24 h
+ // Régua do preço (02/12/2026, escolhida pelo usuário entre as variações da revisão visual): um eixo só, de uma ponta
+ // à outra da faixa de preço (escala log; as pontas mostram só os dois valores, sem nome, decisão de 04/12/2026). A cor do trilho e a escala embaixo dele mostram quantos anúncios a esse preço venderam em 24 h
  // (precos.json → tempoVenda): mais verde, mais venderam; as marcas dizem onde a parte passa por 70%, 60%… A Confiança é o
  // anel ao lado do Preço justo. Sem curva (Pokémon normal), trilho no verde de sempre e sem escala. Sem texto explicativo.
  const pct100=p=>Math.round(p*100)+'%';
+ // Balão da barra (04/12/2026): entre os anúncios abertos naquela faixa de preço que venderam (tempoVenda → vendidos,
+ // baixaram, horas), quantos baixaram o preço antes e o tempo típico até vender. Só com 10 vendidos ou mais na faixa.
+ const MIN_VENDIDOS=10,horasTxt=h=>h<1?'menos de 1 h':h<48?Math.round(h)+' h':Math.round(h/24)+' dias';
+ function extrasEm(r,valor){const tv=precos.tempoVenda,g=tv.grupos[grupoVenda(r)];if(!g?.vendidos)return null;
+  let i=0;while(i<tv.faixas.length&&valor/r.median>=tv.faixas[i])i++;const n=g.vendidos[i];return n>=MIN_VENDIDOS&&g.horas[i]!=null?{baixaram:g.baixaram[i]/n,horas:g.horas[i]}:null;}
  const chances=r=>{const c={low:chanceVenda(r,r.low),median:chanceVenda(r,r.median),high:chanceVenda(r,r.high)};return c.median==null?null:c;};
  // Cor de um preço: do cinza (menor parte medida do grupo) ao verde (maior), entre as faixas com 30 anúncios ou mais.
  function corEm(r,v){const g=precos.tempoVenda.grupos[grupoVenda(r)],m=g.anuncios.map((n,i)=>n>=MIN_ANUNCIOS?g.venderam[i]/n:null).filter(x=>x!=null);
@@ -382,6 +442,26 @@
  // Esconde rótulos da escala que se encostam, na ordem de prioridade (pontas, Preço justo, marcas do meio).
  function semColisao(itens){for(const e of itens)e.hidden=false;const vis=[];
   for(const e of itens){const a=e.getBoundingClientRect();if(vis.some(b=>a.left<b.right+6&&a.right>b.left-6))e.hidden=true;else vis.push(a);}}
+ // Balão da barra: preço do ponto, parte de quem abriu nele e vendeu em 24 h e, entre os vendidos da faixa, quantos baixaram o preço e o tempo típico.
+ // Mouse, toque e teclado (setas, Home, End; Esc fecha). O leitor de tela recebe o mesmo texto pelo aria-valuetext.
+ function balao(r,track,span){
+  const pop=el('div','vp-pop'),cur=el('i','vp-cur');pop.hidden=cur.hidden=true;pop.setAttribute('role','tooltip');track.append(cur,pop);
+  track.tabIndex=0;track.setAttribute('role','slider');track.setAttribute('aria-valuemin',Math.round(r.low));track.setAttribute('aria-valuemax',Math.round(r.high));
+  let k=span>0?Math.log(r.median/r.low)/span:.5;
+  const mostra=()=>{const v=r.low*Math.exp(span*k),c=chanceVenda(r,v),x=extrasEm(r,v);pop.replaceChildren();
+   const fala=[gems(v)+' Gemas'],linha=(b,t)=>{pop.append(el('b',null,b),el('span',null,t));fala.push(b+' '+t);};
+   pop.append(el('strong',null,gems(v)+' Gemas'));if(c!=null)linha(pct100(c),'de quem anunciou a esse preço vendeu em 24 h');
+   if(x){linha(pct100(x.baixaram),'baixaram o preço antes de vender');linha(horasTxt(x.horas),'tempo típico até vender');}else{pop.append(el('small',null,'Poucas vendas para medir quantos baixaram o preço e o tempo.'));fala.push('poucas vendas para medir quantos baixaram o preço e o tempo');}
+   track.setAttribute('aria-valuenow',Math.round(v));track.setAttribute('aria-valuetext',fala.join(', '));
+   pop.hidden=cur.hidden=false;cur.style.left=k*100+'%';
+   const w=track.clientWidth,pw=pop.offsetWidth;pop.style.left=Math.min(w-pw/2,Math.max(pw/2,k*w))+'px';};
+  const some=()=>{pop.hidden=cur.hidden=true;},de=e=>{const b=track.getBoundingClientRect();k=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width));mostra();};
+  track.addEventListener('pointermove',de);track.addEventListener('pointerdown',de);
+  track.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&document.activeElement!==track)some();});
+  track.addEventListener('focus',()=>{if(track.matches(':focus-visible'))mostra();});track.addEventListener('blur',some);
+  track.addEventListener('keydown',e=>{const d={ArrowLeft:-.04,ArrowDown:-.04,ArrowRight:.04,ArrowUp:.04}[e.key];
+   if(e.key==='Escape'){some();return;}if(e.key==='Home')k=0;else if(e.key==='End')k=1;else if(d)k=Math.min(1,Math.max(0,k+d));else return;e.preventDefault();mostra();});
+ }
  function gauge(r){
   const ch=chances(r),span=Math.log(r.high/r.low),at=v=>span>0?Math.min(100,Math.max(0,Math.log(v/r.low)/span*100)):50;
   const box=el('div','vp'),c=r.confidence;
@@ -391,8 +471,8 @@
    s.append(svg('circle',{class:'fundo',cx:10,cy:10,r:R}),svg('circle',{class:'arco',cx:10,cy:10,r:R,'stroke-dasharray':`${L*(c.few?.08:c.percent/100)} ${L}`,transform:'rotate(-90 10 10)'}));
    const t=el('span','vp-ringtxt');t.append(el('small',null,'confiança'),el('b',null,c.few?'baixa':c.percent+'%'));ring.append(s,t);num.append(ring);}
   main.append(el('span','vp-lbl','Preço justo'),num);
-  const ends=el('div','vp-ends'),fim=(k,nome)=>{const d=el('div'),n=el('div','vp-num');n.append(el('b',null,gems(r[k])));d.append(el('span','vp-lbl',nome),n);return d;};
-  ends.append(fim('low','Vender rápido'),fim('high','Esperar'));
+  const ends=el('div','vp-ends'),fim=k=>{const d=el('div'),n=el('div','vp-num');n.append(el('b',null,gems(r[k])));d.append(n);return d;};
+  ends.append(fim('low'),fim('high'));
   const track=el('div','vp-track'),mark=el('i','vp-mark');mark.style.left=at(r.median)+'%';track.append(mark);track.setAttribute('role','img');
   track.setAttribute('aria-label',`Preço justo ${gems(r.median)} Gemas, entre ${gems(r.low)} e ${gems(r.high)}`+(ch?`. Anúncios a esse preço que venderam em 24 h: ${pct100(ch.low)}, ${pct100(ch.median)} e ${pct100(ch.high)}.`:'.'));
   box.append(main,ends,track);
@@ -410,7 +490,9 @@
    const pontas=[marca(0,pct100(ch.low),'ponta ini'),marca(100,pct100(ch.high),'ponta fim')],aqui=marca(at(r.median),pct100(ch.median),'atual'),meio=[];
    const usados=new Set([pct100(ch.low),pct100(ch.high),pct100(ch.median)]);
    for(let t=Math.ceil(lo/passo+1e-9)*passo;t<hi-1e-9;t+=passo){const x=ondeCruza(t);if(x!=null&&x>0&&x<100&&!usados.has(pct100(t)))meio.push(marca(x,pct100(t)));}
-   box.append(sc,el('div','vp-leg','anúncios a esse preço que venderam em 24 h'));
+   const gv=precos.tempoVenda.grupos[grupoVenda(r)],novo=!!gv.vendidos;
+   box.append(sc,el('div','vp-leg',novo?'quem anunciou a esse preço e vendeu em 24 h · percorra a barra para ver mais':'anúncios a esse preço que venderam em 24 h'));
+   if(novo)balao(r,track,span);
    new ResizeObserver(()=>semColisao([...pontas,aqui,...meio])).observe(track);}
   // O Preço justo fica centrado sobre a marca sem passar das bordas.
   // O rótulo e o número ficam centrados sobre a marca (o anel da Confiança fica pendurado à direita, fora da conta), sem
