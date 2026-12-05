@@ -1271,13 +1271,18 @@
  // "Seu nick" (01/12/2026): o time de qualquer um dos treinadores do Ranqueado do mês (até 2.500), pelo nick exato. Só o
  // arquivo daquele nick é baixado (64 arquivos pelo código do nick, o mesmo do gerador dos arquivos).
  const treinadorArquivo=nick=>{let h=0x811c9dc5;for(const c of String(nick).trim().toLowerCase()){h^=c.codePointAt(0);h=Math.imul(h,0x01000193)>>>0;}return (h%64).toString(16).padStart(2,'0');};
+ const quandoLido=iso=>{const d=new Date(iso);return `${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;};
  async function puxarPorNick(){
   const nick=$('nickbusca').value.trim(),info=$('nickinfo');if(!nick){info.textContent='Digite o seu nick.';return;}
+  // Quem está no top 100 vem da leitura de hora em hora, já carregada para os adversários (05/12/2026): o arquivo por
+  // nick só muda de 6 em 6 horas e trazia um time mais velho que o da lista ao lado.
+  const doTopo=adversarios?.jogadores?.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+  if(doTopo){usarTime(0,doTopo);info.textContent=`Time do Ranqueado de ${doTopo.nick}, lido em ${quandoLido(adversarios.lidoEm)}.`;return;}
   const b=$('nickpuxar');b.disabled=true;info.textContent='Procurando…';
   try{
    const arquivo=treinadorArquivo(nick),r=await fetch(`treinadores/${arquivo}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);
    const dados=limparTimes(await r.json()),j=(dados.jogadores||[]).find(x=>x.nick.toLowerCase()===nick.toLowerCase());
-   const d=new Date(dados.lidoEm),quando=`${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
+   const quando=quandoLido(dados.lidoEm);
    if(!j){info.textContent=`${nick} não está entre os treinadores do Ranqueado do mês com time montado (lido em ${quando}). Dá para adicionar colando as fichas.`;return;}
    usarTime(0,j);info.textContent=`Time do Ranqueado de ${j.nick}, lido em ${quando}.`;
   }catch{info.textContent='Não deu para buscar agora; tente de novo em instantes.';}
