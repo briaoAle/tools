@@ -92,7 +92,7 @@ function estimate(target,rows,{k=5,variant='factor',addons=0}={}){
   sources:{family:family.length,market:market.length,levelNear:near.length>=MIN_MARKET},
   uncertain:{family:family.filter(r=>r.uncertain).length,market:market.filter(r=>r.uncertain).length}};
 }
-const NEIGHBORS={megaCurve:{parte:.25,soShiny:true},megaQuoteNow:{soShiny:true},mixNota:{de:6,ate:7.2,meioDe:6.8,soShiny:true},familyK:2,maxShare:.3,layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
+const NEIGHBORS={megaConf:{soNormal:true},megaBand:{meia:.11,soNormal:true},megaCurve:{parte:.25,soShiny:true},megaQuoteNow:{soShiny:true},mixNota:{de:6,ate:7.2,meioDe:6.8,soShiny:true},familyK:2,maxShare:.3,layers:[1,.2,.05,.01],levelSigma:.8,levelSigmaShiny:1.6,megaWeight:.2,pveSigma:.15,notaSigma:.3,halfLifeDays:14,minWeight:1e-5,bias:Math.log(1.09),refinedWeight:1,uncertainPlain:1};
 const CONFIDENCE={minVendas:5,priorK:10,step:5};
 function priorFor(correcao,target){const v=correcao?.acerto?.[(target?.shiny?'shiny':'normal')+(target?.mega?'Mega':'')];return Number.isFinite(v)?v:undefined;}
 function marketLine(points){
@@ -148,9 +148,13 @@ function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGH
  const close=pts.filter(p=>p.layer<=1),cw=close.reduce((s,p)=>s+p.w,0),neff=cw?cw**2/close.reduce((s,p)=>s+p.w*p.w,0):0;
  const parts={proximidade:neff/(neff+5),certeza:sum(p=>!p.uncertain)/W,consistencia:Math.exp(-(hi-lo)),ampliacao:sum(p=>p.layer===0)/W};
  const family=same.filter(r=>r.family===target.family),measured=new Map();
- for(const p of pts)if(p.layer===0&&typeof p.r.acertou==='boolean')measured.set(p.r,(measured.get(p.r)||0)+p.w);
- return {low:price(center+lo),median:price(center),high:price(center+hi),rawMedian:price(center+bias),base:Math.exp(center),addons,weight:parts.ampliacao,familyCount:family.length,marketCount:same.length,
-  parts,confidence:confidence([...measured].map(([r,w])=>({w,hit:r.acertou})),prior),influence:influence(pts,W),uncertain:{family:family.filter(r=>r.uncertain).length,market:same.filter(r=>r.uncertain).length}};
+ const mcf=cfg.megaConf,soMegas=!!mcf&&!!target.mega&&(!mcf.soNormal||!target.shiny);
+ for(const p of pts)if(p.layer===0&&typeof p.r.acertou==='boolean'&&!(soMegas&&!p.r.mega))measured.set(p.r,(measured.get(p.r)||0)+p.w);
+ let conf=confidence([...measured].map(([r,w])=>({w,hit:r.acertou})),prior);
+ if(soMegas&&conf.few&&Number.isFinite(prior)){const s=CONFIDENCE.step;conf={percent:Math.min(95,Math.max(5,Math.round(prior*100/s)*s)),few:false,chance:prior,medido:null,neff:conf.neff,grupo:true};}
+ const mb=cfg.megaBand,minBand=!!mb&&!!target.mega&&(!mb.soNormal||!target.shiny),pm=price(center),pl=minBand?Math.min(price(center+lo),Math.max(MIN_PRICE,Math.round(pm/(1+mb.meia)))):price(center+lo),ph=minBand?Math.max(price(center+hi),Math.round(pm*(1+mb.meia))):price(center+hi);
+ return {low:pl,median:pm,high:ph,rawMedian:price(center+bias),base:Math.exp(center),addons,weight:parts.ampliacao,familyCount:family.length,marketCount:same.length,
+  parts,confidence:conf,influence:influence(pts,W),uncertain:{family:family.filter(r=>r.uncertain).length,market:same.filter(r=>r.uncertain).length}};
 }
 const parentMaps=new WeakMap();
 function parentsOf(central){
