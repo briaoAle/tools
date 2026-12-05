@@ -23,7 +23,7 @@
    texto:'Escolha contra quem simular: um jogador do top 100 ou uma faixa do ranking. Na Precisão, mais lutas dão um resultado mais exato e levam mais tempo.'},
   // Com o seu lado vazio, o exemplo é montado aqui: daqui em diante Simular e Melhor posição já têm um time.
   {titulo:'Tabuleiro',time:true,alvo:()=>ve('#tabuleiro',$('addA')?.closest('.ladobar')),
-   texto:'Seu time fica embaixo, o adversário em cima. Clique numa casa vazia para adicionar um Pokémon, arraste um (ou clique nele e depois na casa) para mudar de casa e use [Posicionar] para uma posição automática, montada pela característica de cada Pokémon.'},
+   texto:'Seu time fica embaixo, o adversário em cima. Clique numa casa vazia para adicionar um Pokémon, arraste um (ou clique nele e depois na casa) para mudar de casa e use [Posicionar] para uma posição automática, montada pela característica de cada Pokémon. Quem não está numa casa fica no banco (até 25), nos cantos e abaixo do tabuleiro.'},
   {titulo:'Simular',alvo:()=>ve('#simular'),
    texto:'Roda as lutas com as regras do Ranqueado e mostra quanto seu time vence.'},
   {titulo:'Melhor posição',alvo:()=>ve('#melhorA'),
@@ -37,9 +37,12 @@
    texto:()=>api()?.temCand?.()
     ?'Na ficha, a fileira "Nesta casa" mostra o titular e os Candidatos da casa. [Adicionar Candidato] põe mais um, do banco ou de uma ficha colada. O [Simular] joga todas as combinações e mostra os times do que mais vence ao que menos vence.'
     :'Na ficha, [Adicionar Candidato] põe outras opções para essa casa, do banco ou de uma ficha colada. Dá para ter Candidatos em várias casas: o [Simular] joga todas as combinações e mostra os times do que mais vence ao que menos vence.'},
-  // Resultado contra uma faixa (qualquer tamanho): a tabela de times no lugar da tabela por Pokémon.
+  // Resultado contra uma faixa (qualquer tamanho): a tabela de times no lugar da tabela por Pokémon. Com Candidatos
+  // (05/12/2026), o texto fala da lista dos times.
   {titulo:'Resultado',alvo:()=>ve('#veredito'),aba:'aba-sim',resultado:true,
-   texto:()=>document.querySelector('#veredito .toptab')
+   texto:()=>document.querySelector('#veredito .timestab')
+    ?'Com Candidatos, a lista mostra os times do que mais vence ao que menos vence e a diferença sobre o titular. Clique num time para ver os números dele e use [Usar este time] para pôr no tabuleiro.'
+    :document.querySelector('#veredito .toptab')
     ?'Sua % de vitórias contra a faixa e contra cada time. Clique num jogador da tabela para carregar o time dele.'
     :'Sua % de vitórias e, por Pokémon, o dano causado, o recebido e quanto ele cai.'},
   {titulo:'Fraquezas',alvo:()=>ve('#fraq'),aba:'aba-fraq',resultado:true,
