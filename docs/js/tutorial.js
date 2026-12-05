@@ -31,12 +31,12 @@
   // Ficha fechada: marca a casa do Pokémon cuja ficha abre no passo seguinte.
   {titulo:'Ficha',time:true,aba:'aba-sim',alvo:()=>ve(api()?.casaFicha?.()),
    texto:'Clique num Pokémon para abrir a ficha dele. Nela você muda nível, qualidade, IV, refino e Z-Move.'},
-  // Ficha aberta, escurecida como o resto; só o botão do Candidato (ou a chave A/B, se já houver um) fica claro.
+  // Ficha aberta, escurecida como o resto; só o botão do Candidato (ou a fileira da casa, se já houver um) fica claro.
   {titulo:'Candidato',time:true,ficha:true,painel:()=>$('cmp-painel'),
-   alvo:()=>ve([...document.querySelectorAll('#ficha button')].find(b=>b.textContent==='Adicionar Candidato')||$('ficha-qual')),
+   alvo:()=>ve([...document.querySelectorAll('#ficha button')].find(b=>b.textContent==='Adicionar Candidato')||$('ficha-vaga')),
    texto:()=>api()?.temCand?.()
-    ?'Na chave [A] [B] da ficha, você alterna entre o titular e o Candidato. O [Simular] compara os dois times.'
-    :'Na ficha, [Adicionar Candidato] põe uma segunda opção para essa casa. O [Simular] compara as duas versões do time (A e B).'},
+    ?'Na ficha, a fileira "Nesta casa" mostra o titular e os Candidatos da casa. [Adicionar Candidato] põe mais um, do banco ou de uma ficha colada. O [Simular] joga todas as combinações e mostra os times do que mais vence ao que menos vence.'
+    :'Na ficha, [Adicionar Candidato] põe outras opções para essa casa, do banco ou de uma ficha colada. Dá para ter Candidatos em várias casas: o [Simular] joga todas as combinações e mostra os times do que mais vence ao que menos vence.'},
   // Resultado contra uma faixa (qualquer tamanho): a tabela de times no lugar da tabela por Pokémon.
   {titulo:'Resultado',alvo:()=>ve('#veredito'),aba:'aba-sim',resultado:true,
    texto:()=>document.querySelector('#veredito .toptab')

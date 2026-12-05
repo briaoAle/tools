@@ -4,6 +4,8 @@
  'use strict';
  const NOVIDADES=[
   {data:'05/12/2026',itens:[
+   'Simulador: cada casa do seu time aceita vários Candidatos, e várias casas podem ter Candidatos ao mesmo tempo. O Simular joga todas as combinações e mostra os times do que mais vence ao que menos vence, com a diferença sobre o time titular, a média por casa e o botão "Usar este time". Quanto mais Candidatos, mais lutas: a linha da Precisão mostra quantos times e lutas são e o tempo estimado.',
+   'Simulador: o banco passou de 5 para 25 Pokémon. Os Candidatos vêm do banco (ou de fichas coladas, que entram nele), pelo "Adicionar Candidato" da ficha.',
    'Precificador: vendas entre contas de nome parecido (transferências de Gemas entre contas do mesmo jogador) não entram mais no cálculo nem na tabela de vendas. O Preço justo quase não muda; a Confiança fica mais próxima do acerto real.']},
   {data:'04/12/2026',itens:[
    'Precificador: para shiny e Mega shiny, a cor da barra mostra quem anunciou a esse preço e vendeu em até 24 h. Passe o mouse ou toque na barra para ver também quantos baixaram o preço antes de vender e o tempo típico até vender.',

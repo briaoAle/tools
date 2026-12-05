@@ -314,8 +314,6 @@ table.cmp td.win{color:var(--ok);font-weight:600}
 .tile.selecionada,.pecabanco.selecionada{outline:2px solid var(--ok);outline-offset:1px}
 .tile.alvo,.banco.alvo{outline:2px dashed var(--ok);outline-offset:1px}
 .sprite.peca{width:100%;height:100%;image-rendering:pixelated}
-.temcand .sprite.peca{width:70%;height:70%;align-self:flex-start;margin-right:auto}
-.temcand .sprite.peca.cand{position:absolute;right:0;bottom:0;width:55%;height:55%;margin:0}
 .banco{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;margin:6px 0;justify-content:center;align-items:center}
 .pecabanco{display:inline-flex;align-items:center;gap:4px;padding:2px 10px 2px 2px;font-size:13px}
 .tempeca,.pecabanco{touch-action:none;cursor:grab}
@@ -408,11 +406,7 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .fnome{display:flex;align-items:center;gap:6px;font-size:var(--fs-read);min-width:0}.fnome b{overflow-wrap:anywhere}
 .flinha{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.flinha .types{margin:0}
 .fnv{padding:0 6px;border-radius:4px;background:var(--surface);border:1px solid var(--line);font-size:var(--fs-note);font-variant-numeric:tabular-nums}
-.ab{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:4px;background:var(--warning);color:#141414;font-weight:700;font-size:12px;line-height:1}
 .fhacoes{display:flex;align-items:center;gap:6px;flex:none}
-.abchave{display:inline-flex;gap:4px}.abchave[hidden]{display:none}
-.abchave button{min-width:34px;height:32px;padding:0 10px;border-radius:999px;font-weight:700}
-.abchave button[aria-pressed=true]{background:var(--warning);border-color:var(--warning);color:#141414}
 .fx{width:32px;height:32px;padding:0;border-radius:6px}
 .fgrade{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:stretch}
 .fcaixas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -432,8 +426,6 @@ details.colar{margin:10px 0}details.colar textarea{width:100%;margin:8px 0;paddi
 .fichatab th,.fichatab td{padding:4px 5px;white-space:nowrap}
 #ficha .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#ficha .acoes button{padding:6px 12px}#ficha .acoes .principal{background:var(--primary);border-color:var(--primary-line);font-weight:600}
 @media (max-width:480px){.fgrade{grid-template-columns:minmax(0,1fr)}.fnota{grid-template-columns:auto auto 1fr;justify-items:start;align-items:center;gap:4px 10px}.fnota .sprite{width:56px;height:56px;grid-row:span 2}.fnotabar{grid-column:2/-1}.fcaixas{grid-template-columns:repeat(2,minmax(0,1fr))}.fcaixa.larga{grid-column:1/-1}}
-.tile .ab{position:absolute;min-width:12px;height:12px;padding:0 2px;font-size:9px;border-radius:3px;pointer-events:none}.tile .ab.a{left:1px;bottom:1px}.tile .ab.b{right:1px;top:1px}
-.temcand .sprite.peca{width:62%;height:62%;position:absolute;left:0;top:0;margin:0}.temcand .sprite.peca.cand{left:auto;top:auto;right:0;bottom:0;width:62%;height:62%}
 .flutua:not(.folha){max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
 #ficha .fichatab input{width:3.6em;height:26px;padding:1px 4px}#ficha .passo button{line-height:18px}#ficha .fichatab td{padding:3px 5px}
 .fcaixa{padding:5px 7px}#ficha .fsub{margin-top:10px}
@@ -772,3 +764,46 @@ dialog.convite.folha{left:8px;right:8px;bottom:8px;width:auto}
 .poscard{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.poscard h4{margin:0;font-size:15px}.poscard .usar{align-self:flex-start;margin-top:6px}
 .posadv{margin:0;padding:0;list-style:none;font-size:14px;font-variant-numeric:tabular-nums}.posadv li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.posadv .pnome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .postodos{margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column}.postodos summary{order:2;list-style:none;cursor:pointer;font-size:13px;font-weight:400;color:var(--muted);text-decoration:underline;padding:4px 0 0;background:none;border:0;width:max-content}.postodos summary::-webkit-details-marker{display:none}.postodos summary::marker{content:''}.postodos .posadv{max-height:260px;overflow:auto}
+/* Candidatos em várias casas (05/12/2026): o "+N" na casa, o banco que continua embaixo do tabuleiro, a fileira da casa
+   na ficha, a escolha no banco e a lista dos times no resultado. */
+.maiscand{position:absolute;right:1px;top:1px;min-width:16px;height:14px;padding:0 3px;display:grid;place-items:center;border-radius:3px;background:var(--warning);color:#141414;font-size:10px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+.pecabanco.ecand{box-shadow:inset 0 -2px 0 var(--warning)}
+.bancoextra{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-width:440px;margin:-5px auto 8px}.bancoextra[hidden]{display:none}
+.bancoextra .pecabanco{width:auto;height:auto;aspect-ratio:1.15;padding:0;border:1px dashed var(--line-soft);background:none;border-radius:4px;min-width:0}.bancoextra .pecabanco .sprite{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.bancoextra.soltavel{outline:1px dashed var(--box);outline-offset:3px;border-radius:6px}.bancoextra.alvo{outline:2px dashed var(--ok);outline-offset:3px}
+@media (pointer:coarse){.bancoextra .pecabanco{min-height:0}}
+.vagarow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}.vagarow[hidden]{display:none}
+.vagarot{flex:1 1 100%;font-size:var(--fs-label);color:var(--muted)}
+.vagaop{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 2px;font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;max-width:100%}
+.vagaop .sprite{width:28px;height:28px;flex:none}.vagaop .vaganome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vagaop small{font-size:11px;font-weight:400;color:var(--muted)}
+.vagaop[aria-pressed="true"]{background:var(--raised);color:var(--text);border-color:var(--selected-line);box-shadow:inset 0 -2px 0 var(--ok)}
+.tagcand,.tagemp{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--warning);border-radius:999px;color:var(--warning);font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;vertical-align:middle}
+#f-comparar[hidden]{display:none}#f-comparar details.sub{margin:10px 0 0}#f-comparar table.cmp{font-size:13px}#f-comparar table.cmp th,#f-comparar table.cmp td{padding:4px 6px}
+#dlg .switch button[hidden]{display:none}#dlg-banco[hidden]{display:none}#dlg-banco>p{margin:0 0 8px}
+.bancolista{display:grid;gap:4px;max-height:320px;overflow:auto;margin:0 0 10px;padding:1px}
+.bancoop{display:flex;align-items:center;gap:8px;width:100%;padding:4px 10px 4px 4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.bancoop .sprite{width:36px;height:36px;flex:none}.bancoopt{display:grid;min-width:0;flex:1}.bancoopt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bancoop::after{content:"";flex:none;width:16px;height:16px;border:1px solid var(--box);border-radius:4px}
+.bancoop[aria-pressed="true"]{background:var(--raised);border-color:var(--selected-line)}.bancoop[aria-pressed="true"]::after{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--raised)}
+.times{margin:12px 0 0}.times>.diferenca{margin:0 0 10px}
+.vagas{margin:0 0 12px}.vagas h3{margin:0 0 2px;font-size:var(--fs-read,16px)}.vagas>p{margin:0 0 6px}
+.vagalinha{display:grid;gap:4px;padding:6px 0;border-top:1px solid var(--line-soft)}.vagalinha .vagarot{flex:none}
+.vagaops{display:flex;flex-wrap:wrap;gap:4px 14px}.vagaopc{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--muted);white-space:nowrap}.vagaopc .sprite{width:28px;height:28px}
+.vagaopc b{font-variant-numeric:tabular-nums;color:var(--text)}.vagaopc.melhor{color:var(--text)}.vagaopc.melhor b{color:var(--ok)}
+.timestab td{vertical-align:middle}.timestab td:not(:first-child),.timestab th:not(:first-child){white-space:nowrap}.timestab td:first-child{white-space:normal;min-width:0;padding-left:0}.timestab th:first-child{padding-left:0}
+.timestab tr[hidden]{display:none}.timestab tr.sel td{background:var(--raised)}.timestab tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--ok)}
+.timebtn{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 6px;width:100%;padding:4px 6px;border:0;border-radius:4px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+@media (hover:hover){.timebtn:hover:not(:disabled){background:var(--hover)}}
+.timepos{flex:none;min-width:1.8em;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.timedesc{display:grid;gap:2px;min-width:0}.troca{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 5px;min-width:0}.troca .sprite{width:28px;height:28px}.troca b{font-size:14px}
+.timebtn .tagemp{margin-left:0;grid-column:2;justify-self:start}
+.timesbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px}.timesbar .toggle{margin:0}.timesbar .usar{margin-left:auto}
+.timesbar button.usar{padding:4px 10px;font-size:13px;font-weight:600;color:var(--text);background:var(--raised);border:1px solid var(--button-line);border-radius:6px}.timesbar button.usar.aqui{color:var(--ok);opacity:1;border-color:transparent;background:none}
+.fqtime{margin:0 0 10px}
+#cmp-sim.velho #veredito .times{opacity:.45}#cmp-sim.velho #veredito .times table{opacity:1}
+@media (max-width:420px){.timestab th,.timestab td{padding:6px 3px}.troca .sprite{width:22px;height:22px}.timepos{min-width:1.5em}}
+@media (pointer:coarse){.vagaop,.bancoop{min-height:44px}.timebtn{min-height:44px}}
+@media (max-width:600px){.timestab thead{display:none}table.timestab,.timestab tbody{display:block;width:100%}.timestab tbody tr{display:flex;flex-wrap:wrap;gap:0 16px;padding:4px 0;border-bottom:1px solid var(--line-soft)}.timestab tbody tr[hidden]{display:none}
+ .timestab tbody td{border:0;padding:2px 6px;text-align:left}.timestab tbody td:first-child{flex:1 1 100%;padding:0}.timestab td[data-rot]::before{content:attr(data-rot) " ";color:var(--muted);font-size:12px}.timestab tbody td:nth-child(2){padding-left:calc(1.8em + 12px)}}
+@media (max-width:600px){#f-comparar table.cmp th,#f-comparar table.cmp td{padding:4px 3px}}
+.timebtn:active,.vagaop:active:not([aria-pressed="true"]),.bancoop:active{background:var(--hover);color:var(--text)}

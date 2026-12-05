@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=65851583">
+<link rel="stylesheet" href="../app.css?v=c5f42072">
 </head>
 <body>
 <header class="top">
@@ -65,6 +65,7 @@
   </div>
   <p class="muted small advnota"><em id="advnota-texto">Para um resultado fiel ao jogo, use a posição real do adversário.</em></p>
   <div class="tabuleiro" id="tabuleiro" role="group" aria-label="Tabuleiro: em cima o adversário, embaixo o seu time"></div>
+  <div class="bancoextra" id="bancoextra" data-banco="0" role="group" aria-label="Seu banco, continuação" hidden></div>
   <div class="ladobar">
    <button type="button" id="addA">Adicionar</button>
    <span class="muted small conta" id="contaA"></span><button type="button" id="autoA" aria-label="Posição automática do seu time">Posicionar</button>
@@ -106,8 +107,13 @@
   <div id="dlg" hidden>
    <div class="painelhead"><h2 id="dlg-titulo" tabindex="-1">Adicionar Pokémon</h2><button type="button" class="fx" id="dlg-fechar" aria-label="Fechar">✕</button></div>
    <div class="switch" role="group" aria-label="De onde vem o Pokémon">
+    <button type="button" id="dlg-modo-banco" aria-pressed="false" hidden>Do banco</button>
     <button type="button" id="dlg-modo-lista" aria-pressed="true">Do top 100</button>
     <button type="button" id="dlg-modo-ficha" aria-pressed="false">Colar ficha</button>
+   </div>
+   <div id="dlg-banco" hidden>
+    <p class="muted small">Marque um ou mais Pokémon do seu banco. Eles continuam no banco e passam a ser testados nesta casa.</p>
+    <div class="bancolista" id="dlg-banco-lista" role="group" aria-label="Pokémon do seu banco"></div>
    </div>
    <div id="dlg-lista">
     <label for="dlg-busca">Buscar</label>
@@ -127,12 +133,10 @@
    <div class="fhead">
     <div class="fid" id="ficha-topo"></div>
     <div class="fhacoes">
-     <div class="abchave" role="group" aria-label="Qual Pokémon da vaga" id="ficha-qual" hidden>
-      <button type="button" id="ficha-titular" aria-pressed="true">A</button><button type="button" id="ficha-cand" aria-pressed="false">B</button>
-     </div>
      <button type="button" class="fx" id="ficha-fechar" aria-label="Fechar a ficha">✕</button>
     </div>
    </div>
+   <div class="vagarow" id="ficha-vaga" role="group" aria-label="Titular e Candidatos desta casa" hidden></div>
    <div class="fgrade">
     <div class="fcaixas" id="f-campos">
      <label class="fcaixa">Potência<select id="f-potencia"><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4">P4</option><option value="5">P5</option></select></label>
@@ -156,6 +160,7 @@
     <button type="button" id="f-usar">Usar esta ficha</button>
    </details>
    <p class="error" id="f-erro" role="alert" hidden></p>
+   <div id="f-comparar" hidden></div>
    <div class="acoes" id="ficha-acoes"></div>
   </div>
  </div>
@@ -171,14 +176,14 @@
 <script src="../js/central.js?v=5e19d35b" defer></script>
 <script src="../js/ficha.js?v=67ae4d1b" defer></script>
 <script src="../js/tabuleiro.js?v=92cc6e3c" defer></script>
-<script src="../js/novidades.js?v=bdbb52db" defer></script>
+<script src="../js/novidades.js?v=54a82214" defer></script>
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
-<script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=c548abc5"></script>
+<script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=5fa0aa76"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
 <script src="../js/melhor-posicao.js?v=7c391271" defer></script>
-<script src="../js/comparador.js?v=4cbca5fc" defer></script>
-<script src="../js/adversario.js?v=7eb63d94" defer></script>
-<script src="../js/tutorial.js?v=3039d136" defer></script>
+<script src="../js/comparador.js?v=b69320a2" defer></script>
+<script src="../js/adversario.js?v=283a12d3" defer></script>
+<script src="../js/tutorial.js?v=9b5e4bab" defer></script>
 </body>
 </html>

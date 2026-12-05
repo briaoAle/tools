@@ -21,6 +21,8 @@
  const velocidade=(()=>{try{const v=Number(localStorage.getItem(CHAVE_VEL));if(v>0)return {porSeg:v,medida:true};}catch{}return {porSeg:3030,medida:false};})();
  // Fitas do link (Histórico simulador, 03/12/2026): a opção Fitas só aparece quando o link traz alguma.
  let fitas=null;
+ // Com Candidatos, o Simular joga vários times (05/12/2026): o tempo e o total de lutas contam todos.
+ let times=1;
  // Na faixa, sem o time de quem está simulando (04/12/2026): o Simulador diz quem ficou de fora (api().fora).
  const daFaixa=()=>{const fora=new Set(api()?.fora?.()||[]);return jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate&&!fora.has(j.nick));};
  const nAdversarios=()=>modo==='um'?1:modo==='fitas'?fitas?.length||1:daFaixa().length||1;
@@ -30,7 +32,7 @@
  function botoesNiveis(compacto){
   const sw=el('div',`switch niveis${compacto?' compacta':''}`);sw.setAttribute('role','group');sw.setAttribute('aria-label','Precisão');
   NIVEIS.forEach((n,i)=>{const b=el('button');b.type='button';b.dataset.nivel=String(i);b.setAttribute('aria-pressed',String(i===nivel));
-   b.append(el('b',null,n.nome));if(!compacto)b.append(el('small',null,`${margemTxt(n)} · ${tempo(n.lutas*nAdversarios())}`));
+   b.append(el('b',null,n.nome));if(!compacto)b.append(el('small',null,`${margemTxt(n)} · ${tempo(n.lutas*nAdversarios()*times)}`));
    b.setAttribute('aria-describedby','prec-nota');b.addEventListener('click',()=>escolherNivel(i));sw.append(b);});
   return sw;
  }
@@ -39,7 +41,7 @@
  function desenharPrecisao(){
   const box=$('precisao');if(!box)return;const n=NIVEIS[nivel],foco=document.activeElement?.dataset?.nivel??null;
   box.replaceChildren();
-  const info=el('p','muted small precinfo',`Margem ${margemTxt(n)} pts · ${tempo(n.lutas*nAdversarios())}${velocidade.medida?'':' · pode demorar mais'}`);info.id='prec-nota';info.title=notaTxt();
+  const total=n.lutas*nAdversarios()*times,info=el('p','muted small precinfo',`${times>1?`${inteiro.format(times)} times seus${nAdversarios()>1?` × ${inteiro.format(nAdversarios())} adversários`:''} · ${inteiro.format(total)} lutas · `:''}Margem ${margemTxt(n)} pts · ${tempo(total)}${velocidade.medida?'':' · pode demorar mais'}`);info.id='prec-nota';info.title=notaTxt();
   box.append(el('span','precrot','Precisão'),botoesNiveis(true),info);
   if(foco!=null)box.querySelector(`[data-nivel="${foco}"]`)?.focus({preventScroll:true});
  }
@@ -135,6 +137,7 @@
  document.addEventListener('pi-velocidade',e=>{const v=e.detail?.porSeg;if(!(v>0))return;velocidade.porSeg=velocidade.medida?(velocidade.porSeg+v)/2:v;velocidade.medida=true;
   try{localStorage.setItem(CHAVE_VEL,String(Math.round(velocidade.porSeg)));}catch{}desenharPrecisao();});
  document.addEventListener('pi-estado',e=>{const {modo:m,jogador,faixa:f}=e.detail;
+  {const t=Math.max(1,e.detail.times||1);if(t!==times){times=t;desenharPrecisao();}}
   if(m==='adv'&&modo!=='um')mostrarModo('um',false);
   if(m==='top'&&e.detail.fonte==='fitas'){if(modo!=='fitas')mostrarModo('fitas',false);return;}
   if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);faixa={de:f.de,ate:f.ate};marcarAtalhos();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
