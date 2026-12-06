@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.0",
-  "mudou": "Posicionar sozinho: a extensão calcula a melhor posição contra os próximos adversários e, se você ligar a chave, troca no jogo antes de cada luta."
+  "versao": "1.0.3",
+  "mudou": "A previsão usa a tabela semanal do Ranqueado. O Posicionar sozinho calcula primeiro contra o 1º e o 2º da lista e troca logo depois da luta ou pouco antes da próxima."
 }
