@@ -472,7 +472,7 @@ details.sub.plano>summary{font-weight:600}
 /* Contra o top 100 (02/12/2026). */
 .modosim{margin:12px 0 0}
 /* Blocos de 10 posições (até 10 blocos, na faixa de mais de 20 times): cabem 5 por linha; no celular, 3. */
-.faixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0 4px}
+.faixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:14px 0 4px}
 .faixa{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised)}.faixa span{font-size:var(--fs-note);color:var(--muted)}.faixa b{font-size:20px;font-variant-numeric:tabular-nums}
 .faixa.pior{border-color:var(--bad)}.faixa.pior b{color:var(--bad)}.faixa small{font-size:11px;color:var(--bad)}
 .porque{margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.porque h3{margin:0 0 6px;font-size:var(--fs-read,16px)}
@@ -663,7 +663,7 @@ html{-webkit-tap-highlight-color:transparent}
 .intervalo{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--label)}
 .intervalo .num{display:inline-flex;align-items:center;padding:0 8px 0 0;background:var(--raised);border:1px solid var(--box);border-radius:6px;color:var(--muted)}
 .intervalo .num:focus-within{outline:2px solid var(--focus);outline-offset:1px}
-.intervalo input{width:36px;padding:4px 0 4px 6px;border:0;outline:0;text-align:right;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);background:none;-moz-appearance:textfield;appearance:textfield}
+.intervalo input{width:46px;padding:4px 0 4px 6px;border:0;outline:0;text-align:right;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);background:none;-moz-appearance:textfield;appearance:textfield}
 .intervalo input::-webkit-inner-spin-button,.intervalo input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .switch.niveis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:0}
 .switch.niveis button{display:grid;gap:2px;padding:7px 6px;text-align:center}
@@ -702,7 +702,7 @@ html{-webkit-tap-highlight-color:transparent}
 .simtitulo{overflow-wrap:anywhere;text-wrap:balance}.toptab td:first-child{min-width:0;white-space:normal}.toptab .link{overflow-wrap:anywhere}.toptab td:last-child,.toptab th:last-child{white-space:nowrap}
 /* 10: no celular os blocos de 10 posições viram duas colunas de linhas (faixa à esquerda, número à direita): sem bloco sozinho
    na última linha e com os números numa coluna só. */
-@media (max-width:420px){.faixas{grid-template-columns:repeat(2,minmax(0,1fr))}.faixa{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;padding:7px 10px}.faixa span{white-space:nowrap}.faixa small{grid-column:1/-1}
+@media (max-width:420px){.faixas{grid-template-columns:repeat(2,minmax(0,1fr))}.faixa{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;padding:7px 10px}.faixa span{white-space:nowrap}.faixa small{flex-basis:100%}
  #fraq .fqrow{grid-template-columns:5.6em minmax(36px,1fr) 2.6em 104px}}
 /* 11: em 360 px a chave "Um jogador | Faixa do ranking" cabe ao lado do rótulo "Adversário". */
 @media (max-width:380px){.advtopo{gap:6px 8px}.advtopo .switch button{padding-left:8px;padding-right:8px}}

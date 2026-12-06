@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Simule lutas do PvP Ranqueado do PokeIdle: o seu time contra o time de um jogador do topo, no tabuleiro.">
 <title>Simulador · Tools</title>
-<link rel="stylesheet" href="../app.css?v=c5f42072">
+<link rel="stylesheet" href="../app.css?v=c64d5c15">
 </head>
 <body>
 <header class="top">
@@ -56,7 +56,7 @@
     <div class="switch" role="group" aria-label="Atalhos da faixa">
      <button type="button" data-de="1" data-ate="10" aria-pressed="false">Top 10</button><button type="button" data-de="1" data-ate="100" aria-pressed="true">Top 100</button>
     </div>
-    <span class="intervalo"><span aria-hidden="true">do</span><span class="num"><input type="number" id="faixa-de" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="Da posição"><span aria-hidden="true">º</span></span><span aria-hidden="true">ao</span><span class="num"><input type="number" id="faixa-ate" min="1" max="100" step="1" value="100" inputmode="numeric" aria-label="Até a posição"><span aria-hidden="true">º</span></span></span>
+    <span class="intervalo"><span aria-hidden="true">do</span><span class="num"><input type="number" id="faixa-de" min="1" max="2500" step="1" value="1" inputmode="numeric" aria-label="Da posição"><span aria-hidden="true">º</span></span><span aria-hidden="true">ao</span><span class="num"><input type="number" id="faixa-ate" min="1" max="2500" step="1" value="100" inputmode="numeric" aria-label="Até a posição"><span aria-hidden="true">º</span></span></span>
    </div>
    <div class="ladobar fitasbar" id="adv-fitas" hidden>
     <p class="muted small" id="fitas-info"></p>
@@ -166,7 +166,7 @@
  </div>
 </main>
 <footer class="foot muted small">
- <p>Projeto independente, sem relação com os criadores do PokeIdle. As regras do tabuleiro são as do código público do jogo; os times do top 100 são atualizados a cada hora, e os do Seu nick a cada 6 horas. Sprites do próprio jogo; o que faltar, da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
+ <p>Projeto independente, sem relação com os criadores do PokeIdle. As regras do tabuleiro são as do código público do jogo; os times do top 100 são atualizados a cada hora, e os do Seu nick e da faixa acima do 100º a cada 6 horas. Sprites do próprio jogo; o que faltar, da <a href="https://github.com/PokeAPI/sprites" rel="noreferrer">PokeAPI</a>.</p>
  <p>O texto que você cola é lido só no seu navegador: nada é enviado a nenhum servidor, e a página não acessa o jogo nem a sua conta.</p>
 </footer>
 <script src="../catalogo/especies.js?v=9ffb9535" defer></script>
@@ -176,14 +176,14 @@
 <script src="../js/central.js?v=5e19d35b" defer></script>
 <script src="../js/ficha.js?v=67ae4d1b" defer></script>
 <script src="../js/tabuleiro.js?v=92cc6e3c" defer></script>
-<script src="../js/novidades.js?v=b2c426d8" defer></script>
+<script src="../js/novidades.js?v=092b76cf" defer></script>
 <script src="../js/nota.js?v=9d1cad65" defer></script>
 <script src="../js/fraquezas.js?v=aa6a52c5" defer></script>
 <script id="v-worker" type="text/plain" src="../js/luta-worker.js?v=5fa0aa76"></script>
 <script id="v-motor" type="text/plain" src="../js/motor.js?v=38615e59"></script>
 <script src="../js/melhor-posicao.js?v=7c391271" defer></script>
-<script src="../js/comparador.js?v=1f8ef9a7" defer></script>
-<script src="../js/adversario.js?v=283a12d3" defer></script>
+<script src="../js/comparador.js?v=9e138a3b" defer></script>
+<script src="../js/adversario.js?v=c5107790" defer></script>
 <script src="../js/tutorial.js?v=ad57b959" defer></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Escolha do adversário e precisão (proposta de 03/12/2026). Só o Top 100: chave "Um jogador | Faixa do ranking".
 // Um jogador: campo por nick com autocomplete no padrão combobox do APG (input role=combobox, listbox,
-// aria-activedescendant; setas, Enter, Esc e Tab). Faixa: atalhos Top 10 e Top 100 e um intervalo livre.
+// aria-activedescendant; setas, Enter, Esc e Tab). Faixa: atalhos Top 10 e Top 100 e um intervalo livre, até o 2.500º
+// do ranking do mês e com no máximo 100 adversários (05/12/2026).
 // Precisão: Rápida / Normal / Precisa = 500 / 1.000 / 10.000 lutas por adversário, com a margem e o tempo. O tempo
 // vem da velocidade medida neste PC (cada simulação, guardada no navegador); antes da primeira, uma estimativa.
 (function(){
@@ -24,8 +25,8 @@
  // Com Candidatos, o Simular joga vários times (05/12/2026): o tempo e o total de lutas contam todos.
  let times=1;
  // Na faixa, sem o time de quem está simulando (04/12/2026): o Simulador diz quem ficou de fora (api().fora).
- const daFaixa=()=>{const fora=new Set(api()?.fora?.()||[]);return jogadores.filter(j=>j.posicao>=faixa.de&&j.posicao<=faixa.ate&&!fora.has(j.nick));};
- const nAdversarios=()=>modo==='um'?1:modo==='fitas'?fitas?.length||1:daFaixa().length||1;
+ const infoFaixa=()=>api()?.faixaInfo?.()||{n:0,estado:'ok',lido:null};
+ const nAdversarios=()=>{if(modo==='um')return 1;if(modo==='fitas')return fitas?.length||1;const i=infoFaixa();return i.estado==='carregando'?faixa.ate-faixa.de+1:i.n||1;};
  function tempo(lutas){const s=lutas/velocidade.porSeg;if(s<1)return '< 1 s';if(s<60)return `~${Math.round(s)} s`;return `~${dec1.format(Math.round(s/6)/10)} min`;}
  const margemTxt=n=>`± ${dec1.format(n.margem)}`;
  const notaTxt=()=>velocidade.medida?'Margem perto de 50% · tempo medido neste PC.':'Margem perto de 50% · tempo estimado, pode demorar mais.';
@@ -105,20 +106,27 @@
 
  // ---- Faixa do ranking
  const de=$('faixa-de'),ate=$('faixa-ate'),atalhos=[...document.querySelectorAll('#adv-faixa [data-de]')];
- const limita=v=>Math.min(100,Math.max(1,Math.round(Number(v))||1));
+ const MAX_POS=2500,MAX_FAIXA=100;
+ const limita=v=>Math.min(MAX_POS,Math.max(1,Math.round(Number(v))||1));
  function marcarAtalhos(){for(const b of atalhos)b.setAttribute('aria-pressed',String(Number(b.dataset.de)===Number(de.value)&&Number(b.dataset.ate)===Number(ate.value)));}
  function rotulo(){const {de:a,ate:b}=faixa;
   if(a===1&&(b===10||b===100))return {rot:`Top ${b}`,frase:`o Top ${b}`};
   if(a===b)return {rot:`${a}º`,frase:`o ${a}º`};return {rot:`${a}º ao ${b}º`,frase:`os times do ${a}º ao ${b}º`};}
  // Quantos times entram na faixa (quem estava sem time montado fica de fora), na nota de cima do tabuleiro.
- function contar(){const n=daFaixa().length;
-  $('advnota-texto').textContent=!jogadores.length?'Na faixa, cada time fica na posição automática.':n===0?'Nenhum jogador dessa faixa estava com time montado.':n===1?'1 time, na posição automática.':`${n} times, cada um na posição automática.`;}
- function aplicarFaixa(){
-  let a=limita(de.value),b=limita(ate.value);if(a>b)[a,b]=[b,a];de.value=String(a);ate.value=String(b);faixa={de:a,ate:b};marcarAtalhos();
+ function contar(){const {n,estado}=infoFaixa();
+  const base=!jogadores.length?'Na faixa, cada time fica na posição automática.':estado==='carregando'?'Buscando os times dessa faixa…':estado==='erro'?'Não deu para buscar os times acima do 100º agora.':n===0?'Nenhum jogador dessa faixa estava com time montado.':n===1?'1 time, na posição automática.':`${n} times, cada um na posição automática.`;
+  $('advnota-texto').textContent=base;}
+ // origem: o campo que a pessoa mexeu. Faixa com mais de 100 posições: o outro campo acompanha (trava de 100 adversários).
+ function aplicarFaixa(origem){
+  let a=limita(de.value),b=limita(ate.value);
+  // O campo mexido manda (300 em "do" com "ao 100" vira 300 a 399, não 100 a 199); sem campo, as pontas trocam de lado.
+  if(a>b){if(origem===de)b=Math.min(MAX_POS,a+MAX_FAIXA-1);else if(origem===ate)a=Math.max(1,b-MAX_FAIXA+1);else [a,b]=[b,a];}
+  if(b-a>=MAX_FAIXA){if(origem===ate)a=b-MAX_FAIXA+1;else b=a+MAX_FAIXA-1;}
+  de.value=String(a);ate.value=String(b);faixa={de:a,ate:b};marcarAtalhos();
   api()?.faixa({de:a,ate:b,...rotulo()});contar();desenharPrecisao();
  }
  for(const b of atalhos)b.addEventListener('click',()=>{de.value=b.dataset.de;ate.value=b.dataset.ate;aplicarFaixa();});
- for(const i of [de,ate]){i.addEventListener('input',marcarAtalhos);i.addEventListener('change',aplicarFaixa);i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarFaixa();}});}
+ for(const i of [de,ate]){i.addEventListener('input',marcarAtalhos);i.addEventListener('change',()=>aplicarFaixa(i));i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicarFaixa(i);}});}
 
  $('modo-um').addEventListener('click',()=>{if(modo!=='um')mostrarModo('um');});
  $('modo-faixa').addEventListener('click',()=>{if(modo!=='faixa')mostrarModo('faixa');});
@@ -131,6 +139,8 @@
   $('fitas-info').textContent=`${n} ${n===1?'Fita':'Fitas'}, cada adversário na Formação real da luta. O seu time é o da Fita mais recente (${data(recente)}).`;
   $('modo-fitas').hidden=false;mostrarModo('fitas',false);
  }
+ // Os times acima do 100º chegaram (ou não deu para buscar): a contagem e o tempo mudam.
+ document.addEventListener('pi-faixa',()=>{if(modo==='faixa')contar();desenharPrecisao();});
  document.addEventListener('pi-adversarios',e=>{jogadores=e.detail||[];if(modo==='faixa')contar();desenharPrecisao();});
  // O comparador pode trocar o adversário por fora (endereço, clique numa linha do resultado): o campo acompanha.
  // A velocidade de cada simulação terminada (lutas por segundo neste PC): o tempo das opções passa a ser medido.
@@ -141,7 +151,7 @@
   if(m==='adv'&&modo!=='um')mostrarModo('um',false);
   if(m==='top'&&e.detail.fonte==='fitas'){if(modo!=='fitas')mostrarModo('fitas',false);return;}
   if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);faixa={de:f.de,ate:f.ate};marcarAtalhos();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
-  if(m==='adv'){const j=jogadores.find(x=>x.nick===jogador);atualNick=jogador||'';atualPos=j?j.posicao:null;if(document.activeElement!==inp){inp.value=atualNick;mostrarPos(atualPos);}}});
+  if(m==='adv'){const j=jogadores.find(x=>x.nick===jogador);atualNick=jogador||'';atualPos=j?j.posicao:e.detail.posicao??null;if(document.activeElement!==inp){inp.value=atualNick;mostrarPos(atualPos);}}});
  jogadores=api()?.jogadores()||[];
  iniciarFitas();
  desenharPrecisao();

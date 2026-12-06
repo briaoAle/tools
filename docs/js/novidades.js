@@ -4,6 +4,7 @@
  'use strict';
  const NOVIDADES=[
   {data:'05/12/2026',itens:[
+   'Simulador: a Faixa do ranking agora vai até o 2.500º do mês (antes, só o top 100). Do 101º em diante os times são os da leitura completa, feita de 6 em 6 horas. Cada simulação contra a faixa joga no máximo contra 100 adversários.',
    'Simulador: cada casa do seu time aceita vários Candidatos, e várias casas podem ter Candidatos ao mesmo tempo. O Simular joga todas as combinações e mostra os times do que mais vence ao que menos vence, com a diferença sobre o time titular, a média por casa e o botão "Usar este time". Quanto mais Candidatos, mais lutas: a linha da Precisão mostra quantos times e lutas são e o tempo estimado.',
    'Simulador: o banco passou de 5 para 25 Pokémon. Os Candidatos vêm do banco (ou de fichas coladas, que entram nele), pelo "Adicionar Candidato" da ficha.',
    'Precificador: vendas entre contas de nome parecido (transferências de Gemas entre contas do mesmo jogador) não entram mais no cálculo nem na tabela de vendas. O Preço justo quase não muda; a Confiança fica mais próxima do acerto real.',
