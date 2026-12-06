@@ -1276,7 +1276,7 @@
   normalizar();desenhar();gravarEndereco();desenharFraquezas();if(!simulando)$('simular').disabled=!pronto()||!!busca;botaoBusca();
   const j=lados[1].jogador,pos=j?todos().find(x=>x.nick===j)?.posicao:null;
   $('sim-titulo').textContent=modoSim==='top'?`Seu time × ${alvo().rot}`:lados[1].pecas.length?`Seu time × ${j?`${pos?`${pos}º `:''}${j}`:'adversário'}`:'Seu time × adversário';
-  estadoVazio();
+  estadoVazio();infoLeitura();
   // O titular mudou sem mudar os times (Tornar titular, Desfazer): a lista do resultado marca o titular de agora.
   {const U=modoSim==='top'?ultimoTop:ultimo;if(U&&U.versoes.length>1&&!simulando&&!busca&&$('veredito').querySelector('.times')&&titularDe(U)!==U.tVisto)redesenharCard();}
   document.dispatchEvent(new CustomEvent('pi-estado',{detail:{modo:modoSim,fonte,jogador:lados[1].jogador,posicao:pos??null,faixa:{de:faixa.de,ate:faixa.ate},times:contarTimes()}}));
@@ -1316,12 +1316,20 @@
   finally{b.disabled=false;}
  }
  function limparTimes(dados){const js=(dados?.jogadores||[]).map(j=>({...j,time:(j.time||[]).filter(pk=>pkValido(doTop(pk,null)))})).filter(j=>j.time.length);return {...dados,jogadores:js};}
+ // De quando são os times: o top 100 (leitura de hora em hora) e, com a faixa acima do 100º, o resto do ranking (de 6
+ // em 6 horas).
+ function infoLeitura(){
+  if(!adversarios)return;const sem=Math.max(0,100-adversarios.jogadores.length),semTxt=sem?` · ${sem} ${sem===1?'jogador sem time montado':'jogadores sem time montado'}`:'';
+  $('advinfo').textContent=modoSim==='top'&&fonte==='faixa'&&faixa.ate>100&&ranking?.jogadores
+   ?`Ranking do mês: top 100 lido em ${quandoLido(adversarios.lidoEm)}; do 101º em diante, em ${quandoLido(ranking.lidoEm)}.`
+   :`Top 100 do mês, lido em ${quandoLido(adversarios.lidoEm)}${semTxt}.`;
+ }
  async function carregarAdversarios(){
   try{const r=await fetch('adversarios.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);adversarios=limparTimes(await r.json());}catch{adversarios=null;$('advinfo').textContent='Times do top 100 indisponíveis agora; dá para colar fichas.';return;}
   // O seu time vem pelo nick ou pelas fichas coladas (01/12/2026); a lista do top 100 é só para o adversário.
   document.dispatchEvent(new CustomEvent('pi-adversarios',{detail:adversarios.jogadores}));
   // Sempre 'Top 100': quem estava sem time montado na leitura não entra, e o texto diz quantos (02/12/2026: o 29º veio sem time).
-  {const d=new Date(adversarios.lidoEm),sem=Math.max(0,100-adversarios.jogadores.length);$('advinfo').textContent=`Top 100 do mês, lido em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${sem?` · ${sem} ${sem===1?'jogador sem time montado':'jogadores sem time montado'}`:''}.`;}
+  infoLeitura();
   // Link com a faixa (#f=11-40): abre já na faixa.
   if(faixaUrl){faixa={...faixaUrl,...rotuloFaixa(faixaUrl.de,faixaUrl.ate)};faixaUrl=null;if(modoSim!=='top'){mudarModo('top');return;}}
   atualizar();
