@@ -1,4 +1,4 @@
 {
-  "versao": "0.16.0",
-  "mudou": "Nova vista Previsto × veio: luta a luta, quem a previsão apontava, quem veio e se acertou."
+  "versao": "1.0.0",
+  "mudou": "Posicionar sozinho: a extensão calcula a melhor posição contra os próximos adversários e, se você ligar a chave, troca no jogo antes de cada luta."
 }
