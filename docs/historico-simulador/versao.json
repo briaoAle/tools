@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.3",
-  "mudou": "A previsão usa a tabela semanal do Ranqueado. O Posicionar sozinho calcula primeiro contra o 1º e o 2º da lista e troca logo depois da luta ou pouco antes da próxima."
+  "versao": "1.0.4",
+  "mudou": "A chance de cada lugar da previsão muda com quantos jogadores estão perto de você em pontos. O Previsto × veio mostra o acerto de cada dia. O Posicionar sozinho troca pelo 1º e, se der tempo, troca de novo contando o 2º."
 }
