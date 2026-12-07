@@ -23,7 +23,7 @@
    texto:'Escolha contra quem simular: um jogador do top 100 ou uma faixa do ranking. Na Precisão, mais lutas dão um resultado mais exato e levam mais tempo.'},
   // Com o seu lado vazio, o exemplo é montado aqui: daqui em diante Simular e Melhor posição já têm um time.
   {titulo:'Tabuleiro',time:true,alvo:()=>ve('#tabuleiro',$('addA')?.closest('.ladobar')),
-   texto:'Seu time fica embaixo, o adversário em cima. Clique numa casa vazia para adicionar um Pokémon, arraste um (ou clique nele e depois na casa) para mudar de casa e use [Posicionar] para uma posição automática, montada pela característica de cada Pokémon. Quem não está numa casa fica no banco (até 25), nos cantos e abaixo do tabuleiro.'},
+   texto:'Seu time fica embaixo, o adversário em cima. Clique numa casa vazia para adicionar um Pokémon, arraste um para mudar de casa e use [Posicionar] para uma posição automática, montada pela característica de cada Pokémon. Quem não está numa casa fica no banco (até 25), nos cantos e abaixo do tabuleiro.'},
   {titulo:'Simular',alvo:()=>ve('#simular'),
    texto:'Roda as lutas com as regras do Ranqueado e mostra quanto seu time vence.'},
   {titulo:'Melhor posição',alvo:()=>ve('#melhorA'),

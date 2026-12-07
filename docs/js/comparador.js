@@ -1,6 +1,6 @@
 // Comparador (rumo de 01/12/2026; revisado pela revisão de UI/UX do mesmo dia): o seu time contra o time de um jogador do
-// top 100, no tabuleiro do Ranqueado. Arraste os Pokémon para as casas (ou clique no Pokémon e depois na casa, ou use
-// "Posição automática"). Clicar num Pokémon abre a ficha no painel da esquerda: a do seu lado é editável (tudo menos
+// top 100, no tabuleiro do Ranqueado. Arraste os Pokémon para as casas (ou use "Posição automática"; desde 07/12/2026
+// clicar no Pokémon e depois na casa não muda mais de casa). Clicar num Pokémon abre a ficha no painel da esquerda: a do seu lado é editável (tudo menos
 // evoluir para trás) e pode ser trocada por uma ficha colada; a do adversário é só para ler, com "Trocar Pokémon". Uma casa
 // do seu lado pode ter vários Candidatos, em várias casas ao mesmo tempo (05/12/2026): todo Candidato é um Pokémon do
 // banco, e o Simular joga todas as combinações. As lutas rodam num processo à parte (js/luta-worker.js, motor em js/motor.js), e o
@@ -206,7 +206,7 @@
     const nc=lado===0?casasDoCand(p):0,emCasas=nc?`Candidato em ${nc} ${nc===1?'casa':'casas'}`:'';
     const b=el('button','pecabanco'+(nc?' ecand':''));b.type='button';b.title=nomeDe(p.pk)+(nc?` · ${emCasas}`:'');b.append(sprite(p.pk));
     if(fichaAberta()&&ficha.lado===lado&&ficha.i===i)b.classList.add('selecionada');
-    b.setAttribute('aria-label',`${resumo(p.pk)}, no banco${nc?`, ${emCasas}`:''}. Abrir a ficha; depois, clique numa casa para posicionar`);
+    b.setAttribute('aria-label',`${resumo(p.pk)}, no banco${nc?`, ${emCasas}`:''}. Abrir a ficha; arraste para uma casa para posicionar`);
     b.addEventListener('click',()=>{if(Date.now()<ignorarCliqueAte)return;if(fichaDe(lado,i))fecharFicha();else abrirFicha(lado,i,null,b);});arrastavel(b,lado,i);banco.append(b);});
    {const n=noCampo(lado).length,res=lados[lado].pecas.length-n;$(lado?'contaB':'contaA').textContent=`${n}/${MAX_TIME}${res?` · +${res}`:''}`;$(lado?'contaB':'contaA').title=res?`${res} no banco${lado?', de reserva: não entram na simulação':': só entra na simulação quem for Candidato de uma casa'}`:'';}
    if(extra)extra.hidden=!extra.childElementCount;
@@ -214,12 +214,12 @@
   if(!$('cmp-painel').hidden)posicionar(false);
   voltarFoco(k);
  }
- // Clique numa casa: com a ficha de um Pokémon do mesmo lado aberta, ele vai para a casa (trocando com quem estiver
- // lá); sem ficha, a casa ocupada abre a ficha, e a vazia do seu lado abre "Adicionar Pokémon".
+ // Clique numa casa: a ocupada abre a ficha, e a vazia abre "Adicionar Pokémon". Mudar de casa é só arrastando
+ // (07/12/2026: saiu o clicar no Pokémon e depois na casa).
  // Clicar de novo no Pokémon da ficha aberta fecha a ficha (03/12/2026).
  const fichaDe=(lado,i)=>fichaAberta()&&ficha.lado===lado&&ficha.i===i;
  function fecharFicha(){ficha=null;mostrar('p-vazio');}
- // Uma peça vai para a casa de outra (clique ou arrasto). Duas do tabuleiro trocam de casa e cada uma leva os seus
+ // Uma peça vai para a casa de outra (arrasto). Duas do tabuleiro trocam de casa e cada uma leva os seus
  // Candidatos; quem vem do banco assume a casa com os Candidatos dela, e quem estava lá vai para o banco.
  // Voltar ao banco: a casa fica vazia e os Candidatos dela se soltam (com Desfazer, quando havia algum).
  function paraOBanco(p){
@@ -235,11 +235,6 @@
   if(quem&&fichaDe(quem.lado,quem.i)){fecharFicha();return;}
   // Com a ficha de um Candidato aberta, clicar na casa dele fecha a ficha (não troca o titular: isso é o "Tornar titular").
   if(quem&&fichaAberta()&&ficha.lado===0&&lado===0&&ficha.vaga===lados[0].pecas[quem.i].id){fecharFicha();return;}
-  if(fichaAberta()&&ficha.lado===lado&&!(quem&&quem.i===ficha.i)){
-   const ps=lados[lado].pecas,p=ps[ficha.i],outra=quem?ps[quem.i]:null;
-   if(!outra&&p.casa==null&&noCampo(lado).length>=MAX_TIME){aviso('O tabuleiro já tem 5: clique num deles para trocar, ou devolva um ao banco.');return;}
-   moverPara(p,casa,outra);ficha.vaga=null;aviso('');atualizar();return;
-  }
   if(quem){abrirFicha(quem.lado,quem.i,null,origemEl);return;}
   // Casa vazia do adversário (04/12/2026): abre o Adicionar também, para montar com fichas coladas o time de quem não
   // está no top 100. Com 5 no tabuleiro, o novo vai para o banco do adversário (reserva que não luta: serve para trocar
