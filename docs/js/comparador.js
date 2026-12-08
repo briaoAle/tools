@@ -1160,8 +1160,11 @@
   const partidas=top?pontosDePartida(campo,inicial):[inicial],rs=[];let r;
   try{for(let i=0;i<partidas.length;i++){
    const de=i/partidas.length*esc,larg=esc/partidas.length,texto=partidas.length>1?`Buscando a melhor posição (${i+1} de ${partidas.length})`:'Buscando a melhor posição';
+   // A busca longe (posições bem diferentes, quando a achada vence pouco) só na primeira: contra a faixa, as outras já
+   // partem da automática e da espelhada. Contra um adversário, a mesma chamada do Posicionar sozinho da extensão.
    r=await PokeIdleMelhorPosicao.buscar({inicial:partidas[i],modo:top?'top':'adv',avaliar:avaliador(b),parar:()=>b.parado||busca!==b,
-    aoProgresso:({fase,rodada,rodadas,feitas,total})=>fase==='confere'?mostra(de+.92*larg,'Conferindo a posição nova'):mostra(de+Math.min(.9,(rodada-1+feitas/total)/rodadas*.9)*larg,texto)});
+    longe:i===0,
+    aoProgresso:({fase,rodada,rodadas,feitas,total,feitos,de:ate})=>fase==='confere'?mostra(de+.92*larg,'Conferindo a posição nova'):fase==='longe'?mostra(de+(.9+.02*feitos/ate)*larg,'Procurando em posições bem diferentes'):mostra(de+Math.min(.9,(rodada-1+feitas/total)/rodadas*.9)*larg,texto)});
    if(busca!==b||!r)return;rs.push({partida:partidas[i],r});}}
   catch{if(busca===b)fimDaBusca('A busca falhou. Tente de novo.');return;}
   if(busca!==b)return;
