@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.6",
-  "mudou": "O Posicionar sozinho pode ser ligado por qualquer conta. Quando os adversários não se repetem, a posição é pensada contra os 3 primeiros da lista. O quadro mostra a chance de cada adversário ser o próximo."
+  "versao": "1.0.7",
+  "mudou": "O arquivo do \"Enviar dados\" passa a levar o resultado e os dois times de cada luta guardada (casas e fichas), para medir quanto os adversários mudam de posição."
 }
