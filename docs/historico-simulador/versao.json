@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.7",
-  "mudou": "O arquivo do \"Enviar dados\" passa a levar o resultado e os dois times de cada luta guardada (casas e fichas), para medir quanto os adversários mudam de posição."
+  "versao": "1.0.8",
+  "mudou": "Página mais clara: \"Gravar as lutas\" e \"Posicionar sozinho\" viraram chaves no topo, nas duas abas. O \"Previsto × veio\" agora abre pelo link \"Conferir acertos\", na aba Previsão."
 }
