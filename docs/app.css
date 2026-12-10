@@ -807,3 +807,14 @@ dialog.convite.folha{left:8px;right:8px;bottom:8px;width:auto}
  .timestab tbody td{border:0;padding:2px 6px;text-align:left}.timestab tbody td:first-child{flex:1 1 100%;padding:0}.timestab td[data-rot]::before{content:attr(data-rot) " ";color:var(--muted);font-size:12px}.timestab tbody td:nth-child(2){padding-left:calc(1.8em + 12px)}}
 @media (max-width:600px){#f-comparar table.cmp th,#f-comparar table.cmp td{padding:4px 3px}}
 .timebtn:active,.vagaop:active:not([aria-pressed="true"]),.bancoop:active{background:var(--hover);color:var(--text)}
+/* Cartão "Apoie o projeto" (10/12/2026, js/apoio.js; visual A): barra fina centrada embaixo no computador, no topo até 820 px
+   (onde o Simulador abre a ficha como folha embaixo). Fica abaixo do véu (39) e da ficha (40); lixeira e tutorial (60) passam por cima. */
+.apoio{position:fixed;z-index:38;left:0;right:0;bottom:20px;margin:0 auto;width:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--box);border-left:3px solid var(--mine);border-radius:999px;box-shadow:0 10px 30px rgb(0 0 0 / .55)}
+.apoio p{margin:0;font-size:var(--fs-note);line-height:1.4;color:var(--label)}
+.apoio-icone{width:18px;height:18px;flex:none;fill:var(--mine)}
+.apoio-link{flex:none;display:inline-flex;align-items:center;padding:6px 16px;border-radius:999px;background:var(--mine);color:#1a1a1a;font-weight:650;text-decoration:none;white-space:nowrap}
+.apoio-link:hover{background:#f6cf6f}.apoio-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.apoio-fechar{flex:none;width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;font-weight:400;color:var(--muted);background:none;border-color:transparent;border-radius:999px}
+.apoio-fechar:hover{color:var(--text)}
+@media (max-width:820px){.apoio{top:8px;bottom:auto;left:8px;right:8px;width:auto;max-width:none;margin:0;gap:10px;padding:10px 6px 10px 12px;border-radius:12px}.apoio p{flex:1;font-size:13px}}
+@media (pointer:coarse){.apoio-fechar{min-height:0;width:44px;height:44px}.apoio-link{min-height:44px}}

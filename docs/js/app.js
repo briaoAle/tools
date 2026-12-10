@@ -661,7 +661,7 @@
    render({...r,simFrom,nota:sheet.nota,notaPreco:notaOf(sheet),potencia:sheet.potencia,quality:sheet.quality,ivSum:Object.values(sheet.ivs||{}).reduce((s,v)=>s+v,0),parts:r.parts.map(p=>/^Z-Move/.test(p.label)?{...p,label:'Z-Move'}:p),missing:(r.missing||[]).map(l=>/^Z-Move/.test(l)?'Z-Move':l)});}
   catch(e){error(e.message);return false;}
   semErro();compact(`${speciesOf(lastSheet)?.n||lastSheet.nome}${lastSheet.shiny?' shiny':''} · Nv ${gems(lastSheet.level)}`);revelar();
-  $('aviso').textContent=$('result').querySelector('.price.main')?`Preço justo: ${$('result').querySelector('.price.main b').textContent} Gemas.`:$('result').textContent.slice(0,200);
+  $('aviso').textContent=$('result').querySelector('.vp-main .vp-num b')?`Preço justo: ${$('result').querySelector('.vp-main .vp-num b').textContent} Gemas.`:$('result').textContent.slice(0,200);
   return true;
  }
  // Linha de um Adicional com o preço por unidade editável (Enter ou sair do campo recalcula; "cotação" volta ao do dia).
