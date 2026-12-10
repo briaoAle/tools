@@ -11,14 +11,25 @@
 // Melhor posição (js/melhor-posicao.js): {t:'preparar', base:[Pokémon sem casa], bs:[times adversários]} uma vez e
 //   {t:'avaliar', id, cands:[[casas]], n, inicio, placar} → {t:'avaliado', id, r:[{s, pl}]}: a luta k joga contra
 //   bs[k % bs.length], com o sorteio k (o mesmo para todos os candidatos).
+// Lado da luta (10/12/2026): no Ranqueado o jogo sorteia quem fica no lado A (12.687 Fitas do Coletor: 50/50, sem
+//   relação com pontos, conta ou a luta anterior), e o lado A tem vantagens pequenas (age primeiro nos instantes pares,
+//   leva o empate no limite) que decidem confrontos muito equilibrados: neles, quem fica no A vence sempre. Por isso
+//   metade das lutas joga com você no lado B (o motor recebe os dois times trocados e o ponto é invertido). O lado sai
+//   do número da luta, então é o mesmo para todos os candidatos e para qualquer divisão do lote entre workers; em
+//   'avaliar' vai por rodada de adversários (k / bs.length), para cada adversário jogar dos dois lados.
 'use strict';
 // O motor com a versão que a página passou (?motor=), para não usar um motor antigo guardado no navegador.
 {const v=new URLSearchParams(self.location.search).get('motor');importScripts('motor.js'+(v&&/^[0-9a-f]{8}$/.test(v)?'?v='+v:''));}
 let cancelado=null,prep=null;
+// Uma luta com "a" (você) no lado A ou, com trocado, no lado B. → {luta, ponto (de "a": 1, 0,5 ou 0), meuLado}.
+function lutaDe(a,b,semente,trocado){
+ const luta=trocado?self.PokeIdleMotor.lutar(b,a,semente):self.PokeIdleMotor.lutar(a,b,semente);
+ return {luta,ponto:luta.empate?.5:luta.venceuA!==trocado?1:0,meuLado:trocado?1:0};
+}
 function avaliar({cands,n,inicio,placar}){
  return cands.map(casas=>{
   const a=prep.base.map((u,i)=>({...u,casa:casas[i]}));let s=0;const pl=placar?new Array(n):null;
-  for(let i=0;i<n;i++){const k=inicio+i,l=self.PokeIdleMotor.lutar(a,prep.bs[k%prep.bs.length],(Math.imul(k,7919)+12345)>>>0),p=l.venceuA?1:l.empate?.5:0;s+=p;if(pl)pl[i]=p;}
+  for(let i=0;i<n;i++){const k=inicio+i,m=prep.bs.length,p=lutaDe(a,prep.bs[k%m],(Math.imul(k,7919)+12345)>>>0,Math.floor(k/m)%2===1).ponto;s+=p;if(pl)pl[i]=p;}
   return {s,pl};
  });
 }
@@ -30,11 +41,13 @@ async function simular({id,n,confrontos}){
   const acc=[...c.a,...c.b].map(()=>({dano:0,recebido:0,abates:0,caiu:0,tipos:{},efeitos:{},queda:{}}));
   let dur=0,sobra=0;
   for(let i=0;i<n;i++){
-   const luta=self.PokeIdleMotor.lutar(c.a,c.b,(id*100003+i*7919+(c.semente??feitas)*1009)>>>0),ponto=luta.venceuA?1:luta.empate?.5:0;if(placar)placar[i]=ponto*2;
+   const {luta,ponto,meuLado}=lutaDe(c.a,c.b,(id*100003+i*7919+(c.semente??feitas)*1009)>>>0,i%2===1);if(placar)placar[i]=ponto*2;
    r.lutas++;dur+=luta.ms/1000;
    r.vitoriasA+=ponto;if(luta.empate)r.empates++;
-   if(luta.venceuA){const meus=luta.unidades.filter(u=>u.lado===0);sobra+=meus.reduce((s,u)=>s+Math.max(0,u.hp),0)/meus.reduce((s,u)=>s+u.hpMax,0);}
-   luta.unidades.forEach((u,k)=>{const x=acc[k];x.dano+=u.est.dano;x.recebido+=u.est.recebido;x.abates+=u.est.abates;x.caiu+=u.est.caiu;for(const [t,v] of Object.entries(u.est.tipos)){x.tipos[t]=(x.tipos[t]||0)+v;if(u.est.caiu)x.queda[t]=(x.queda[t]||0)+v;}
+   if(ponto===1){const meus=luta.unidades.filter(u=>u.lado===meuLado);sobra+=meus.reduce((s,u)=>s+Math.max(0,u.hp),0)/meus.reduce((s,u)=>s+u.hpMax,0);}
+   // Com o lado trocado, o motor devolve primeiro os do "b": cada um volta para o seu lugar em acc ([...a, ...b]).
+   const nb=c.b.length,na=c.a.length;
+   luta.unidades.forEach((u,j)=>{const x=acc[meuLado?(j<nb?na+j:j-nb):j];x.dano+=u.est.dano;x.recebido+=u.est.recebido;x.abates+=u.est.abates;x.caiu+=u.est.caiu;for(const [t,v] of Object.entries(u.est.tipos)){x.tipos[t]=(x.tipos[t]||0)+v;if(u.est.caiu)x.queda[t]=(x.queda[t]||0)+v;}
     for(const [t,v] of Object.entries(u.est.efeitos)){x.efeitos[t]=(x.efeitos[t]||0)+v;if(u.est.caiu)x.queda[t]=(x.queda[t]||0)+v;}});
    if(++feitas%50===0){postMessage({t:'progresso',id,feitas,total});await new Promise(ok=>setTimeout(ok,0));if(cancelado===id){postMessage({t:'cancelado',id});return;}}
   }
