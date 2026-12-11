@@ -13,6 +13,8 @@
  // Candidatos; o adversário, 10 no total.
  // Lutas por adversário pela chave de precisão (03/12/2026): Rápida 500, Normal 1.000, Precisa 10.000, igual nos dois modos.
  let LUTAS=1000,LUTAS_TOP=1000;const MAX_TIME=5,MAX_SEU=30,MAX_ADV=10;
+ // Nível acima de 9.999 existe no jogo (11/12/2026: 7 do top 100, até Nv 12.176); teto de 200.000 em todas as ferramentas.
+ const NIVEL_MAX=200000;
  // Faixa do ranking (03/12/2026): de/até pela posição no ranking do mês; o nome curto (rot) e a frase vêm de rotuloFaixa.
  // Até o 2.500º (05/12/2026): até o 100º os times são os da leitura de hora em hora (adversarios.json); do 101º em
  // diante vêm dos arquivos de treinadores (a leitura inteira, de 6 em 6 horas), baixados só quando a faixa passa do
@@ -126,7 +128,7 @@
   const z=String(texto).match(/Z-Move:\s*Z-Move\s+([A-Z]+)/i);
   const pk={especie:e.id,nivel:s.level,potencia:s.potencia,qualidade:s.quality,shiny:s.shiny,ivs:ORDEM.map(k=>s.ivs[k]),refino:ORDEM.map(k=>s.refinoActual?.[k]||0),
    zmove:z?z[1].toUpperCase():null,fisico:/Categoria:\s*F[ií]sico/i.test(texto),dono:null};
-  if(!pkValido(pk))return {erro:'Algum número da ficha está fora do que o jogo permite (nível de 1 a 9.999, potência P1 a P5, qualidade de 0,8 a 1,8, IV de 1 a 32). Copie a ficha de novo.'};
+  if(!pkValido(pk))return {erro:'Algum número da ficha está fora do que o jogo permite (nível de 1 a 200.000, potência P1 a P5, qualidade de 0,8 a 1,8, IV de 1 a 32). Copie a ficha de novo.'};
   return {pk};
  }
  // Stats pela regra da ficha; na luta, no nível do PvP (150 × (nível ÷ 150)^0,45, conferido nas fitas).
@@ -136,8 +138,8 @@
  // Pokémon que o motor consegue lutar: espécie do catálogo e números inteiros no tamanho real (revisão de 02/12/2026).
  const inteiroEntre=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  function pkValido(pk){
-  return !!pk&&central.species.has(pk.especie)&&inteiroEntre(pk.nivel,1,9999)&&inteiroEntre(pk.potencia,1,5)&&pk.qualidade>=.8&&pk.qualidade<=1.8
-   &&Array.isArray(pk.ivs)&&pk.ivs.length===6&&pk.ivs.every(v=>inteiroEntre(v,1,32))&&Array.isArray(pk.refino)&&pk.refino.length===6&&pk.refino.every(v=>inteiroEntre(v,0,9999))&&!!statsDe(pk);
+  return !!pk&&central.species.has(pk.especie)&&inteiroEntre(pk.nivel,1,NIVEL_MAX)&&inteiroEntre(pk.potencia,1,5)&&pk.qualidade>=.8&&pk.qualidade<=1.8
+   &&Array.isArray(pk.ivs)&&pk.ivs.length===6&&pk.ivs.every(v=>inteiroEntre(v,1,32))&&Array.isArray(pk.refino)&&pk.refino.length===6&&pk.refino.every(v=>inteiroEntre(v,0,9999))&&!!statsDe(pk,nivelPvp(pk.nivel));
  }
  // A espécie e as que vêm depois dela (evoluções e Megas); evoluir para trás não vale.
  function evolucoes(id){
@@ -477,7 +479,7 @@
  function lerCamposFicha(){
   const r=ficha.rascunho;if(ficha.lado!==0)return;
   const n=Math.round(Number($('f-nivel').value)),q=Number($('f-qualidade').value);
-  r.especie=Number($('f-especie').value);r.nivel=n>=1&&n<=9999?n:r.nivel;r.qualidade=q>=.8&&q<=1.8?Math.round(q*1000)/1000:r.qualidade;
+  r.especie=Number($('f-especie').value);r.nivel=n>=1&&n<=NIVEL_MAX?n:r.nivel;r.qualidade=q>=.8&&q<=1.8?Math.round(q*1000)/1000:r.qualidade;
   r.potencia=Number($('f-potencia').value);r.shiny=$('f-shiny').checked;r.zmove=$('f-zmove').value||null;r.fisico=$('f-fisico').value==='1';
   preencherFicha();
  }
@@ -591,7 +593,7 @@
   const c=String(s||'').split('-');if(c.length<9)return null;
   const n=x=>Number(x),ivs=c[5].split('_').map(Number),ref=c[6].split('_').map(Number);
   const pk={especie:n(c[0]),nivel:n(c[1]),potencia:n(c[2]),qualidade:n(c[3]),shiny:c[4]==='1',ivs,refino:ref,zmove:/^[A-Z]{3,10}$/.test(c[7])?c[7]:null,fisico:c[8]==='1',dono:c.slice(9).join('-').slice(0,40)||null};
-  const ok=central.species.has(pk.especie)&&Number.isInteger(pk.nivel)&&pk.nivel>=1&&pk.nivel<=9999&&pk.potencia>=1&&pk.potencia<=5&&pk.qualidade>=.8&&pk.qualidade<=1.8&&ivs.length===6&&ivs.every(v=>Number.isInteger(v)&&v>=1&&v<=32)&&ref.length===6&&ref.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
+  const ok=central.species.has(pk.especie)&&Number.isInteger(pk.nivel)&&pk.nivel>=1&&pk.nivel<=NIVEL_MAX&&pk.potencia>=1&&pk.potencia<=5&&pk.qualidade>=.8&&pk.qualidade<=1.8&&ivs.length===6&&ivs.every(v=>Number.isInteger(v)&&v>=1&&v<=32)&&ref.length===6&&ref.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
   return ok&&pkValido(pk)?pk:null;
  }
  // Cada Pokémon: "casa~ficha~Candidatos". Os Candidatos são a posição de cada um na lista do lado, separados por
