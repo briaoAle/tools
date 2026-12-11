@@ -5,8 +5,12 @@
  const P=window.PokeIdlePvePricing,$=id=>document.getElementById(id);
  const SPRITES='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
- const gems=n=>Math.round(n).toLocaleString('pt-BR');
- const when=at=>new Date(at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ // Formatadores criados uma vez (07/12/2026): toLocaleString monta um formatador novo a cada chamada, e o gráfico de vendas
+ // formata milhares de números e datas a cada troca no Simular (era a maior parte do travamento). O texto é o mesmo.
+ const NUM=new Intl.NumberFormat('pt-BR'),DATA=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ const gems=n=>NUM.format(Math.round(n));
+ // Data inválida: o formatador lança erro; toLocaleString escrevia "Invalid Date" (revisão de 07/12/2026).
+ const when=at=>{const d=new Date(at);return Number.isNaN(d.getTime())?'Invalid Date':DATA.format(d);};
  let central=null,rows=null,precos=null;
 
  // Aviso de entrada (02/12/2026): janela sobre a página escurecida, na primeira visita; fechar (Entendi, Esc ou clique
@@ -91,8 +95,9 @@
  const svg=(tag,attrs,text)=>{const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;};
  // Legenda de cores acima de um gráfico: [classe da amostra, texto].
  const chartKey=items=>{const list=el('ul','legend chartkey');for(const [cls,text]of items){const item=el('li');item.append(el('i','swatch '+cls),text);list.append(item);}return list;};
+ const NOTA2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const METRICS={
-  nota:{button:'Por nota',axis:'Nota (0 a 10)',mine:'a Nota deste Pokémon',near:'Nota parecida',of:x=>x.nota,from:3.5,fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),up:'nota maior',down:'nota menor',more:'com nota maior',less:'com nota menor'},
+  nota:{button:'Por nota',axis:'Nota (0 a 10)',mine:'a Nota deste Pokémon',near:'Nota parecida',of:x=>x.nota,from:3.5,fmt:v=>NOTA2.format(v),up:'nota maior',down:'nota menor',more:'com nota maior',less:'com nota menor'},
   pve:{button:'Por PvE',axis:'PvE',mine:'o PvE deste Pokémon',near:'PvE parecido',of:x=>x.pve,from:0,fmt:v=>gems(v),up:'mais forte',down:'mais fraco',more:'mais fortes',less:'mais fracas'}};
  // Gráfico abre em "Por nota" (04/11/2026); sem Nota na ficha, em "Por poder".
  let chartMode='nota',grouped=false;

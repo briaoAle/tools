@@ -10,7 +10,9 @@
  const SVG='http://www.w3.org/2000/svg';
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
  const svg=(tag,attrs,text)=>{const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;};
- const gems=n=>Math.round(n).toLocaleString('pt-BR');
+ // Formatadores criados uma vez (07/12/2026), como em app.js: toLocaleString monta um novo a cada chamada. O texto é o mesmo.
+ const NUM=new Intl.NumberFormat('pt-BR'),DIA_MES=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});
+ const gems=n=>NUM.format(Math.round(n));
  // Semana atual (a) e anterior (b) de um grupo: {n, gemas}.
  function semanas(vendas,fim,filtro){
   const a={n:0,gemas:0},b={n:0,gemas:0};
@@ -90,7 +92,7 @@
   for(const v of vendas){if(!(v.price>0)||!filtro(v))continue;const d=diaDe(v.at);const p=pts.find(x=>d>=x.de&&d<=x.ate);if(p){p.n++;p.gemas+=v.price;}}
   return pts;
  }
- const rotuloDia=d=>new Date(d*DIA+FUSO).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});
+ const rotuloDia=d=>{const x=new Date(d*DIA+FUSO);return Number.isNaN(x.getTime())?'Invalid Date':DIA_MES.format(x);};
  // Gráfico pequeno: Gemas por venda (linha cheia, escala da esquerda) e vendas por dia (tracejada, escala própria).
  let alturaGrafico=null;
  function mini(pts){

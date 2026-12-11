@@ -118,6 +118,8 @@ function marketFit(same){
  const g=(x,l,nota,iv)=>a0+f.pve(x)+f.nota(Number.isFinite(nota)?nota:notaMean)+f.iv(Number.isFinite(iv)?iv:ivMean)+f.level(l);g.level=l=>f.level(l);return g;
 }
 function weightedQuantile(points,q){const s=[...points].sort((a,b)=>a.v-b.v),total=s.reduce((t,p)=>t+p.w,0);let acc=0;for(const p of s){acc+=p.w;if(acc>=q*total)return p.v;}return s.at(-1).v;}
+function weightedQuantiles(points,qs){const s=[...points].sort((a,b)=>a.v-b.v),total=s.reduce((t,p)=>t+p.w,0);
+ return qs.map(q=>{let acc=0;for(const p of s){acc+=p.w;if(acc>=q*total)return p.v;}return s.at(-1).v;});}
 function confidence(list,prior){
  let W=0,W2=0,H=0;for(const {w,hit}of list){W+=w;W2+=w*w;if(hit)H+=w;}
  const neff=W?W*W/W2:0;if(!(neff>=CONFIDENCE.minVendas))return {percent:null,few:true,neff};
@@ -125,16 +127,44 @@ function confidence(list,prior){
  return {percent:Math.min(95,Math.max(5,Math.round(chance*100/s)*s)),few:false,chance,medido,neff};
 }
 function influence(pts,W){const by=new Map();for(const p of pts)if(p.layer===0)by.set(p.r,(by.get(p.r)||0)+p.w);return [...by].map(([r,w])=>({r,share:w/W,closeness:w})).sort((a,b)=>b.share-a.share).slice(0,30);}
+const SAME=new WeakMap();
+function sameOf(rows,shiny){
+ let c=SAME.get(rows);if(!c||c.n!==rows.length){c={n:rows.length,by:new Map()};SAME.set(rows,c);}
+ let s=c.by.get(shiny);if(!s){s={list:rows.filter(r=>r.shiny===shiny),fam:new Map(),unc:null};c.by.set(shiny,s);}
+ return s;
+}
+function arraysOf(s){
+ if(s.arr)return s.arr;
+ const L=s.list,n=L.length,pve=new Float64Array(n),level=new Float64Array(n),at=new Float64Array(n),nota=new Float64Array(n),fam=new Int32Array(n),famIx=new Map();
+ for(let i=0;i<n;i++){const r=L[i],a=notaOf(r);pve[i]=r.pve;level[i]=r.level;at[i]=r.at;nota[i]=Number.isFinite(a)?a:NaN;
+  let k=famIx.get(r.family);if(k===undefined){k=famIx.size;famIx.set(r.family,k);}fam[i]=k;}
+ return s.arr={pve,level,at,nota,fam,nFam:famIx.size};
+}
+function familyCount(s,family){
+ let f=s.fam.get(family);if(!f){let n=0,u=0;for(const r of s.list)if(r.family===family){n++;if(r.uncertain)u++;}f={n,u};s.fam.set(family,f);}
+ return f;
+}
 function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGHBORS,bias=cfg.bias??0,fit:given,prior}={}){
  if(!target||addons==null)return null;
- const same=rows.filter(r=>r.shiny===target.shiny),near=same.filter(r=>nearLevel(r.level,target.level)),market=near.length>=MIN_MARKET?near:same;
- if(market.length<3)return null;
- const fit=given||marketFit(same),mine=typesOf(target.family),tNota=notaOf(target),notaW=r=>{const a=notaOf(r);return cfg.notaSigma&&Number.isFinite(a)&&Number.isFinite(tNota)?Math.exp(-(((a-tNota)/cfg.notaSigma)**2)/2):1;};
- const layerOf=r=>{if(r.family===target.family)return 0;const t=typesOf(r.family);if(mine.length&&t.length===mine.length&&mine.every(x=>t.includes(x)))return 1;return mine.some(x=>t.includes(x))?2:3;};
+ const S=sameOf(rows,target.shiny),same=S.list;
+ if(same.length<3)return null;
+ const fit=given||marketFit(same),mine=typesOf(target.family),tNota=notaOf(target),tNotaOk=!!cfg.notaSigma&&Number.isFinite(tNota);
+ const layerOf=r=>{if(r.family===target.family)return 0;const t=typesOf(r.family);return mine.length&&t.length===mine.length&&mine.every(x=>t.includes(x))?1:mine.some(x=>t.includes(x))?2:3;};
  const at=target.at??Date.now(),pts=[],levelSigma=target.shiny&&cfg.levelSigmaShiny?cfg.levelSigmaShiny:cfg.levelSigma;
- for(const r of same){
-  const layer=layerOf(r),w=(r.refined?cfg.refinedWeight??1:1)*(cfg.megaWeight&&!!r.mega!==!!target.mega?cfg.megaWeight:1)*cfg.layers[layer]*Math.exp(-((Math.log(r.level/target.level)/levelSigma)**2)/2)*Math.exp(-((Math.log(r.pve/target.pve)/cfg.pveSigma)**2)/2)*notaW(r)*.5**((at-r.at)/(cfg.halfLifeDays*DAY_MS));
-  if(!(w>=cfg.minWeight))continue;const expected=fit(Math.log(r.pve),Math.log(r.level),notaOf(r),r.ivAtaque),uncertain=r.uncertain===true;
+ const cedo=Number.isFinite(cfg.minWeight)&&(cfg.refinedWeight??1)<=1&&(!cfg.megaWeight||cfg.megaWeight<=1)&&cfg.halfLifeDays>0&&cfg.layers.every(x=>x>=0&&x<=1);
+ let ex=(S.exp??=new WeakMap()).get(fit);if(!ex){ex={v:new Float64Array(same.length),tem:new Uint8Array(same.length)};S.exp.set(fit,ex);}
+ const A=arraysOf(S),lay=new Int8Array(A.nFam).fill(-1),minW=cfg.minWeight,pSig=cfg.pveSigma,nSig=cfg.notaSigma,tPve=target.pve,tLevel=target.level,meia=cfg.halfLifeDays*DAY_MS;
+ for(let i=0;i<same.length;i++){
+  let layer=lay[A.fam[i]];if(layer<0){layer=layerOf(same[i]);lay[A.fam[i]]=layer;}
+  const L=cfg.layers[layer],gp=Math.exp(-((Math.log(A.pve[i]/tPve)/pSig)**2)/2),ok=cedo&&A.at[i]<=at;
+  if(ok&&L*gp<minW)continue;
+  const a=A.nota[i],nw=tNotaOk&&a===a?Math.exp(-(((a-tNota)/nSig)**2)/2):1;
+  if(ok&&L*gp*nw<minW)continue;
+  const r=same[i];
+  const w=(r.refined?cfg.refinedWeight??1:1)*(cfg.megaWeight&&!!r.mega!==!!target.mega?cfg.megaWeight:1)*L*Math.exp(-((Math.log(A.level[i]/tLevel)/levelSigma)**2)/2)*gp*nw*.5**((at-A.at[i])/meia);
+  if(!(w>=minW))continue;
+  let expected;if(ex.tem[i])expected=ex.v[i];else{expected=fit(Math.log(r.pve),Math.log(r.level),notaOf(r),r.ivAtaque);ex.v[i]=expected;ex.tem[i]=1;}
+  const uncertain=r.uncertain===true;
   if(!uncertain){pts.push({v:r.logBase-expected,w,layer,uncertain,r});continue;}
   const plain=Math.max(1,r.price-(r.mega?PER_ADDON*megaUnit(r.shiny,r.at):0));
   const up=cfg.uncertainPlain??.5;pts.push({v:r.logBase-expected,w:w*(1-up),layer,uncertain,r},{v:Math.log(plain)-expected,w:w*up,layer,uncertain,r});
@@ -143,18 +173,19 @@ function neighbors(target,rows,{addons=0,typesOf=()=>[],megaUnit=()=>0,cfg=NEIGH
  if(cfg.familyK&&target.shiny&&!target.mega){let wf=0,wf2=0,wo=0;for(const p of pts){if(p.layer===0){wf+=p.w;wf2+=p.w*p.w;}else wo+=p.w;}
   if(wf>0&&wo>0){const s=Math.min(1,cfg.familyK*wf2/wf/wo);if(s<1)for(const p of pts)if(p.layer!==0)p.w*=s;}}
  if(cfg.maxShare)for(let it=0;it<4;it++){const lim=cfg.maxShare*pts.reduce((t,p)=>t+p.w,0);let mudou=false;for(const p of pts)if(p.w>lim*1.0001){p.w=lim;mudou=true;}if(!mudou)break;}
- const mid=weightedQuantile(pts,.5),lo=weightedQuantile(pts,.25)-mid,hi=weightedQuantile(pts,.75)-mid,center=fit(Math.log(target.pve),Math.log(target.level),tNota,target.ivAtaque)+mid-bias;
+ const [q50,q25,q75]=weightedQuantiles(pts,[.5,.25,.75]),mid=q50,lo=q25-mid,hi=q75-mid,center=fit(Math.log(target.pve),Math.log(target.level),tNota,target.ivAtaque)+mid-bias;
  const price=x=>Math.max(MIN_PRICE,Math.round(Math.exp(x)+addons)),sum=f=>pts.filter(f).reduce((s,p)=>s+p.w,0),W=sum(()=>true);
  const close=pts.filter(p=>p.layer<=1),cw=close.reduce((s,p)=>s+p.w,0),neff=cw?cw**2/close.reduce((s,p)=>s+p.w*p.w,0):0;
  const parts={proximidade:neff/(neff+5),certeza:sum(p=>!p.uncertain)/W,consistencia:Math.exp(-(hi-lo)),ampliacao:sum(p=>p.layer===0)/W};
- const family=same.filter(r=>r.family===target.family),measured=new Map();
+ const family=familyCount(S,target.family),measured=new Map();
  const mcf=cfg.megaConf,soMegas=!!mcf&&!!target.mega&&(!mcf.soNormal||!target.shiny);
  for(const p of pts)if(p.layer===0&&typeof p.r.acertou==='boolean'&&!(soMegas&&!p.r.mega))measured.set(p.r,(measured.get(p.r)||0)+p.w);
  let conf=confidence([...measured].map(([r,w])=>({w,hit:r.acertou})),prior);
  if(soMegas&&conf.few&&Number.isFinite(prior)){const s=CONFIDENCE.step;conf={percent:Math.min(95,Math.max(5,Math.round(prior*100/s)*s)),few:false,chance:prior,medido:null,neff:conf.neff,grupo:true};}
  const mb=cfg.megaBand,minBand=!!mb&&!!target.mega&&(!mb.soNormal||!target.shiny),pm=price(center),pl=minBand?Math.min(price(center+lo),Math.max(MIN_PRICE,Math.round(pm/(1+mb.meia)))):price(center+lo),ph=minBand?Math.max(price(center+hi),Math.round(pm*(1+mb.meia))):price(center+hi);
- return {low:pl,median:pm,high:ph,rawMedian:price(center+bias),base:Math.exp(center),addons,weight:parts.ampliacao,familyCount:family.length,marketCount:same.length,
-  parts,confidence:conf,influence:influence(pts,W),uncertain:{family:family.filter(r=>r.uncertain).length,market:same.filter(r=>r.uncertain).length}};
+ S.unc??=same.filter(r=>r.uncertain).length;
+ return {low:pl,median:pm,high:ph,rawMedian:price(center+bias),base:Math.exp(center),addons,weight:parts.ampliacao,familyCount:family.n,marketCount:same.length,
+  parts,confidence:conf,influence:influence(pts,W),uncertain:{family:family.u,market:S.unc}};
 }
 const parentMaps=new WeakMap();
 function parentsOf(central){
@@ -203,9 +234,14 @@ function priceTarget(central,target,rows,{p=target?.ficha?{...target.ficha,speci
  if(!target)return null;
  const cfg=opts.cfg||NEIGHBORS,m=cfg.mixNota,mq=cfg.megaQuoteNow;
  if(mq&&target.mega&&(!mq.soShiny||target.shiny)&&typeof quoteNow==='function'){
-  const same=rows.filter(r=>r.shiny===target.shiny),L=requoted(same,target.shiny,quoteNow),stone=quoteNow(target.shiny?MEGA_SHINY:MEGA),megaUnit=opts.megaUnit||(()=>0);
-  const geral=opts.fit||marketFit(same),mc=cfg.megaCurve,megas=mc&&(!mc.soShiny||target.shiny)?same.filter(r=>r.mega):[];let fit=geral;
-  if(megas.length>=MIN_MARKET){const m=marketFit(megas),a=mc.parte;fit=Object.assign((x,l,n,iv)=>a*m(x,l,n,iv)+(1-a)*geral(x,l,n,iv),{level:l=>a*m.level(l)+(1-a)*geral.level(l)});}
+  const S=sameOf(rows,target.shiny),same=S.list,stone=quoteNow(target.shiny?MEGA_SHINY:MEGA),megaUnit=opts.megaUnit||(()=>0);
+  const qz=quoteNow(B.Z_FRAGMENT),qa=quoteNow(B.AOE_FRAGMENT);
+  if(!S.req||S.req.z!==qz||S.req.a!==qa||S.req.s!==stone)S.req={z:qz,a:qa,s:stone,L:requoted(same,target.shiny,quoteNow)};
+  const L=S.req.L;
+  const geral=opts.fit||marketFit(same),mc=cfg.megaCurve,megas=mc&&(!mc.soShiny||target.shiny)?S.megas??=same.filter(r=>r.mega):[];let fit=geral;
+  if(megas.length>=MIN_MARKET){const m=S.megaFit??=marketFit(megas),a=mc.parte;
+   if(!S.mix||S.mix.geral!==geral||S.mix.a!==a)S.mix={geral,a,fit:Object.assign((x,l,n,iv)=>a*m(x,l,n,iv)+(1-a)*geral(x,l,n,iv),{level:l=>a*m.level(l)+(1-a)*geral.level(l)})};
+   fit=S.mix.fit;}
   const e=neighbors(target,L,{...opts,fit,megaUnit:(shiny,at)=>shiny===target.shiny&&stone!=null?stone:megaUnit(shiny,at)});
   return e&&{...e,influence:e.influence.map(i=>i.r.forma?{...i,r:i.r.forma}:i)};
  }
@@ -251,6 +287,7 @@ function fitOf(rows,shiny){
  if(!c.by.has(shiny))c.by.set(shiny,marketFit(rows.filter(r=>r.shiny===shiny)));
  return c.by.get(shiny);
 }
+const PRICED={map:new Map()};
 function priceSheet(central,sheet,{rows,itemPrices=[],currentItems={},now=Date.now(),bias,correcao,minLevel}){
  const speciesId=speciesLookup(central)(null,sheet?.nome);
  if(speciesId==null)throw Error(`Espécie não reconhecida: ${String(sheet?.nome||'').slice(0,60)}.`);
@@ -263,7 +300,16 @@ function priceSheet(central,sheet,{rows,itemPrices=[],currentItems={},now=Date.n
  const nota=Number(sheet.nota),fit=fitOf(rows,target.shiny),b=correcao?biasFor(correcao,target.shiny,notaOf({...target,nota:Number.isFinite(nota)&&sheet.nota!=null?nota:null})):bias;
  const quoteNow=id=>{const current=Number(currentItems?.[id]);return current>0?current:quote(id,now);};
  const opts={addons:known,typesOf,megaUnit,fit,quoteNow,prior:priorFor(correcao,target),...(Number.isFinite(b)?{bias:b}:{})};
- const notaT=Number.isFinite(nota)&&sheet.nota!=null?nota:null,priceAt=(q,t)=>priceTarget(central,{...t,at:now,nota:notaT},rows,{...opts,p:q});
+ const notaT=Number.isFinite(nota)&&sheet.nota!=null?nota:null;
+ const conf=JSON.stringify(NEIGHBORS);
+ if(PRICED.central!==central||PRICED.rows!==rows||PRICED.n!==rows.length||PRICED.itemPrices!==itemPrices||PRICED.correcao!==correcao||PRICED.conf!==conf)
+  Object.assign(PRICED,{central,rows,n:rows.length,itemPrices,correcao,conf,map:new Map()});
+ const priceAt=(q,t)=>{
+  const key=JSON.stringify([q,notaT,now,known,currentItems,Number.isFinite(b)?b:null,opts.prior??null]);
+  if(PRICED.map.has(key))return PRICED.map.get(key);
+  const e=priceTarget(central,{...t,at:now,nota:notaT},rows,{...opts,p:q});
+  if(PRICED.map.size>=300)PRICED.map.delete(PRICED.map.keys().next().value);PRICED.map.set(key,e);return e;
+ };
  let e=priceAt(p,target);
  if(e&&minLevel>0&&minLevel<target.level)for(const level of [minLevel,...LEVEL_STEPS.filter(l=>l>minLevel&&l<target.level)]){
   const q={...p,level},t=describe(central,q),a=t&&priceAt(q,t);
