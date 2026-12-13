@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.8",
-  "mudou": "Página mais clara: \"Gravar as lutas\" e \"Posicionar sozinho\" viraram chaves no topo, nas duas abas. O \"Previsto × veio\" agora abre pelo link \"Conferir acertos\", na aba Previsão."
+  "versao": "1.0.9",
+  "mudou": "Previsões mais fiéis ao jogo: metade das lutas é simulada com você do outro lado do tabuleiro (o jogo sorteia o lado), o alvo segue a regra nova do jogo de 12/12 e o nível vai até 200.000."
 }
