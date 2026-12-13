@@ -4,7 +4,10 @@
 // refazem as 1.372 lutas idênticas, instante a instante (casa, HP, golpes e ativações de passiva):
 //  - relógio de 250 ms; ordem fixa e intercalada: no instante par age A1, B1, A2, B2…; no ímpar, B1, A1, B2, A2…; cada
 //    um já vê o que os anteriores fizeram (quem cai não bate mais);
-//  - alvo: o inimigo vivo mais perto entre os que algum golpe dele atinge; empate, o de menor número;
+//  - alvo: o inimigo vivo mais perto entre os que algum golpe dele atinge; empate (regra do jogo desde 12/12/2026, ~13h):
+//    o alvo que ele já tinha (o de qualquer instante anterior, andando ou batendo), depois o mais perto em linha reta,
+//    depois sorteio. 92.389 desempates nas fitas do Ranqueado depois da mudança: 99,7% batem (antes era o de menor
+//    número, 100%; fica na opção alvo:'v8');
 //  - passo: 1 casa, pela busca em largura até a 1ª casa de onde algum inimigo atingível fica no alcance (vizinhos em
 //    ordem fixa no mapa); andáveis: as casas e a fileira do treinador; 500 ms entre passos;
 //  - golpe: o de maior ((2·nível/5+2)·power·ATK/DEF/50 + 2) × STAB 1,5 × eficácia^1,5 entre os prontos que o alvo não
@@ -70,7 +73,7 @@
  const ATRASO8=[[1/6,750],[4/9,1000],[13/18,1250],[1,1500]];
 
  function lutar(ladoA,ladoB,semente=1,registro=null,opts={}){
-  const O={ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
+  const O={alvo:'v9',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
   const rnd=sorteador(semente),A=ladoA.map((p,i)=>unidade(p,0,i)),B=ladoB.map((p,i)=>unidade(p,1,i)),us=[...A,...B];
   const time=l=>l===0?A:B;
   const orac=O.oraculo||null; // conferência: sorteios tirados de uma luta gravada
@@ -205,7 +208,12 @@
      continue;}
     const atingiveis=inimigos.filter(o=>!u.tiposGolpe.every(tp=>imune(tp,o.tipos)));
     const cand=atingiveis.length?atingiveis:inimigos;
-    let alvo=null,dmin=Infinity;for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
+    let alvo=null,dmin=Infinity;
+    if(O.alvo==='v9'){let emp=[];for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin){dmin=d;emp=[o];}else if(d===dmin)emp.push(o);}
+     if(emp.length===1)alvo=emp[0];else if(u.alvoAtual&&emp.includes(u.alvoAtual))alvo=u.alvoAtual;
+     else{const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const m=Math.min(...emp.map(e2));const S=emp.filter(o=>e2(o)===m);alvo=S.length===1?S[0]:S[Math.floor(rnd()*S.length)];}
+     u.alvoAtual=alvo;}
+    else for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
     if(dmin<=u.alcance){
      if(orac&&u.est.primeiro==null){if(!orac.primeiro(u,t,u.golpePronto))continue;}else if(t<u.golpePronto)continue;
      let g=null,melhor=-1;
