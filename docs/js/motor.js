@@ -50,7 +50,10 @@
    passiva:p.passiva||null,bst:p.bst??999,fslot:p.slot,investidaCd:2000-10*Math.min(32,Math.max(0,p.ivSpeed??1))};
   u.hp=u.hpMax;u.vivo=true;
   u.golpes=(p.golpes||[]).filter(m=>(m[5]??1)<=(p.nivelReal??9999)).map(m=>({nome:m[0],tipo:m[1],fisico:m[2]!==1,power:m[3],cd:m[4],pronto:0}));
-  if(p.zmove&&p.tipos.includes(p.zmove))u.golpes.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,cd:60000,pronto:0,z:true});
+  // Z-Move: o do disco (item) tem power 1.800 no PvP. O TM do inicial (300.000 abates) fica no mesmo campo do jogo
+  // (tmElemental, o tipo) com a marca zmoveInicial: chama "TM <tipo>" e tem metade do dano, 900 (jogo: tm-elemental.mjs,
+  // habilidades-inicial.mjs). p.zInicial só vem true com essa marca do jogo; nunca é deduzido.
+  if(p.zmove&&p.tipos.includes(p.zmove)){const ini=p.zInicial===true;u.golpes.push({nome:`${ini?'TM':'Z-Move'} ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:ini?900:1800,cd:60000,pronto:0,z:true});}
   u.investida={nome:'Investida',tipo:p.tipos[0],fisico:true,power:30,inv:true};
   u.investidaDe=(alvo)=>imune(p.tipos[0],alvo.tipos)&&p.tipos[1]?{...u.investida,tipo:p.tipos[1]}:u.investida;
   u.investidaPronta=0;
@@ -73,7 +76,7 @@
  const ATRASO8=[[1/6,750],[4/9,1000],[13/18,1250],[1,1500]];
 
  function lutar(ladoA,ladoB,semente=1,registro=null,opts={}){
-  const O={alvo:'v9',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
+  const O={alvo:'v9',parAtraso:'lento',parSoma:true,chuvaPendente:true,recoverVarios:true,recoverCruza:true,recoverMorte:true,digConfuso:true,intimAliado:true,intim:0.10,chuvaDano:0.20,dotRenova:'fase',charmAlvo:'v9',guarda:'sem0',passoGolpe:'separado',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
   const rnd=sorteador(semente),A=ladoA.map((p,i)=>unidade(p,0,i)),B=ladoB.map((p,i)=>unidade(p,1,i)),us=[...A,...B];
   const time=l=>l===0?A:B;
   const orac=O.oraculo||null; // conferência: sorteios tirados de uma luta gravada
@@ -90,7 +93,7 @@
   const recarga=(ms,u,t)=>O.recargaExata?Math.round(ms*(1-u.desconto)*fatorRecarga(u,t)):Math.ceil(Math.round(ms*(1-u.desconto)*fatorRecarga(u,t))/PASSO)*PASSO; // exata: o arredondamento para o instante sai da comparação pronto>t (igual sem Paralyze; com ela, o atraso soma sobre o valor exato)
   function pausar(u,ms,semPasso){u.golpePronto+=ms;if(!semPasso)u.passoPronto+=ms;u.investidaPronta+=ms;for(const g of u.golpes)if(g.pronto>0)g.pronto+=ms;}
   function morre(alvo,t,quem){alvo.vivo=false;alvo.est.caiu=1;alvo.est.morte=t;if(quem)quem.est.abates++;}
-  function ferir(alvo,v,t,quem,tipo,efeito){v=Math.max(0,Math.min(alvo.hp,v));alvo.hp-=v;if(quem){quem.est.dano+=v;}alvo.est.recebido+=v;if(efeito)alvo.est.efeitos[efeito]=(alvo.est.efeitos[efeito]||0)+v;else if(tipo)alvo.est.tipos[tipo]=(alvo.est.tipos[tipo]||0)+v;if(alvo.hp<=0&&alvo.vivo)morre(alvo,t,quem);if(P)checaRecover(alvo,t);return v;}
+  function ferir(alvo,v,t,quem,tipo,efeito){v=Math.max(0,Math.min(alvo.hp,v));const hpAntes=alvo.hp;alvo.hp-=v;if(quem){quem.est.dano+=v;}alvo.est.recebido+=v;if(efeito)alvo.est.efeitos[efeito]=(alvo.est.efeitos[efeito]||0)+v;else if(tipo)alvo.est.tipos[tipo]=(alvo.est.tipos[tipo]||0)+v;if(alvo.hp<=0&&alvo.vivo)morre(alvo,t,quem);if(P)checaRecover(alvo,t,hpAntes);return v;}
   function curar(alvo,v){const s=Math.max(0,Math.min(v,alvo.hpMax-alvo.hp));alvo.hp+=s;return s;}
   // Dano de golpe: fórmula dos jogos de Pokémon; o sorteio entra antes do arredondamento e as passivas multiplicam
   // depois (floor(floor(base × STAB × eficácia × U[0,85;1]) × (1 + soma))). Fitas: 255.000 golpes, nenhum fora.
@@ -100,7 +103,7 @@
    let defm=0;if(P){defm+=d.ef.defesa;if(d.ef.rockSmash>t)defm-=0.20;}D=D*Math.max(0.5,1+defm);
    const base=(2*a.nivel/5+2)*g.power*A2/Math.max(1,D)/50+2;
    const semSorte=base*(a.tipos.includes(g.tipo)?1.5:1)*MULT[degraus(g.tipo,d.tipos)];
-   let m=0;if(P){m=a.ef.dano;if(intimidado[d.lado])m-=0.20;if(d.ef.congelado>t&&!g.z)m+=0.20;}
+   let m=0;if(P){m=a.ef.dano;if(intimidado[d.lado]&&!(O.intimAliado&&a.lado===d.lado))m-=O.intim;if(d.ef.congelado>t&&!g.z)m+=0.20;}
    const fim=U=>{const v=Math.floor(semSorte*U);return m!==0?Math.floor(v*Math.max(0.5,1+m)):v;};
    if(orac)return orac.dano(a,d,g,t,fim(0.85),fim(1)); // conferência: o dano vem da fita; o motor só diz o intervalo que aceita
    return fim(0.85+0.15*rnd());
@@ -112,7 +115,7 @@
    const inim=us.filter(o=>o.vivo&&o.lado!==u.lado);if(!inim.length)return null;
    let emp;
    if(u.passiva==='charm'){let dm=-1;emp=[];for(const o of inim){const d=cheb(u.pos,o.pos);if(d>dm){dm=d;emp=[o];}else if(d===dm)emp.push(o);}
-    if(O.charm==='v7'){const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const me=Math.max(...emp.map(e2));emp=emp.filter(o=>e2(o)===me);}
+    if(O.charmAlvo==='v9'){}else if(O.charm==='v7'){const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const me=Math.max(...emp.map(e2));emp=emp.filter(o=>e2(o)===me);}
     else{const mf=Math.min(...emp.map(frente));emp=emp.filter(o=>frente(o)===mf);}}
    else{emp=maisPerto(u,inim);const mf=Math.max(...emp.map(frente));emp=emp.filter(o=>frente(o)===mf);}
    if(orac)return orac.alvoInicial(u,emp,us,tAgora);
@@ -129,9 +132,13 @@
     case 'poison':renovaDot(alvo,u,'poison',0.015,12,t);break;
     case 'leech_seed':renovaDot(alvo,u,'leech_seed',0.015,10,t);break;
     case 'freeze':{const ate=t+2500,extra=Math.max(0,ate-Math.max(t,alvo.ef.congelado));alvo.ef.congelado=ate;pausar(alvo,extra,O.gelo==='v8');break;}
+    // parAtraso lento (14/12/2026, rodada a9h): na paralisia nova toda recarga fica 3 s mais longe (dado do jogo atrasoMs 3000)
+    // e anda devagar enquanto paralisado; parSoma: o ritmo soma os efeitos, 1 − 0,10 (chuva) + 0,30 (paralisia), como na
+    // fórmula da recarga. Sem chuva dá 3.900 ms → 4 s; com chuva 3.600 ms → 3,75 s (25 de 25 no jogo). chuvaPendente: a
+    // chuva que começa acelera também o que já estava em recarga.
     case 'paralyze':{if(O.paralisia!=='v7'){pausar(alvo,3000);alvo.ef.paralisia=t+12000;break;}
      // v7 (fitas para-*): só a aplicação nova trava golpe e Investida até t+4 s (passo não); reaplicar só renova a janela.
-     if(alvo.ef.paralisia<=t){alvo.golpePronto=Math.max(alvo.golpePronto,(O.parNova==='v8'?Math.max(t,alvo.ef.congelado,alvo.ef.medo):t)+4000); // v8: congelado, os 4 s contam do descongelar (real-08: 250+2500+4000)
+     if(alvo.ef.paralisia<=t&&O.parAtraso==='lento'){const b=Math.max(t,alvo.ef.congelado,alvo.ef.medo),d=3000*fatorRecarga(alvo,t);for(const g of alvo.golpes)g.pronto=g.pronto>t?g.pronto+d:b+d;alvo.investidaPronta=alvo.investidaPronta>t?alvo.investidaPronta+d:b+d;}else if(alvo.ef.paralisia<=t){alvo.golpePronto=Math.max(alvo.golpePronto,(O.parNova==='v8'?Math.max(t,alvo.ef.congelado,alvo.ef.medo):t)+4000); // v8: congelado, os 4 s contam do descongelar (real-08: 250+2500+4000)
       if(O.parNova==='v8'){for(const g of alvo.golpes)if(g.pronto>t)g.pronto+=3000;if(alvo.investidaPronta>t)alvo.investidaPronta+=3000;} // v8: as recargas pendentes atrasam 3 s (r9)
       else alvo.investidaPronta=Math.max(alvo.investidaPronta,t+4000);}
      alvo.ef.paralisia=t+12000;break;}
@@ -143,7 +150,7 @@
     case 'charm':{puxar(alvo,u);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,null,'charm');break;}
    }
   }
-  function renovaDot(alvo,dono,id,frac,n,t){alvo.dots=alvo.dots.filter(d=>d.id!==id);alvo.dots.push({id,dono,v:Math.round(alvo.hpMax*frac),resta:n,curado:0,inicio:t});}
+  function renovaDot(alvo,dono,id,frac,n,t){const velho=alvo.dots.find(d=>d.id===id);alvo.dots=alvo.dots.filter(d=>d.id!==id);alvo.dots.push({id,dono,v:Math.round(alvo.hpMax*frac),resta:n,curado:0,inicio:O.dotRenova==='fase'&&velho?velho.inicio:t});}
   function empurrar(alvo,dy){let p=alvo.pos;for(;;){const nx=p.cx,ny=p.cy+dy;if(!CASA.has(nx*64+ny)||ocupada(nx,ny,alvo))break;p={cx:nx,cy:ny};}alvo.pos=p;}
   function puxar(alvo,dono){
    if(O.charm==='v7'){ // fitas: a casa livre da fileira da frente do alvo mais perto do dono (Chebyshev); empate: a mais perto da coluna do alvo
@@ -152,12 +159,19 @@
      if(best){alvo.pos=best;return;}if(ys.indexOf(fy)>=ys.indexOf(alvo.pos.cy))return;}
     return;}
    const fy=alvo.lado===0?13:12;let best=null,bd=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;const d=Math.abs(cx-alvo.pos.cx);if(d<bd){bd=d;best={cx,cy:fy};}}if(best)alvo.pos=best;}
-  function checaRecover(ferido,t){
-   if(!ferido.vivo||ferido.bst>BST_MAX)return;
+  // intimAliado: o golpe do aliado confuso no próprio time não é reduzido pelo Intimidate (wiki: "o Intimidate não reduz,
+  // porque o golpe é do próprio time"). digConfuso, recoverCruza e recoverMorte: ver os comentários no lugar de cada um.
+  function checaRecover(ferido,t,hpAntes){
+   if((!ferido.vivo&&!O.recoverMorte)||ferido.bst>BST_MAX)return;if(O.recoverCruza&&hpAntes!=null&&hpAntes<=ferido.hpMax*0.5)return;
+   if(O.recoverVarios&&ferido.hp>ferido.hpMax*0.5)return;
+   // recoverVarios: a condição é vista uma vez, no golpe; todos os Recover prontos do time disparam, cada um curando quem
+   // está com menos HP naquela hora (wiki: "Dois Recover no time curam duas vezes"; fitas a9g-recover-varios, 14/12/2026)
+   // wiki: dispara quando alguém PASSA para 50% do HP ou menos (recoverCruza); quem passa caindo no golpe também conta e
+   // só dispara se houver alguém ferido para curar (recoverMorte) (14/12/2026)
    for(const r of time(ferido.lado)){if(!r.vivo||r.passiva!=='recover'||!r.recoverPronto)continue;
-    if(ferido.hp>ferido.hpMax*0.5)continue;
+    if(!O.recoverVarios&&ferido.hp>ferido.hpMax*0.5)continue;
     const elegiveis=time(r.lado).filter(o=>o.vivo&&o.bst<=BST_MAX);if(!elegiveis.length)continue;
-    let alvo=elegiveis[0];for(const o of elegiveis)if(o.hp/o.hpMax<alvo.hp/alvo.hpMax)alvo=o;
+    let alvo=elegiveis[0];for(const o of elegiveis)if(o.hp/o.hpMax<alvo.hp/alvo.hpMax)alvo=o;if(O.recoverMorte&&alvo.hp>=alvo.hpMax)continue;
     curar(alvo,Math.round(alvo.hpMax*0.20));r.recoverPronto=false;if(O.recover==='v8')r.usados=new Set();registro?.push({t,passiva:'recover',de:r.slot,para:alvo.slot});}
   }
   // Ciclo: cada golpe do moveset (sem Z e Investida) fica marcado quando é usado ou quando, pronto, é pulado na escolha
@@ -175,7 +189,7 @@
    if(P){
     if(t===PASSO){ // "segundo 0" das passivas (fitas: todas as ativações iniciais no quadro de 250 ms)
      for(const u of us){if(!u.passiva)continue;const id=u.passiva,meu=time(u.lado);
-      if(id==='rain_dance'){for(const o of meu)if(o===u||o.bst<=BST_MAX)o.ef.chuva=true;}
+      if(id==='rain_dance'){for(const o of meu)if(o===u||o.bst<=BST_MAX){if(O.chuvaPendente&&!o.ef.chuva){for(const g of o.golpes)if(g.pronto>t)g.pronto=t+(g.pronto-t)*0.9;if(o.investidaPronta>t)o.investidaPronta=t+(o.investidaPronta-t)*0.9;}o.ef.chuva=true;}}
       else if(id==='swarm'){u.ef.dano+=Math.min(0.5,0.35+0.05*(insetos[u.lado]-(u.tipos.includes('BUG')?1:0)));}
       else if(id==='intimidate'){if(dragoes[u.lado]===1)intimidado[u.lado]=true;}
       else if(id==='iron_defense'){u.ef.defesa+=0.35;}
@@ -183,7 +197,7 @@
       else if(id==='recover'){u.recoverPronto=true;}
       else if(PASSIVAS[id]?.ciclo){ativar(u,id==='dig'?u:alvoInicial(u),t);}
      }
-     for(const l of [0,1])for(const u of time(l))if(u.ef.chuva)u.ef.dano+=0.20;
+     for(const l of [0,1])for(const u of time(l))if(u.ef.chuva)u.ef.dano+=O.chuvaDano;
     }
     // DoTs: um tique a cada 1.000 ms depois da aplicação, no começo do instante (fitas: 274 aplicações).
     for(const u of us){if(!u.vivo||!u.dots.length)continue;
@@ -197,7 +211,7 @@
    }
    // v7: paralisado, a recarga dos golpes com nome anda a 1/1,3 da velocidade (cada instante paralisado empurra o pronto
    // pendente em 250 × 0,3/1,3 ms). Fitas para-*: 95% dos instantes e 92% dos golpes (v6: 79% e 83%).
-   if(P&&O.paralisia==='v7')for(const u of us){if(!u.vivo||!(O.parFim==='incl'?u.ef.paralisia>=t:u.ef.paralisia>t))continue;if(O.parNova==='v8'&&(u.ef.congelado>=t||u.ef.medo>=t))continue; /* congelado ou com medo a recarga já está parada: não soma a lentidão */ const emp=PASSO*0.3/1.3,lim=O.parTique==='v8'?t-emp:t;if(O.parGolpe==='prog')for(const g of u.golpes)if(g.pronto>lim)g.pronto+=emp;if(O.investida==='v8'&&O.parInv==='prog'&&u.investidaPronta>lim)u.investidaPronta+=emp;}
+   if(P&&O.paralisia==='v7')for(const u of us){if(!u.vivo||!(O.parFim==='incl'?u.ef.paralisia>=t:u.ef.paralisia>t))continue;if(O.parNova==='v8'&&(u.ef.congelado>=t||u.ef.medo>=t))continue; /* congelado ou com medo a recarga já está parada: não soma a lentidão */ const f0=fatorRecarga(u,t),emp=O.parSoma?PASSO*(1-f0/(f0+0.30)):PASSO*0.3/1.3,lim=O.parTique==='v8'?t-emp:t;if(O.parGolpe==='prog')for(const g of u.golpes)if(g.pronto>lim)g.pronto+=emp;if(O.investida==='v8'&&O.parInv==='prog'&&u.investidaPronta>lim)u.investidaPronta+=emp;}
    const ordem=O.ordem==='jogo'?ordens[(t/PASSO)%2]:(()=>{const o=us.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const x=o[i];o[i]=o[j];o[j]=x;}return o;})();
    for(const u of ordem){
     if(!u.vivo)continue;
@@ -211,10 +225,11 @@
     let alvo=null,dmin=Infinity;
     if(O.alvo==='v9'){let emp=[];for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin){dmin=d;emp=[o];}else if(d===dmin)emp.push(o);}
      if(emp.length===1)alvo=emp[0];else if(u.alvoAtual&&emp.includes(u.alvoAtual))alvo=u.alvoAtual;
-     else{const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const m=Math.min(...emp.map(e2));const S=emp.filter(o=>e2(o)===m);alvo=S.length===1?S[0]:S[Math.floor(rnd()*S.length)];}
-     u.alvoAtual=alvo;}
+     else{const e2=o=>(o.pos.cx-u.pos.cx)**2+(o.pos.cy-u.pos.cy)**2;const m=Math.min(...emp.map(e2));const S=emp.filter(o=>e2(o)===m);alvo=S.length===1?S[0]:(orac&&orac.sorteioAlvo?orac.sorteioAlvo(u,S,t):S[Math.floor(rnd()*S.length)]);}
+     if(O.guarda!=='sem0'||t>0)u.alvoAtual=alvo;}
     else for(const o of cand){const d=cheb(u.pos,o.pos);if(d<dmin||(d===dmin&&o.slot<alvo.slot)){dmin=d;alvo=o;}}
     if(dmin<=u.alcance){
+     if(O.passoGolpe==='separado'&&u.ultimoPasso!=null&&t<u.ultimoPasso+PASSO)continue;
      if(orac&&u.est.primeiro==null){if(!orac.primeiro(u,t,u.golpePronto))continue;}else if(t<u.golpePronto)continue;
      let g=null,melhor=-1;
      for(const x of u.golpes){if(x.pronto>t)continue;if(imune(x.tipo,alvo.tipos)){if(P&&!x.z)u.puladosAgora=(u.puladosAgora||[]).concat(x.nome);continue;}const v=valorGolpe(u,alvo,x);if(v>melhor){melhor=v;g=x;}}
@@ -228,8 +243,8 @@
      let quem=alvo,credito=u,efeito=null;
      if(P&&u.ef.confuso&&!g.z&&!g.inv&&g.power<=600){const aliados=us.filter(o=>o.vivo&&o.lado===u.lado&&o!==u);quem=aliados.length?maisPerto(u,aliados).sort((a,b)=>a.slot-b.slot)[0]:u;credito=u.ef.confuso;u.ef.confuso=null;efeito='confusion';}
      let v;
-     if(P&&quem.ef.cavou&&g.power>=600&&!g.z&&quem!==u&&quem.lado!==u.lado){quem.ef.cavou=false;v=0;}
-     else v=danoGolpe(u,quem,g,t);
+     if(P&&quem.ef.cavou&&g.power>=600&&!g.z&&quem!==u&&(O.digConfuso||quem.lado!==u.lado)){quem.ef.cavou=false;v=0;} // digConfuso: o Dig desvia também o golpe de 600 do aliado confuso (wiki)
+    else v=danoGolpe(u,quem,g,t);
      const real=ferir(quem,v,t,credito,g.tipo,efeito);
      registro?.push({t,golpe:g.nome,de:u.slot,para:quem.slot,dano:real});
      if(P&&quem.capacete&&quem.lado!==u.lado&&real>0&&u.vivo)ferir(u,Math.round(real*0.20),t,quem,null,'rocky_helmet');
@@ -237,7 +252,7 @@
     }else{
      if(t<u.passoPronto||t<u.ultimoGolpe+PASSO)continue;
      const passo=passoMulti(u,O.caminho==='multi'?cand:[alvo],ocupada);
-     if(passo){registro?.push({t,passo:[passo.cx,passo.cy],de:u.slot});u.pos=passo;u.passoPronto=t+ANDAR;u.golpePronto=Math.max(u.golpePronto,t+PASSO);}
+     if(passo){registro?.push({t,passo:[passo.cx,passo.cy],de:u.slot});u.pos=passo;u.passoPronto=t+ANDAR;if(O.passoGolpe==='separado')u.ultimoPasso=t;else u.golpePronto=Math.max(u.golpePronto,t+PASSO);}
     }
    }
    if(orac)orac.fimInstante(t,us);

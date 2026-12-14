@@ -1,4 +1,4 @@
 {
-  "versao": "1.0.9",
-  "mudou": "Previsões mais fiéis ao jogo: metade das lutas é simulada com você do outro lado do tabuleiro (o jogo sorteia o lado), o alvo segue a regra nova do jogo de 12/12 e o nível vai até 200.000."
+  "versao": "1.0.10",
+  "mudou": "Previsões conferidas no Treinamento do jogo: Recover, Pokémon confuso, Intimidate, Dig, paralisia com e sem chuva, TM do inicial (metade do dano) e as espécies novas de Hoenn."
 }

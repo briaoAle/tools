@@ -17,7 +17,7 @@
  // Os golpes de um Pokémon na luta ({nome, tipos, nivel, stats, golpes (do catálogo), zmove, fisico, nivelReal}).
  function arsenal(p){
   const lista=(p.golpes||[]).filter(m=>(m[5]??1)<=(p.nivelReal??9999)).map(m=>({nome:m[0],tipo:m[1],fisico:m[2]!==1,power:m[3],usos:D/Math.max(.4,m[4]/1000)}));
-  if(p.zmove&&(p.tipos||[]).includes(p.zmove))lista.push({nome:`Z-Move ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:1800,usos:1+(D-1.5)/60,z:true});
+  if(p.zmove&&(p.tipos||[]).includes(p.zmove))lista.push({nome:`${p.zInicial===true?"TM":"Z-Move"} ${p.zmove}`,tipo:p.zmove,fisico:!!p.fisico,power:p.zInicial===true?900:1800,usos:1+(D-1.5)/60,z:true});
   const ocupado=lista.filter(g=>!g.z).reduce((s,g)=>s+g.usos,0);
   lista.push({nome:'Investida',tipo:p.tipos[0],fisico:true,power:30,usos:Math.max(0,(D-ocupado)/2)});
   return lista;

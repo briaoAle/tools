@@ -60,10 +60,11 @@
  const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
  const T=window.PokeIdleTabuleiro,F=window.PokeIdleFraquezas;
  const TIPO_PT={NORMAL:'NORMAL',FIRE:'FOGO',WATER:'ÁGUA',ELECTRIC:'ELÉTRICO',GRASS:'PLANTA',ICE:'GELO',FIGHTING:'LUTADOR',POISON:'VENENO',GROUND:'TERRA',FLYING:'VOADOR',PSYCHIC:'PSÍQUICO',BUG:'INSETO',ROCK:'PEDRA',GHOST:'FANTASMA',DRAGON:'DRAGÃO',DARK:'SOMBRIO',STEEL:'AÇO',FAIRY:'FADA'};
- const tipoPt=t=>TIPO_PT[t]||t,golpePt=n=>String(n).replace(/^Z-Move ([A-Z]+)$/,(m,t)=>'Z-Move '+tipoPt(t));
+ const tipoPt=t=>TIPO_PT[t]||t,golpePt=n=>String(n).replace(/^(Z-Move|TM) ([A-Z]+)$/,(m,k,t)=>k+' '+tipoPt(t));
  let central=null,adversarios=null,worker=null,simId=0;
  // Estado. lados[0] = o seu (embaixo), lados[1] = o adversário (em cima). Cada peça: {id, pk, casa, cands}.
- // Um pk: {especie, nivel, potencia, qualidade, shiny, ivs[6], refino[6], zmove, fisico, dono}.
+ // Um pk: {especie, nivel, potencia, qualidade, shiny, ivs[6], refino[6], zmove, fisico, zInicial, dono}. zInicial: o
+ // Z-Move é o TM do inicial (300.000 abates, metade do dano), só quando o jogo marca (zmoveInicial); nunca deduzido.
  // cands (só no seu lado, só em quem está no tabuleiro): os ids das peças do banco que são Candidatos daquela casa.
  const lados=[{pecas:[],jogador:null},{pecas:[],jogador:null}];
  let seqPeca=0;
@@ -116,9 +117,10 @@
 
  // ---- Pokémon
  const especie=pk=>central.species.get(pk.especie);
+ const INICIAIS=new Set([1,2,3,4,5,6,7,8,9,3003,3006,9006,3009]); // as espécies que podem ter o TM do inicial
  const nomeDe=pk=>especie(pk)?.n||'?';
  const copia=pk=>({...pk,ivs:[...pk.ivs],refino:[...pk.refino]});
- function doTop(pk,dono){return {especie:pk.especie,nivel:pk.nivel,potencia:pk.potencia,qualidade:pk.qualidade,shiny:pk.shiny,ivs:[...pk.ivs],refino:[...pk.refino],zmove:pk.zmove||null,fisico:pk.fisico===true,dono};}
+ function doTop(pk,dono){return {especie:pk.especie,nivel:pk.nivel,potencia:pk.potencia,qualidade:pk.qualidade,shiny:pk.shiny,ivs:[...pk.ivs],refino:[...pk.refino],zmove:pk.zmove||null,fisico:pk.fisico===true,zInicial:!!pk.zmove&&pk.zInicial===true,dono};}
  function daFicha(texto){
   const s=PokeIdleFicha.parse(texto);
   if(!s.nome)return {erro:'Não achei a espécie no texto. Copie de novo pelo botão Copiar p/ ChatGPT.'};
@@ -127,7 +129,7 @@
   if(!ORDEM.every(k=>Number.isInteger(s.ivs[k]))||!s.level||!s.potencia||!s.quality)return {erro:'Faltam números na ficha (nível, potência, qualidade ou algum IV). Copie o texto inteiro.'};
   const z=String(texto).match(/Z-Move:\s*Z-Move\s+([A-Z]+)/i);
   const pk={especie:e.id,nivel:s.level,potencia:s.potencia,qualidade:s.quality,shiny:s.shiny,ivs:ORDEM.map(k=>s.ivs[k]),refino:ORDEM.map(k=>s.refinoActual?.[k]||0),
-   zmove:z?z[1].toUpperCase():null,fisico:/Categoria:\s*F[ií]sico/i.test(texto),dono:null};
+   zmove:z?z[1].toUpperCase():null,fisico:/Categoria:\s*F[ií]sico/i.test(texto),zInicial:!!z&&/TM do Inicial|Starter TM|TM del Inicial/i.test(texto),dono:null};
   if(!pkValido(pk))return {erro:'Algum número da ficha está fora do que o jogo permite (nível de 1 a 200.000, potência P1 a P5, qualidade de 0,8 a 1,8, IV de 1 a 32). Copie a ficha de novo.'};
   return {pk};
  }
@@ -146,7 +148,7 @@
   const lista=[],visto=new Set(),ir=x=>{if(visto.has(x)||!central.species.has(x))return;visto.add(x);lista.push(x);for(const f of central.species.get(x).evo||[])ir(f);for(const m of central.megas.get(x)||[])ir(m);};
   ir(id);return lista;
  }
- const codPk=pk=>[pk.especie,pk.nivel,pk.potencia,pk.qualidade,pk.shiny?1:0,pk.ivs.join('_'),pk.refino.join('_'),pk.zmove||'',pk.fisico?1:0,pk.dono||''].join('-');
+ const codPk=pk=>[pk.especie,pk.nivel,pk.potencia,pk.qualidade,pk.shiny?1:0,pk.ivs.join('_'),pk.refino.join('_'),(pk.zmove?(pk.zInicial?'TM':'')+pk.zmove:''),pk.fisico?1:0,pk.dono||''].join('-'); // TM do inicial: "TM" + tipo
 
  // ---- sprite, etiquetas e avisos
  function sprite(pk,cls='sprite small'){
@@ -159,7 +161,7 @@
  }
  const tipoTag=t=>el('span',`type type-${t}`,tipoPt(t));
  function tipos(list){const box=el('div','types');for(const t of list||[])box.append(tipoTag(String(t).toUpperCase()));return box;}
- const resumo=pk=>`${nomeDe(pk)} · Nv ${inteiro.format(pk.nivel)}${pk.shiny?' · shiny':''}${pk.zmove?` · Z-Move ${tipoPt(pk.zmove)}`:''}${pk.dono?` · do ${pk.dono}`:''}`;
+ const resumo=pk=>`${nomeDe(pk)} · Nv ${inteiro.format(pk.nivel)}${pk.shiny?' · shiny':''}${pk.zmove?` · ${pk.zInicial?'TM do inicial':'Z-Move'} ${tipoPt(pk.zmove)}`:''}${pk.dono?` · do ${pk.dono}`:''}`;
  // Avisos de montar o time aparecem no painel da esquerda, perto da ação; os da simulação, na coluna da direita.
  let avisoTimer=null;
  function aviso(texto){const a=$('cmp-aviso');a.textContent=texto;clearTimeout(avisoTimer);if(texto)avisoTimer=setTimeout(()=>{a.textContent='';},6000);}
@@ -423,7 +425,11 @@
   const esp=$('f-especie');esp.replaceChildren();for(const id of (so?[r.especie]:evolucoes(ficha.base))){const o=el('option',null,central.species.get(id).n);o.value=String(id);esp.append(o);}esp.value=String(r.especie);
   $('f-nivel').value=String(r.nivel);$('f-qualidade').value=String(r.qualidade);$('f-potencia').value=String(r.potencia);$('f-shiny').checked=r.shiny;$('f-fisico').value=r.fisico?'1':'0';
   const z=$('f-zmove');z.replaceChildren();const nenhum=el('option',null,'Nenhum');nenhum.value='';z.append(nenhum);for(const t of e.t){const o=el('option',null,tipoPt(t));o.value=t;z.append(o);}
-  if(r.zmove&&!e.t.includes(r.zmove)){const o=el('option',null,`${tipoPt(r.zmove)} (não sai nesta espécie)`);o.value=r.zmove;z.append(o);}z.value=r.zmove||'';
+  if(r.zmove&&!e.t.includes(r.zmove)){const o=el('option',null,`${tipoPt(r.zmove)} (não sai nesta espécie)`);o.value=r.zmove;z.append(o);}
+  // TM do inicial (Bulbasaur, Charmander, Squirtle, as evoluções e as Megas; 300.000 abates): o Z-Move do 1º tipo com metade
+  // do dano. É outra opção, separada do Z-Move de disco do mesmo tipo.
+  if((INICIAIS.has(e.id)||r.zInicial)&&e.t[0]){const tt=r.zInicial&&r.zmove?r.zmove:e.t[0];const o=el('option',null,`TM do inicial: ${tipoPt(tt)} (metade do dano)`);o.value='TM:'+tt;z.append(o);}
+  z.value=r.zmove?(r.zInicial?'TM:':'')+r.zmove:'';
   $('f-fisico').disabled=so||!z.value;
   const soma=r.ivs.reduce((a,b)=>a+b,0),nv=nivelPvp(r.nivel),sl=statsDe(r,nv),al=T.alcance(e.b);
   $('f-ivsoma').textContent=`${soma}/192`;$('f-nvpvp').textContent=inteiro.format(nv);$('f-hp').textContent=sl?inteiro.format(Math.round(sl.hp*12*1.5)):'—';
@@ -479,8 +485,8 @@
  function lerCamposFicha(){
   const r=ficha.rascunho;if(ficha.lado!==0)return;
   const n=Math.round(Number($('f-nivel').value)),q=Number($('f-qualidade').value);
-  r.especie=Number($('f-especie').value);r.nivel=n>=1&&n<=NIVEL_MAX?n:r.nivel;r.qualidade=q>=.8&&q<=1.8?Math.round(q*1000)/1000:r.qualidade;
-  r.potencia=Number($('f-potencia').value);r.shiny=$('f-shiny').checked;r.zmove=$('f-zmove').value||null;r.fisico=$('f-fisico').value==='1';
+  const especieAntes=r.especie;r.especie=Number($('f-especie').value);r.nivel=n>=1&&n<=NIVEL_MAX?n:r.nivel;r.qualidade=q>=.8&&q<=1.8?Math.round(q*1000)/1000:r.qualidade;
+  r.potencia=Number($('f-potencia').value);r.shiny=$('f-shiny').checked;{const zv=$('f-zmove').value||'';r.zInicial=zv.startsWith('TM:');r.zmove=(r.zInicial?zv.slice(3):zv)||null;if(r.zInicial&&r.especie!==especieAntes&&!INICIAIS.has(r.especie)){r.zInicial=false;r.zmove=null;}}r.fisico=$('f-fisico').value==='1';
   preencherFicha();
  }
 
@@ -589,10 +595,12 @@
  }
 
  // ---- endereço: o confronto inteiro depois do "#"
+ // Z-Move no link: o tipo (disco) ou "TM" + tipo (TM do inicial). Nenhum tipo começa com TM.
+ const zmLink=v=>{const m=/^(TM)?([A-Z]{3,10})$/.exec(String(v||''));return {tipo:m?m[2]:null,inicial:!!(m&&m[1])};};
  function decPk(s){
   const c=String(s||'').split('-');if(c.length<9)return null;
   const n=x=>Number(x),ivs=c[5].split('_').map(Number),ref=c[6].split('_').map(Number);
-  const pk={especie:n(c[0]),nivel:n(c[1]),potencia:n(c[2]),qualidade:n(c[3]),shiny:c[4]==='1',ivs,refino:ref,zmove:/^[A-Z]{3,10}$/.test(c[7])?c[7]:null,fisico:c[8]==='1',dono:c.slice(9).join('-').slice(0,40)||null};
+  const pk={especie:n(c[0]),nivel:n(c[1]),potencia:n(c[2]),qualidade:n(c[3]),shiny:c[4]==='1',ivs,refino:ref,zmove:zmLink(c[7]).tipo,zInicial:zmLink(c[7]).inicial,fisico:c[8]==='1',dono:c.slice(9).join('-').slice(0,40)||null};
   const ok=central.species.has(pk.especie)&&Number.isInteger(pk.nivel)&&pk.nivel>=1&&pk.nivel<=NIVEL_MAX&&pk.potencia>=1&&pk.potencia<=5&&pk.qualidade>=.8&&pk.qualidade<=1.8&&ivs.length===6&&ivs.every(v=>Number.isInteger(v)&&v>=1&&v<=32)&&ref.length===6&&ref.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
   return ok&&pkValido(pk)?pk:null;
  }
@@ -644,9 +652,20 @@
  const pronto=()=>modoSim==='top'?noCampo(0).length>0&&naFaixa().length>0:prontoAdv();
  // Passiva de cada espécie (catalogo/passivas.js, do código público do jogo): o motor v6 joga com elas (02/12/2026).
  const PASSIVA=new Map(Object.entries(window.PI_PASSIVAS||{}).flatMap(([p,ids])=>ids.map(id=>[id,p])));
+ // Regras do jogo vistas no Treino de 14/12/2026: o número antigo de Hoenn (13000 + n) luta como a espécie atual n.
+ // Rain Dance e Recover deixam de fora quem é Mega, quem tem Mega (mesmo com a Mega de BST até 500, como Sableye, Mawile e
+ // Beedrill) e a forma da Outland cuja espécie de origem tem Mega (código do jogo, shared/pvp-passivas.mjs: ehOuTemMega).
+ // Para o motor, esses ficam com BST 999 (fora do limite de 500). Pelo nome dá o mesmo que a tabela de Megas do jogo em
+ // todas as espécies de BST até 500 (as 8 diferenças, Kyogre, Groudon e Zygarde, passam de 500).
+ const hoennAtual=id=>id>=13000&&id<14000&&central.species.has(id-13000)?id-13000:id;
+ const PREFIXOS_OUTLAND=["Brave ","Tribal ","Ancient ","War ","Furious ","Charged ","Magnetic ","Evil ","Freezing ","Psy ","Heavy ","Milch-","Roll ","Hard ","Brute ","Enraged ","Dark ","Trickmaster ","Banshee ","Taekwondo ","Enigmatic ","Magma ","Toxic "];
+ let comMega=null;
+ function ehOuTemMega(e){if(!comMega){comMega=new Set();for(const x of central.species.values())if(/^Mega /.test(x.n))comMega.add(x.n.replace(/^Mega /,"").replace(/ [XYZ]$/,""));}
+  if(/^Mega /.test(e.n))return true;let n=e.n;if(e.id>=2001&&e.id<2059){const p=PREFIXOS_OUTLAND.find(p=>n.startsWith(p));if(p)n=n.slice(p.length);}return comMega.has(n);}
  function praLuta(pk,casa){
+  pk={...pk,especie:hoennAtual(pk.especie)};
   const e=especie(pk),nv=nivelPvp(pk.nivel);
-  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,passiva:PASSIVA.get(e.id)||null,bst:e.b.reduce((s,v)=>s+v,0)};
+  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,zInicial:!!pk.zmove&&pk.zInicial===true,passiva:PASSIVA.get(e.id)||null,bst:ehOuTemMega(e)?999:e.b.reduce((s,v)=>s+v,0)};
  }
  function fimDaSimulacao(){simulando=false;$('simular').textContent='Simular';$('simular').disabled=!pronto()||!!busca;botaoBusca();}
  let simulando=false;
