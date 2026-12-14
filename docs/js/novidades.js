@@ -3,6 +3,12 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'14/12/2026',itens:[
+   'Simulador: o Recover dispara quando um aliado cai para 50% do HP ou menos, inclusive quando o golpe derruba o Pokémon, e vários Recover no time curam todos de uma vez.',
+   'Simulador: o golpe do aliado confuso não é reduzido pelo Intimidate e é desviado pelo Dig.',
+   'Simulador: a Paralyze atrasa a próxima ação em 4 s, ou 3,75 s com Rain Dance, e a Rain Dance acelera também as recargas que já estavam correndo.',
+   'Simulador: o TM do inicial (Bulbasaur, Charmander, Squirtle, evoluções e Megas) aparece na ficha como opção própria, com metade do dano do Z-Move de disco.',
+   'Simulador: as espécies novas de Hoenn são reconhecidas, e Rain Dance e Recover deixam de valer para as formas Outland cuja espécie tem Mega, como já acontecia com as Megas.']},
   {data:'05/12/2026',itens:[
    'Simulador: a Faixa do ranking agora vai até o 2.500º do mês (antes, só o top 100). Do 101º em diante os times são os da leitura completa, feita de 6 em 6 horas. Cada simulação contra a faixa joga no máximo contra 100 adversários.',
    'Simulador: cada casa do seu time aceita vários Candidatos, e várias casas podem ter Candidatos ao mesmo tempo. O Simular joga todas as combinações e mostra os times do que mais vence ao que menos vence, com a diferença sobre o time titular, a média por casa e o botão "Usar este time". Quanto mais Candidatos, mais lutas: a linha da Precisão mostra quantos times e lutas são e o tempo estimado.',
