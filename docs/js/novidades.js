@@ -3,6 +3,8 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'15/12/2026',itens:[
+   'Simulador: ajustes em Charm, Recover e na ordem das passivas no começo da luta.']},
   {data:'14/12/2026',itens:[
    'Simulador: atualizado para a regra nova de alvo do jogo, com ajustes em Recover, Paralyze, Rain Dance e Confusion.',
    'Simulador: a ficha tem a opção do TM do inicial, com metade do dano do Z-Move de disco.',

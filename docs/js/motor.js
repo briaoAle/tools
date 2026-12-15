@@ -76,7 +76,7 @@
  const ATRASO8=[[1/6,750],[4/9,1000],[13/18,1250],[1,1500]];
 
  function lutar(ladoA,ladoB,semente=1,registro=null,opts={}){
-  const O={alvo:'v9',parAtraso:'lento',parSoma:true,chuvaPendente:true,recoverVarios:true,recoverCruza:true,recoverMorte:true,digConfuso:true,intimAliado:true,intim:0.10,chuvaDano:0.20,dotRenova:'fase',charmAlvo:'v9',guarda:'sem0',passoGolpe:'separado',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
+  const O={alvo:'v9',parAtraso:'lento',parSoma:true,chuvaPendente:true,recoverVarios:true,recoverCruza:true,recoverMorte:true,recoverSemMorte:true,charmLado:true,charmPasso:true,iniOrdem:true,digConfuso:true,intimAliado:true,intim:0.10,chuvaDano:0.20,dotRenova:'fase',charmAlvo:'v9',guarda:'sem0',passoGolpe:'separado',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
   const rnd=sorteador(semente),A=ladoA.map((p,i)=>unidade(p,0,i)),B=ladoB.map((p,i)=>unidade(p,1,i)),us=[...A,...B];
   const time=l=>l===0?A:B;
   const orac=O.oraculo||null; // conferência: sorteios tirados de uma luta gravada
@@ -147,22 +147,24 @@
     case 'confusion':alvo.ef.confuso=u;break;
     case 'whirlwind':{const p0=alvo.pos;empurrar(alvo,alvo.lado===0?1:-1);if(O.vento==='v7'&&alvo.pos!==p0)alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,null,'whirlwind');break;}
     case 'assurance':ferir(alvo,Math.round(alvo.hpMax*0.25+(alvo.hpMax-alvo.hp)*0.25),t,u,null,'assurance');break;
-    case 'charm':{puxar(alvo,u);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,null,'charm');break;}
+    case 'charm':{const c0=alvo.pos.cx,y0=alvo.pos.cy;puxar(alvo,u);if(O.charmPasso&&(alvo.pos.cx!==c0||alvo.pos.cy!==y0))alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.10),t,u,null,'charm');break;}
    }
   }
   function renovaDot(alvo,dono,id,frac,n,t){const velho=alvo.dots.find(d=>d.id===id);alvo.dots=alvo.dots.filter(d=>d.id!==id);alvo.dots.push({id,dono,v:Math.round(alvo.hpMax*frac),resta:n,curado:0,inicio:O.dotRenova==='fase'&&velho?velho.inicio:t});}
   function empurrar(alvo,dy){let p=alvo.pos;for(;;){const nx=p.cx,ny=p.cy+dy;if(!CASA.has(nx*64+ny)||ocupada(nx,ny,alvo))break;p={cx:nx,cy:ny};}alvo.pos=p;}
+  // charmLado: empate de distância até o dono vai para a ponta (lado B: maior x; lado A: menor x); o alvo já na fileira
+  // da frente também é puxado pela mesma regra. charmPasso: quem é puxado só anda 500 ms depois. (fitas a9i, 15/12/2026)
   function puxar(alvo,dono){
    if(O.charm==='v7'){ // fitas: a casa livre da fileira da frente do alvo mais perto do dono (Chebyshev); empate: a mais perto da coluna do alvo
     const ys=alvo.lado===0?[13,14,15,16,17]:[12,11,10,9,8];
-    for(const fy of ys){let best=null,bd=Infinity,bc=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;if(cx===alvo.pos.cx&&fy===alvo.pos.cy){best=null;break;}const d=Math.max(Math.abs(cx-dono.pos.cx),Math.abs(fy-dono.pos.cy)),c=Math.abs(cx-alvo.pos.cx);if(d<bd||(d===bd&&c<bc)){bd=d;bc=c;best={cx,cy:fy};}}
+    for(const fy of ys){let best=null,bd=Infinity,bc=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;if(cx===alvo.pos.cx&&fy===alvo.pos.cy&&!(O.charmLado&&fy===ys[0])){best=null;break;}const d=Math.max(Math.abs(cx-dono.pos.cx),Math.abs(fy-dono.pos.cy)),c=Math.abs(cx-alvo.pos.cx);if(d<bd||(d===bd&&(O.charmLado?alvo.lado===1:c<bc))){bd=d;bc=c;best={cx,cy:fy};}}
      if(best){alvo.pos=best;return;}if(ys.indexOf(fy)>=ys.indexOf(alvo.pos.cy))return;}
     return;}
    const fy=alvo.lado===0?13:12;let best=null,bd=Infinity;for(let cx=10;cx<=19;cx++){if(!CASA.has(cx*64+fy)||ocupada(cx,fy,alvo))continue;const d=Math.abs(cx-alvo.pos.cx);if(d<bd){bd=d;best={cx,cy:fy};}}if(best)alvo.pos=best;}
   // intimAliado: o golpe do aliado confuso no próprio time não é reduzido pelo Intimidate (wiki: "o Intimidate não reduz,
   // porque o golpe é do próprio time"). digConfuso, recoverCruza e recoverMorte: ver os comentários no lugar de cada um.
   function checaRecover(ferido,t,hpAntes){
-   if((!ferido.vivo&&!O.recoverMorte)||ferido.bst>BST_MAX)return;if(O.recoverCruza&&hpAntes!=null&&hpAntes<=ferido.hpMax*0.5)return;
+   if((!ferido.vivo&&(!O.recoverMorte||O.recoverSemMorte))||ferido.bst>BST_MAX)return;if(O.recoverCruza&&hpAntes!=null&&hpAntes<=ferido.hpMax*0.5)return;
    if(O.recoverVarios&&ferido.hp>ferido.hpMax*0.5)return;
    // recoverVarios: a condição é vista uma vez, no golpe; todos os Recover prontos do time disparam, cada um curando quem
    // está com menos HP naquela hora (wiki: "Dois Recover no time curam duas vezes"; fitas a9g-recover-varios, 14/12/2026)
@@ -187,15 +189,17 @@
   let t=0,tAgora=0;
   for(;t<=LIMITE;t+=PASSO){tAgora=t;
    if(P){
+    // iniOrdem: no começo, primeiro as passivas de reforço, depois as de ciclo, cada etapa na ordem de vez do instante
+    // (lado B primeiro). recoverSemMorte: quem morre com o golpe não dispara o Recover. (fitas a9i, 15/12/2026)
     if(t===PASSO){ // "segundo 0" das passivas (fitas: todas as ativações iniciais no quadro de 250 ms)
-     for(const u of us){if(!u.passiva)continue;const id=u.passiva,meu=time(u.lado);
+     for(const u of (O.iniOrdem?[...ordens[1].filter(o=>!PASSIVAS[o.passiva]?.ciclo),...ordens[1].filter(o=>PASSIVAS[o.passiva]?.ciclo)]:us)){if(!u.passiva)continue;const id=u.passiva,meu=time(u.lado);
       if(id==='rain_dance'){for(const o of meu)if(o===u||o.bst<=BST_MAX){if(O.chuvaPendente&&!o.ef.chuva){for(const g of o.golpes)if(g.pronto>t)g.pronto=t+(g.pronto-t)*0.9;if(o.investidaPronta>t)o.investidaPronta=t+(o.investidaPronta-t)*0.9;}o.ef.chuva=true;}}
       else if(id==='swarm'){u.ef.dano+=Math.min(0.5,0.35+0.05*(insetos[u.lado]-(u.tipos.includes('BUG')?1:0)));}
       else if(id==='intimidate'){if(dragoes[u.lado]===1)intimidado[u.lado]=true;}
       else if(id==='iron_defense'){u.ef.defesa+=0.35;}
       else if(id==='rocky_helmet'){u.capacete=true;}
       else if(id==='recover'){u.recoverPronto=true;}
-      else if(PASSIVAS[id]?.ciclo){ativar(u,id==='dig'?u:alvoInicial(u),t);}
+      else if(PASSIVAS[id]?.ciclo){ativar(u,id==='dig'?u:id==='charm'?null:alvoInicial(u),t);}
      }
      for(const l of [0,1])for(const u of time(l))if(u.ef.chuva)u.ef.dano+=O.chuvaDano;
     }
