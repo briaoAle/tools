@@ -76,7 +76,7 @@
  const ATRASO8=[[1/6,750],[4/9,1000],[13/18,1250],[1,1500]];
 
  function lutar(ladoA,ladoB,semente=1,registro=null,opts={}){
-  const O={alvo:'v9',parAtraso:'lento',parSoma:true,chuvaPendente:true,recoverVarios:true,recoverCruza:true,recoverMorte:true,recoverSemMorte:true,charmLado:true,charmPasso:true,iniOrdem:true,digConfuso:true,intimAliado:true,intim:0.10,chuvaDano:0.20,dotRenova:'fase',charmAlvo:'v9',guarda:'sem0',passoGolpe:'separado',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
+  const O={alvo:'v9',parAtraso:'lento',parSoma:true,chuvaPendente:true,recoverVarios:true,recoverCruza:true,recoverMorte:true,recoverSemMorte:true,charmLado:true,charmPasso:true,iniOrdem:true,confImune:true,sementeFim:true,medoJa:true,digConfuso:true,intimAliado:true,intim:0.10,chuvaDano:0.20,dotRenova:'fase',charmAlvo:'v9',guarda:'sem0',passoGolpe:'separado',ordem:'jogo',dano:'pokemon',caminho:'multi',fimExtra:true,passivas:true,paralisia:'v7',limite:'pct',medo:'v7',charm:'v7',vento:'v7',gelo:'v8',recover:'v8',investida:'v8',parTique:'v8',parFim:'incl',parInv:'prog',parGolpe:'prog',parNova:'v8',recargaExata:true,atraso:'v7',...opts};
   const rnd=sorteador(semente),A=ladoA.map((p,i)=>unidade(p,0,i)),B=ladoB.map((p,i)=>unidade(p,1,i)),us=[...A,...B];
   const time=l=>l===0?A:B;
   const orac=O.oraculo||null; // conferência: sorteios tirados de uma luta gravada
@@ -142,7 +142,7 @@
       if(O.parNova==='v8'){for(const g of alvo.golpes)if(g.pronto>t)g.pronto+=3000;if(alvo.investidaPronta>t)alvo.investidaPronta+=3000;} // v8: as recargas pendentes atrasam 3 s (r9)
       else alvo.investidaPronta=Math.max(alvo.investidaPronta,t+4000);}
      alvo.ef.paralisia=t+12000;break;}
-    case 'fear':{const ate=t+4000,extra=Math.max(0,ate-Math.max(t,alvo.ef.medo));alvo.ef.medo=ate;pausar(alvo,extra);alvo.passoPronto=Math.min(alvo.passoPronto,t+PASSO);break;}
+    case 'fear':{const ate=t+4000,extra=Math.max(0,ate-Math.max(t,alvo.ef.medo));alvo.ef.medo=ate;pausar(alvo,extra);alvo.passoPronto=O.medoJa&&t>PASSO?t:Math.min(alvo.passoPronto,t+PASSO);break;} // medoJa: no meio da luta o alvo recua já no instante do Fear, mesmo tendo andado há pouco (a9l: 20/20; antes 11/20); no começo (250 ms), só no passo seguinte
     case 'rock_smash':alvo.ef.rockSmash=t+15000;break;
     case 'confusion':alvo.ef.confuso=u;break;
     case 'whirlwind':{const p0=alvo.pos;empurrar(alvo,alvo.lado===0?1:-1);if(O.vento==='v7'&&alvo.pos!==p0)alvo.passoPronto=Math.max(alvo.passoPronto,t+ANDAR);ferir(alvo,Math.round(alvo.hpMax*0.15),t,u,null,'whirlwind');break;}
@@ -204,8 +204,9 @@
      for(const l of [0,1])for(const u of time(l))if(u.ef.chuva)u.ef.dano+=O.chuvaDano;
     }
     // DoTs: um tique a cada 1.000 ms depois da aplicação, no começo do instante (fitas: 274 aplicações).
+    // sementeFim: no mesmo instante e no mesmo alvo, o Leech Seed tica depois de Burn e Poison (63 de 63 nas fitas).
     for(const u of us){if(!u.vivo||!u.dots.length)continue;
-     for(const d of u.dots.slice()){
+     for(const d of (O.sementeFim?u.dots.slice().sort((a,b)=>(a.id==='leech_seed')-(b.id==='leech_seed')):u.dots.slice())){
       if(t<=d.inicio||(t-d.inicio)%1000!==0)continue;
       const v=ferir(u,d.v,t,d.dono,null,d.id);
       if(d.id==='leech_seed'&&d.dono.vivo){const teto=Math.round(d.dono.hpMax*0.15);d.curado+=curar(d.dono,Math.min(v,teto-d.curado));}
@@ -248,6 +249,8 @@
      if(P&&u.ef.confuso&&!g.z&&!g.inv&&g.power<=600){const aliados=us.filter(o=>o.vivo&&o.lado===u.lado&&o!==u);quem=aliados.length?maisPerto(u,aliados).sort((a,b)=>a.slot-b.slot)[0]:u;credito=u.ef.confuso;u.ef.confuso=null;efeito='confusion';}
      let v;
      if(P&&quem.ef.cavou&&g.power>=600&&!g.z&&quem!==u&&(O.digConfuso||quem.lado!==u.lado)){quem.ef.cavou=false;v=0;} // digConfuso: o Dig desvia também o golpe de 600 do aliado confuso (wiki)
+    // confImune: o golpe do confuso num aliado imune ao tipo dá 0 (a9f-sorteio-020, Mega Thunderstorm no Hard Golem).
+    else if(O.confImune&&quem!==alvo&&imune(g.tipo,quem.tipos))v=0;
     else v=danoGolpe(u,quem,g,t);
      const real=ferir(quem,v,t,credito,g.tipo,efeito);
      registro?.push({t,golpe:g.nome,de:u.slot,para:quem.slot,dano:real});

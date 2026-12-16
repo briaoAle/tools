@@ -3,6 +3,8 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'16/12/2026',itens:[
+   'Simulador: ajustes em Fear, Confusion e Leech Seed.']},
   {data:'15/12/2026',itens:[
    'Simulador: ajustes em Charm, Recover e na ordem das passivas no começo da luta.']},
   {data:'14/12/2026',itens:[
