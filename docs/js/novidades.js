@@ -4,7 +4,9 @@
  'use strict';
  const NOVIDADES=[
   {data:'16/12/2026',itens:[
-   'Simulador: ajustes em Fear, Confusion e Leech Seed.']},
+   'Simulador: ajustes em Fear, Confusion e Leech Seed.',
+   'Simulador: imagens atualizadas com os shinies novos do jogo.',
+   'Precificador e Tendências: formas regionais e alternativas (como Alolan Raichu e Rotom) com a imagem certa.']},
   {data:'15/12/2026',itens:[
    'Simulador: ajustes em Charm, Recover e na ordem das passivas no começo da luta.']},
   {data:'14/12/2026',itens:[
