@@ -3,37 +3,18 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'17/12/2026',itens:[
+   'Simulador: saiu do ar.']},
   {data:'16/12/2026',itens:[
-   'Simulador: ajustes em Fear, Confusion e Leech Seed.',
-   'Simulador: imagens atualizadas com os shinies novos do jogo.',
    'Precificador e Tendências: formas regionais e alternativas (como Alolan Raichu e Rotom) com a imagem certa.']},
-  {data:'15/12/2026',itens:[
-   'Simulador: ajustes em Charm, Recover e na ordem das passivas no começo da luta.']},
-  {data:'14/12/2026',itens:[
-   'Simulador: atualizado para a regra nova de alvo do jogo, com ajustes em Recover, Paralyze, Rain Dance e Confusion.',
-   'Simulador: a ficha tem a opção do TM do inicial, com metade do dano do Z-Move de disco.',
-   'Simulador: correção no catálogo de espécies.']},
   {data:'05/12/2026',itens:[
-   'Simulador: a Faixa do ranking agora vai até o 2.500º do mês (antes, só o top 100). Do 101º em diante os times são os da leitura completa, feita de 6 em 6 horas. Cada simulação contra a faixa joga no máximo contra 100 adversários.',
-   'Simulador: cada casa do seu time aceita vários Candidatos, e várias casas podem ter Candidatos ao mesmo tempo. O Simular joga todas as combinações e mostra os times do que mais vence ao que menos vence, com a diferença sobre o time titular, a média por casa e o botão "Usar este time". Quanto mais Candidatos, mais lutas: a linha da Precisão mostra quantos times e lutas são e o tempo estimado.',
-   'Simulador: o banco passou de 5 para 25 Pokémon. Os Candidatos vêm do banco (ou de fichas coladas, que entram nele), pelo "Adicionar Candidato" da ficha.',
    'Precificador: vendas entre contas de nome parecido (transferências de Gemas entre contas do mesmo jogador) não entram mais no cálculo nem na tabela de vendas. O Preço justo quase não muda; a Confiança fica mais próxima do acerto real.',
    'Precificador: nas Megas normais, a faixa de preço não fica mais colada no Preço justo (as pontas ficam a pelo menos 11% dele) e a Confiança mede o acerto só nas vendas Mega da família, sem as vendas sem Mega que a puxavam para baixo. O Preço justo não muda.']},
   {data:'04/12/2026',itens:[
    'Precificador: para shiny e Mega shiny, a cor da barra mostra quem anunciou a esse preço e vendeu em até 24 h. Passe o mouse ou toque na barra para ver também quantos baixaram o preço antes de vender e o tempo típico até vender.',
    'Precificador: clique em uma venda da tabela para ver os dados dela e do anúncio: por quanto abriu, quantas trocas de preço e por quanto vendeu. O botão "Anúncios destas vendas" mostra isso de todas de uma vez.',
    'Precificador: as pontas da barra mostram os dois valores entre os quais saiu metade das vendas parecidas, sem os nomes Vender rápido e Esperar.']},
-  {data:'03/12/2026',itens:[
-   'Simulador: escolha do adversário por um jogador do top 100 (busca pelo nick) ou por uma faixa do ranking (Top 10, Top 100 ou do __º ao __º). Contra uma faixa, aparecem a % de vitórias contra cada time e quem mais derruba o seu time. A Melhor posição também funciona contra a faixa inteira.',
-   'Simulador: Precisão Rápida, Normal ou Precisa (500, 1.000 ou 10.000 lutas), com a margem e o tempo estimado medidos no seu computador.',
-   'Simulador: nova aba Fraquezas, que mostra os tipos de golpe que mais machucam o seu time, contados nas próprias lutas simuladas, e o que trocar.',
-   'Simulador: as lutas seguem mais de perto as regras do jogo, com as passivas incluídas. Os Pokémon aparecem com os sprites do próprio jogo, inclusive os shiny.',
-   'Simulador: o "?" ao lado do título abre um tutorial em 9 passos.']},
   {data:'02/12/2026',itens:[
-   'Nova ferramenta no menu, o Simulador: monte o seu time no tabuleiro do Ranqueado e simule lutas contra um time do top 100. O seu time vem pelo nick do Ranqueado ou pelas fichas coladas do jogo, várias de uma vez. O resultado mostra a % de vitórias com a margem e, para cada Pokémon, o dano causado, o recebido e quanto ele cai.',
-   'Simulador: na ficha de cada Pokémon dá para mudar qualquer campo e pôr um Candidato na mesma casa. O Simular então compara as duas versões do time (A e B).',
-   'Simulador: Posicionar monta uma posição automática pela característica de cada Pokémon, e Melhor posição procura as casas em que o seu time mais vence.',
-   'Simulador: banco de reservas, com até 10 Pokémon no time, dos quais 5 lutam.',
    'Precificador: Vender rápido, Preço justo e Esperar viram uma régua só. Para shiny e Mega, a cor da régua mostra a parte dos anúncios a esse preço que venderam em até 24 h. A Confiança vira um anel ao lado do Preço justo.',
    'Precificador: a ficha ganhou um visual novo, com a sprite num bloco próprio e Nota, PvE, Potência, Qualidade e IV em caixas, com a cor da faixa do jogo.',
    'Precificador: na primeira visita, um aviso explica que o preço é uma sugestão com base em vendas parecidas, para você chegar à sua própria conclusão.']},

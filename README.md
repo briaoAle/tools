@@ -7,8 +7,6 @@ Ferramentas para o [PokeIdle](https://pokeidle.io), num site só, com um menu no
   com a confiança do resultado e as vendas usadas na conta.
 - **Tendências** (`/tendencias/`): quanto cada cadeia evolutiva vende por dia e o preço médio por venda, nos últimos
   30 dias.
-- **Comparador** (`/comparador/`): cole as fichas de dois Pokémon e veja os stats lado a lado e quanto cada um aguenta
-  contra golpes físicos e especiais, no nível atual ou com os dois no mesmo nível.
 
 **Projeto independente, sem relação com os criadores do PokeIdle.**
 
@@ -19,7 +17,7 @@ Ferramentas para o [PokeIdle](https://pokeidle.io), num site só, com um menu no
 3. Marque o Z-Move e o AoE, se ele tiver: eles não vêm no texto. Mega e Mega Shiny vêm da própria ficha.
 4. Clique em **Precificar**.
 
-O texto colado, no Precificador e no Comparador, é lido só no seu navegador: nada é enviado a nenhum servidor, e a
+O texto colado no Precificador é lido só no seu navegador: nada é enviado a nenhum servidor, e a
 página não acessa o jogo nem a conta de ninguém.
 
 ## De onde vêm os preços
@@ -61,8 +59,8 @@ lidas, e o botão **Novidades** lista o que mudou no site.
 
 ## Arquivos
 
-- `docs/index.html`: a página inicial. `docs/precificador-pokemon/`, `docs/tendencias/` e `docs/comparador/`: a
-  página de cada ferramenta. `docs/app.css` e `docs/js/`: o visual e os scripts, comuns a todas.
+- `docs/index.html`: a página inicial. `docs/precificador-pokemon/` e `docs/tendencias/`: a página
+  de cada ferramenta. `docs/app.css` e `docs/js/`: o visual e os scripts, comuns a todas.
 - `docs/motor/`: o cálculo do preço.
 - `docs/catalogo/`: espécies (status base, tipos, golpes e evoluções) e a fórmula de PvE do jogo.
 - Sprites da [PokeAPI](https://github.com/PokeAPI/sprites).

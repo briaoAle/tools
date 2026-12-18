@@ -37,7 +37,7 @@
   return img;
  }
  const TIPO_PT={NORMAL:'NORMAL',FIRE:'FOGO',WATER:'ÁGUA',ELECTRIC:'ELÉTRICO',GRASS:'PLANTA',ICE:'GELO',FIGHTING:'LUTADOR',POISON:'VENENO',GROUND:'TERRA',FLYING:'VOADOR',PSYCHIC:'PSÍQUICO',BUG:'INSETO',ROCK:'PEDRA',GHOST:'FANTASMA',DRAGON:'DRAGÃO',DARK:'SOMBRIO',STEEL:'AÇO',FAIRY:'FADA'};
- // Tipos em português, como no Comparador (01/12/2026); a classe continua pelo nome do jogo (type-ROCK).
+ // Tipos em português (01/12/2026); a classe continua pelo nome do jogo (type-ROCK).
  function types(list){const box=el('div','types');for(const t of list||[]){const type=String(t).toUpperCase();box.append(el('span','type type-'+type.replace(/[^A-Z]/g,''),TIPO_PT[type]||type));}return box;}
  // Etiquetas do que entrou no preço (shiny e Adicionais marcados), para não esquecer de conferir ao trocar de Pokémon.
  function tags(r){
@@ -469,7 +469,7 @@
  function gauge(r){
   const ch=chances(r),span=Math.log(r.high/r.low),at=v=>span>0?Math.min(100,Math.max(0,Math.log(v/r.low)/span*100)):50;
   const box=el('div','vp'),c=r.confidence;
-  // Preço justo grande, com o anel da Confiança ao lado do número (como o "± 3%" do Simulador). A cor do anel segue o nível.
+  // Preço justo grande, com o anel da Confiança ao lado do número. A cor do anel segue o nível.
   const main=el('div','vp-main'),num=el('div','vp-num');num.append(el('b',null,gems(r.median)));
   if(c){const nivel=c.few||c.percent<20?'low':c.percent<60?'mid':'high',ring=el('span','vp-ring '+nivel),s=svg('svg',{viewBox:'0 0 20 20',width:20,height:20,'aria-hidden':'true'}),R=7.5,L=2*Math.PI*R;
    s.append(svg('circle',{class:'fundo',cx:10,cy:10,r:R}),svg('circle',{class:'arco',cx:10,cy:10,r:R,'stroke-dasharray':`${L*(c.few?.08:c.percent/100)} ${L}`,transform:'rotate(-90 10 10)'}));
@@ -514,7 +514,7 @@
   return box;
  }
  const dataCurta=d=>{const [a,m,dia]=String(d).split('-');return `${dia}/${m}`;};
- // Ficha no padrão do Simulador (02/12/2026): Nota com a barra de 10 partes ao lado da sprite e os números em caixas, com a
+ // Ficha (02/12/2026): Nota com a barra de 10 partes ao lado da sprite e os números em caixas, com a
  // faixa do jogo (1 a 5: cinza, verde, azul, roxo, amarelo), pela mesma régua do aviso do bot (fichaDoAviso.cjs).
  const FAIXAS_QUALIDADE=[[0.8,0.9,5],[0.9,1.0,5],[1.0,1.1,34.03846],[1.1,1.2,20],[1.2,1.3,10],[1.3,1.4,10],[1.4,1.5,10],[1.5,1.6,5],[1.7,1.8,0.67308],[1.8,1.8,0.28846]];
  const faixa=(v,cortes)=>cortes.reduce((n,c)=>v>=c?n+1:n,1);

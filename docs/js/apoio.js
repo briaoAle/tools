@@ -1,13 +1,13 @@
 'use strict';
-// Cartão "Apoie o projeto" (decidido com o usuário em 10/12/2026). Só no Precificador e no Simulador:
-// - aparece 4 s depois do primeiro resultado da página (o preço; a régua de vitórias);
+// Cartão "Apoie o projeto" (decidido com o usuário em 10/12/2026). Só no Precificador:
+// - aparece 4 s depois do primeiro resultado da página (o preço);
 // - nunca na primeira sessão deste navegador, e no máximo uma vez a cada 2 dias (conta a partir de quando apareceu);
-// - se na hora houver outra coisa aberta ou rodando (janela, tutorial, ficha do Pokémon, simulação, arrasto), espera
+// - se na hora houver outra coisa aberta (janela), espera
 //   ficar livre; se a pessoa sair antes, não conta como mostrado;
 // - some sozinho em 30 s; o mouse em cima pausa a contagem e um toque no cartão a para; "Apoiar" e "Fechar" não mudam
 //   o prazo (não há como saber se a pessoa apoiou de fato).
 // Visual (escolhido em 10/12/2026, proposta A): barra fina de uma linha, com coração, texto e botão dourado cheio. No
-// computador fica centrada embaixo; até 820 px, no topo (embaixo tamparia o preço e as folhas do Simulador).
+// computador fica centrada embaixo; até 820 px, no topo (embaixo tamparia o preço).
 (()=>{
  const CHAVE_APOIO='apoio-cartao-v1';      // guardada no navegador: {desde, ultimo} em ms
  const CHAVE_SESSAO='apoio-sessao-v1';     // guardada só nesta aba: '1' na primeira sessão deste navegador, '0' nas outras
@@ -27,15 +27,13 @@
  }catch{primeira=true;} // sem armazenamento não dá para respeitar o prazo: não mostra
  const pode=()=>{if(primeira)return false;const u=ler().ultimo;return !(u>0)||Date.now()-u>=INTERVALO;};
 
- // Resultado de cada ferramenta.
+ // Resultado da ferramenta.
  function resultado(){
   const preco=document.getElementById('result'); // Precificador: o número do Preço justo aparece no cartão do resultado
   if(preco&&document.getElementById('ficha'))return {alvo:preco,pronto:()=>!!preco.querySelector('.vp-main .vp-num b')};
-  const veredito=document.getElementById('veredito'); // Simulador: a régua ganha bom, ruim ou empate
-  if(veredito)return {alvo:veredito,pronto:()=>!!veredito.querySelector('.gauge.bom,.gauge.ruim,.gauge.empate')&&!veredito.querySelector('.gauge.carregando')};
   return null;
  }
- const ocupado=()=>document.visibilityState!=='visible'||!!document.querySelector('dialog[open],.tour,.arenasim[aria-busy],body.arrastando-agora,#cmp-painel:not([hidden]),#lixeira:not([hidden])');
+ const ocupado=()=>document.visibilityState!=='visible'||!!document.querySelector('dialog[open]');
  const celular=()=>matchMedia('(max-width:820px)').matches;
 
  function mostrar(){
