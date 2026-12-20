@@ -1,0 +1,25 @@
+# Segredos e configuração local
+config.json
+.env
+.env.*
+
+# Bancos de dados (só docs/precos.json vai para o repositório)
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.db-*
+data/
+
+# Saídas locais e capturas de tela
+*.log
+*.png
+saida*.txt
+
+# Sistema e editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.claude/
+node_modules/
