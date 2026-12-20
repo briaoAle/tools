@@ -71,4 +71,4 @@ O site é gratuito. Quem quiser pode fazer uma doação opcional em [livepix.gg/
 
 ## Licença
 
-[MIT](LICENSE).
+Todos os direitos reservados. Veja [LICENSE](LICENSE).
