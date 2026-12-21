@@ -58,7 +58,7 @@
    for(const a of adv)for(const g of arsenal(a)){if(imune(g.tipo,dp.tipos))continue;
     const v=K*g.power*(g.usos/D)*(g.fisico?a.stats.atk/dp.stats.def:a.stats.spAtk/dp.stats.spDef)*a.nivel*mult(g.tipo,dp.tipos);
     if(g.fisico)dfis+=v;else desp+=v;const ch=`${g.tipo}|${g.fisico?'F':'E'}`;porTipo[ch]=(porTipo[ch]||0)+v;}
-   const hp=dp.stats.hp*12*1.5,pior=Object.entries(porTipo).sort((a,b)=>b[1]-a[1])[0];
+   const hp=Math.max(24,Math.round(dp.stats.hp*12))*1.5,pior=Object.entries(porTipo).sort((a,b)=>b[1]-a[1])[0];
    return {nome:dp.nome,hpDef:hp*dp.stats.def,hpSpDef:hp*dp.stats.spDef,vida:hp/((dfis+desp)||1),fisico:dfis/((dfis+desp)||1),porTipo,pior:pior?{tipo:pior[0].split('|')[0],fisico:pior[0].endsWith('F')}:null};
   });
  }

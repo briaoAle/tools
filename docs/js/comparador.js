@@ -428,7 +428,7 @@
   z.value=r.zmove?(r.zInicial?'TM:':'')+r.zmove:'';
   $('f-fisico').disabled=so||!z.value;
   const soma=r.ivs.reduce((a,b)=>a+b,0),nv=nivelPvp(r.nivel),sl=statsDe(r,nv),al=T.alcance(e.b);
-  $('f-ivsoma').textContent=`${soma}/192`;$('f-nvpvp').textContent=inteiro.format(nv);$('f-hp').textContent=sl?inteiro.format(Math.round(sl.hp*12*1.5)):'—';
+  $('f-ivsoma').textContent=`${soma}/192`;$('f-nvpvp').textContent=inteiro.format(nv);$('f-hp').textContent=sl?inteiro.format(Math.round(Math.max(24,Math.round(sl.hp*12))*1.5)):'—';
   $('f-alcance').textContent=String(al);$('f-alcance').title=al===1?'Corpo a corpo':'Casas de distância';
   // Nota grande com a imagem, como no jogo.
   const nota=notaDe(r),nb=$('f-nota');nb.replaceChildren();const img=sprite(r,'sprite');img.loading='eager';
@@ -630,7 +630,8 @@
  // ---- simular
  // O worker e o motor com a versão do conteúdo (as marcações v-worker e v-motor da página, carimbadas pelo versionar),
  // para o navegador não usar um motor antigo guardado depois de uma publicação (02/12/2026).
- const urlDoWorker=()=>{const w=$('v-worker')?.getAttribute('src')||'../js/luta-worker.js',m=($('v-motor')?.getAttribute('src')||'').split('?v=')[1];return m?`${w}${w.includes('?')?'&':'?'}motor=${encodeURIComponent(m)}`:w;};
+ // As lutas rodam por js/lutas.js; o luta-worker e o motor vão com a versão de cada um.
+ const urlDoWorker=()=>{const v=id=>($(id)?.getAttribute('src')||'').split('?v=')[1]||'',q=new URLSearchParams();for(const [k,id] of [['worker','v-worker'],['motor','v-motor']])if(v(id))q.set(k,v(id));const l=$('v-lutas')?.getAttribute('src')||'../js/lutas.js';return `${l}${l.includes('?')?'&':'?'}${q}`;};
  const prontoAdv=()=>noCampo(0).length>0&&noCampo(1).length>0; // quem está no banco não luta, dos dois lados
  const pronto=()=>modoSim==='top'?noCampo(0).length>0&&naFaixa().length>0:prontoAdv();
  // Passiva de cada espécie (catalogo/passivas.js, do código público do jogo): o motor v6 joga com elas (02/12/2026).

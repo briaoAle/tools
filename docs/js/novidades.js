@@ -3,6 +3,8 @@
 (function(){
  'use strict';
  const NOVIDADES=[
+  {data:'21/12/2026',itens:[
+   'Simulador: lutas otimizadas, um pouco mais rápidas.']},
   {data:'20/12/2026',itens:[
    'Simulador: lutas com Freeze, Fear, Dig e Rocky Helmet ainda mais fiéis ao jogo.']},
   {data:'16/12/2026',itens:[
