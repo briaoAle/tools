@@ -61,6 +61,7 @@
  // Estado. lados[0] = o seu (embaixo), lados[1] = o adversário (em cima). Cada peça: {id, pk, casa, cands}.
  // Um pk: {especie, nivel, potencia, qualidade, shiny, ivs[6], refino[6], zmove, fisico, zInicial, dono}. zInicial: o
  // Z-Move é o TM do inicial (300.000 abates, metade do dano), só quando o jogo marca (zmoveInicial); nunca deduzido.
+ // desmoralizado: true só quando o perfil lido traz a marca (nos outros o campo não existe).
  // cands (só no seu lado, só em quem está no tabuleiro): os ids das peças do banco que são Candidatos daquela casa.
  const lados=[{pecas:[],jogador:null},{pecas:[],jogador:null}];
  let seqPeca=0;
@@ -116,7 +117,7 @@
  const INICIAIS=new Set([1,2,3,4,5,6,7,8,9,3003,3006,9006,3009]); // as espécies que podem ter o TM do inicial
  const nomeDe=pk=>especie(pk)?.n||'?';
  const copia=pk=>({...pk,ivs:[...pk.ivs],refino:[...pk.refino]});
- function doTop(pk,dono){return {especie:pk.especie,nivel:pk.nivel,potencia:pk.potencia,qualidade:pk.qualidade,shiny:pk.shiny,ivs:[...pk.ivs],refino:[...pk.refino],zmove:pk.zmove||null,fisico:pk.fisico===true,zInicial:!!pk.zmove&&pk.zInicial===true,dono};}
+ function doTop(pk,dono){return {especie:pk.especie,nivel:pk.nivel,potencia:pk.potencia,qualidade:pk.qualidade,shiny:pk.shiny,ivs:[...pk.ivs],refino:[...pk.refino],zmove:pk.zmove||null,fisico:pk.fisico===true,zInicial:!!pk.zmove&&pk.zInicial===true,...(pk.desmoralizado===true?{desmoralizado:true}:{}),dono};}
  function daFicha(texto){
   const s=PokeIdleFicha.parse(texto);
   if(!s.nome)return {erro:'Não achei a espécie no texto. Copie de novo pelo botão Copiar p/ ChatGPT.'};
@@ -132,7 +133,7 @@
  // Stats pela regra da ficha; na luta, no nível do PvP (150 × (nível ÷ 150)^0,45, conferido nas fitas).
  const nivelPvp=n=>n<=150?n:Math.round(150*Math.pow(n/150,.45));
  function statsDe(pk,nivel=pk.nivel){const r=PokeIdlePvePower.calcular({level:nivel,potencia:pk.potencia,quality:pk.qualidade,shiny:pk.shiny,ivs:Object.fromEntries(ORDEM.map((k,i)=>[k,pk.ivs[i]])),refino:Object.fromEntries(ORDEM.map((k,i)=>[k,pk.refino[i]]))},especie(pk));return r?r.stats:null;}
- const alcanceDe=pk=>T.alcance(especie(pk).b);
+ const alcanceDe=pk=>T.alcance(especie(pk));
  // Pokémon que o motor consegue lutar: espécie do catálogo e números inteiros no tamanho real (revisão de 02/12/2026).
  const inteiroEntre=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  function pkValido(pk){
@@ -144,7 +145,7 @@
   const lista=[],visto=new Set(),ir=x=>{if(visto.has(x)||!central.species.has(x))return;visto.add(x);lista.push(x);for(const f of central.species.get(x).evo||[])ir(f);for(const m of central.megas.get(x)||[])ir(m);};
   ir(id);return lista;
  }
- const codPk=pk=>[pk.especie,pk.nivel,pk.potencia,pk.qualidade,pk.shiny?1:0,pk.ivs.join('_'),pk.refino.join('_'),(pk.zmove?(pk.zInicial?'TM':'')+pk.zmove:''),pk.fisico?1:0,pk.dono||''].join('-'); // TM do inicial: "TM" + tipo
+ const codPk=pk=>[pk.especie,pk.nivel,pk.potencia,pk.qualidade,pk.shiny?1:0,pk.ivs.join('_'),pk.refino.join('_'),(pk.zmove?(pk.zInicial?'TM':'')+pk.zmove:''),pk.fisico?1:0,pk.dono||''].join('-')+(pk.desmoralizado===true?'-desmoralizado':''); // TM do inicial: "TM" + tipo
 
  // ---- sprite, etiquetas e avisos
  function sprite(pk,cls='sprite small'){
@@ -157,7 +158,10 @@
  }
  const tipoTag=t=>el('span',`type type-${t}`,tipoPt(t));
  function tipos(list){const box=el('div','types');for(const t of list||[])box.append(tipoTag(String(t).toUpperCase()));return box;}
- const resumo=pk=>`${nomeDe(pk)} · Nv ${inteiro.format(pk.nivel)}${pk.shiny?' · shiny':''}${pk.zmove?` · ${pk.zInicial?'TM do inicial':'Z-Move'} ${tipoPt(pk.zmove)}`:''}${pk.dono?` · do ${pk.dono}`:''}`;
+ const resumo=pk=>`${nomeDe(pk)} · Nv ${inteiro.format(pk.nivel)}${pk.shiny?' · shiny':''}${pk.zmove?` · ${pk.zInicial?'TM do inicial':'Z-Move'} ${tipoPt(pk.zmove)}`:''}${pk.desmoralizado===true?' · Desmoralizado, causa 10% menos dano':''}${pk.dono?` · do ${pk.dono}`:''}`;
+ // Desmoralizado (no jogo a marca é permanente), do jeito do jogo: "▼" pequeno no canto da casa, do banco e na fileira da
+ // ficha; na ficha, a etiqueta com o que é.
+ function marcar(box,pk){if(pk.desmoralizado!==true)return;const m=el('span','desmotag','▼');m.setAttribute('aria-hidden','true');box.append(m);box.classList.add('temmenos');}
  // Avisos de montar o time aparecem no painel da esquerda, perto da ação; os da simulação, na coluna da direita.
  let avisoTimer=null;
  function aviso(texto){const a=$('cmp-aviso');a.textContent=texto;clearTimeout(avisoTimer);if(texto)avisoTimer=setTimeout(()=>{a.textContent='';},6000);}
@@ -190,7 +194,7 @@
    b.tabIndex=focoCasa===`${lado}:${casa}`?0:-1;
    const quem=ocupada.get(`${cx},${cy}`);
    b.setAttribute('aria-label',rotuloCasa(lado,casa,quem));
-   if(quem){const p=lados[quem.lado].pecas[quem.i];b.append(sprite(p.pk,'sprite peca'));
+   if(quem){const p=lados[quem.lado].pecas[quem.i];b.append(sprite(p.pk,'sprite peca'));marcar(b,p.pk);
     // Casa com Candidatos: o titular e, no canto, quantos Candidatos ela testa.
     {const n=quem.lado===0?candsDe(p).length:0;if(n){const m=el('span','maiscand',`+${n}`);m.setAttribute('aria-hidden','true');b.append(m);b.classList.add('temcand');}}
     if(fichaAberta()&&ficha.lado===quem.lado&&(ficha.i===quem.i||quem.lado===0&&ficha.vaga===p.id))b.classList.add('selecionada');b.classList.add('tempeca');arrastavel(b,quem.lado,quem.i);}
@@ -204,7 +208,7 @@
    const extra=lado===0?$('bancoextra'):null;if(extra)extra.replaceChildren();
    lados[lado].pecas.forEach((p,i)=>{if(p.casa!=null)return;const banco=cantos[n0++]||extra;if(!banco)return;// Só o sprite, para o banco caber numa linha mesmo com reservas (02/12/2026); o nome fica no title e no rótulo.
     const nc=lado===0?casasDoCand(p):0,emCasas=nc?`Candidato em ${nc} ${nc===1?'casa':'casas'}`:'';
-    const b=el('button','pecabanco'+(nc?' ecand':''));b.type='button';b.title=nomeDe(p.pk)+(nc?` · ${emCasas}`:'');b.append(sprite(p.pk));
+    const b=el('button','pecabanco'+(nc?' ecand':''));b.type='button';b.title=nomeDe(p.pk)+(nc?` · ${emCasas}`:'');b.append(sprite(p.pk));marcar(b,p.pk);
     if(fichaAberta()&&ficha.lado===lado&&ficha.i===i)b.classList.add('selecionada');
     b.setAttribute('aria-label',`${resumo(p.pk)}, no banco${nc?`, ${emCasas}`:''}. Abrir a ficha; arraste para uma casa para posicionar`);
     b.addEventListener('click',()=>{if(Date.now()<ignorarCliqueAte)return;if(fichaDe(lado,i))fecharFicha();else abrirFicha(lado,i,null,b);});arrastavel(b,lado,i);banco.append(b);});
@@ -251,7 +255,7 @@
  }
  function automatica(lado){
   const ps=lados[lado].pecas,vagas=MAX_TIME-noCampo(lado).length,entram=ps.filter(p=>p.casa!=null).concat(ps.filter(p=>p.casa==null).slice(0,Math.max(0,vagas)));
-  const casas=T.posicionar(entram.map(()=>null),entram.map(p=>especie(p.pk).b));
+  const casas=T.posicionar(entram.map(()=>null),entram.map(p=>especie(p.pk)));
   entram.forEach((p,i)=>p.casa=casas[i]);atualizar();
  }
 
@@ -398,7 +402,7 @@
   const ps=lados[0].pecas,atual=ps[ficha.i];
   for(const o of [t,...cs]){
    const b=el('button','vagaop');b.type='button';b.setAttribute('aria-pressed',String(o===atual));b.title=resumo(o.pk);
-   b.append(sprite(o.pk),el('span','vaganome',nomeDe(o.pk)));if(o===t)b.append(el('small',null,'titular'));
+   b.append(sprite(o.pk),el('span','vaganome',nomeDe(o.pk)));marcar(b,o.pk);if(o===t)b.append(el('small',null,'titular'));
    b.setAttribute('aria-label',`${nomeDe(o.pk)}, ${o===t?'titular':'Candidato'} desta casa`);
    b.addEventListener('click',()=>{if(o!==atual)abrirFicha(0,ps.indexOf(o),t.id);});box.append(b);
   }
@@ -410,7 +414,7 @@
   const titular=ficha.lado===0&&ficha.vaga!=null?pecaDe(ficha.vaga):null,eCand=!!titular&&!!p&&titular!==p;
   nome.append(el('b',null,`${r.shiny?'✨ ':''}${e.n}`));if(eCand)nome.append(el('span','tagcand','Candidato'));
   const linha=el('div','flinha');linha.append(el('span','fnv',`Nv ${inteiro.format(r.nivel)}`),tipos(e.t));
-  topo.append(nome,linha,el('span','muted small',r.dono?`do ${r.dono}`:'ficha montada aqui'));
+  topo.append(nome,linha,el('span','muted small',r.dono?`do ${r.dono}`:'ficha montada aqui'));if(r.desmoralizado===true){const d=el('span','desmolinha');d.append(el('span','desmoselo','▼ Desmoralizado'),'10% menos dano');topo.append(d);}
   fileiraDaVaga();
   // Candidato: a comparação stat a stat com o titular da casa (o rascunho, com o que já foi mexido).
   {const cmp=$('f-comparar');cmp.replaceChildren();cmp.hidden=!eCand;
@@ -420,14 +424,14 @@
   for(const c of $('f-campos').querySelectorAll('input,select'))c.disabled=so;
   const esp=$('f-especie');esp.replaceChildren();for(const id of (so?[r.especie]:evolucoes(ficha.base))){const o=el('option',null,central.species.get(id).n);o.value=String(id);esp.append(o);}esp.value=String(r.especie);
   $('f-nivel').value=String(r.nivel);$('f-qualidade').value=String(r.qualidade);$('f-potencia').value=String(r.potencia);$('f-shiny').checked=r.shiny;$('f-fisico').value=r.fisico?'1':'0';
-  const z=$('f-zmove');z.replaceChildren();const nenhum=el('option',null,'Nenhum');nenhum.value='';z.append(nenhum);for(const t of e.t){const o=el('option',null,tipoPt(t));o.value=t;z.append(o);}
-  if(r.zmove&&!e.t.includes(r.zmove)){const o=el('option',null,`${tipoPt(r.zmove)} (não sai nesta espécie)`);o.value=r.zmove;z.append(o);}
+  const z=$('f-zmove');z.replaceChildren();const nenhum=el('option',null,'Nenhum');nenhum.value='';z.append(nenhum);const tz=tiposDoZ(e);for(const t of tz){const o=el('option',null,tipoPt(t));o.value=t;z.append(o);}
+  if(r.zmove&&!tz.includes(r.zmove)){const o=el('option',null,`${tipoPt(r.zmove)} (não sai nesta espécie)`);o.value=r.zmove;z.append(o);}
   // TM do inicial (Bulbasaur, Charmander, Squirtle, as evoluções e as Megas; 300.000 abates): o Z-Move do 1º tipo com metade
   // do dano. É outra opção, separada do Z-Move de disco do mesmo tipo.
   if((INICIAIS.has(e.id)||r.zInicial)&&e.t[0]){const tt=r.zInicial&&r.zmove?r.zmove:e.t[0];const o=el('option',null,`TM do inicial: ${tipoPt(tt)} (metade do dano)`);o.value='TM:'+tt;z.append(o);}
   z.value=r.zmove?(r.zInicial?'TM:':'')+r.zmove:'';
   $('f-fisico').disabled=so||!z.value;
-  const soma=r.ivs.reduce((a,b)=>a+b,0),nv=nivelPvp(r.nivel),sl=statsDe(r,nv),al=T.alcance(e.b);
+  const soma=r.ivs.reduce((a,b)=>a+b,0),nv=nivelPvp(r.nivel),sl=statsDe(r,nv),al=T.alcance(e);
   $('f-ivsoma').textContent=`${soma}/192`;$('f-nvpvp').textContent=inteiro.format(nv);$('f-hp').textContent=sl?inteiro.format(Math.round(Math.max(24,Math.round(sl.hp*12))*1.5)):'—';
   $('f-alcance').textContent=String(al);$('f-alcance').title=al===1?'Corpo a corpo':'Casas de distância';
   // Nota grande com a imagem, como no jogo.
@@ -509,7 +513,7 @@
   const box=$('dlg-banco-lista');box.replaceChildren();
   for(const p of ps){
    const b=el('button','bancoop');b.type='button';b.setAttribute('aria-pressed','false');
-   const txt=el('span','bancoopt');txt.append(el('b',null,nomeDe(p.pk)),el('span','muted small',`Nv ${inteiro.format(p.pk.nivel)}${p.pk.shiny?' · shiny':''}${p.pk.dono?` · do ${p.pk.dono}`:''}`));
+   const txt=el('span','bancoopt');txt.append(el('b',null,nomeDe(p.pk)),el('span','muted small',`Nv ${inteiro.format(p.pk.nivel)}${p.pk.shiny?' · shiny':''}${p.pk.desmoralizado===true?' · Desmoralizado':''}${p.pk.dono?` · do ${p.pk.dono}`:''}`));
    b.append(sprite(p.pk),txt);
    b.addEventListener('click',()=>{const on=!dlgMarcados.has(p.id);if(on)dlgMarcados.add(p.id);else dlgMarcados.delete(p.id);b.setAttribute('aria-pressed',String(on));$('dlg-erro').hidden=true;botaoDoDialogo();});
    box.append(b);
@@ -646,10 +650,16 @@
  let comMega=null;
  function ehOuTemMega(e){if(!comMega){comMega=new Set();for(const x of central.species.values())if(/^Mega /.test(x.n))comMega.add(x.n.replace(/^Mega /,"").replace(/ [XYZ]$/,""));}
   if(/^Mega /.test(e.n))return true;let n=e.n;if(e.id>=2001&&e.id<2059){const p=PREFIXOS_OUTLAND.find(p=>n.startsWith(p));if(p)n=n.slice(p.length);}return comMega.has(n);}
+ // Regras de 30/12/2026: o desmoralizado bate 10% a menos, e a Mega usa o Z-Move do tipo que a forma base tem e ela perdeu
+ // (tiposZ). O motor não acusa a falta desses campos: sem eles, joga pela regra de antes.
+ let porNome=null;
+ function baseDaMega(e){if(!/^Mega /.test(e.n))return null;porNome??=new Map([...central.species.values()].map(x=>[x.n,x]));return porNome.get(e.n.replace(/^Mega /,'').replace(/ [XYZ]$/,''))||null;}
+ // Os tipos de Z-Move que a espécie usa: os dela e, na Mega, o que a forma base tem e ela perdeu.
+ const tiposDoZ=e=>[...new Set([...e.t,...(baseDaMega(e)?.t||[])])];
  function praLuta(pk,casa){
   pk={...pk,especie:hoennAtual(pk.especie)};
   const e=especie(pk),nv=nivelPvp(pk.nivel);
-  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e.b),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,zInicial:!!pk.zmove&&pk.zInicial===true,passiva:PASSIVA.get(e.id)||null,bst:ehOuTemMega(e)?999:e.b.reduce((s,v)=>s+v,0)};
+  return {nome:e.n,especie:e.id,casa,alcance:T.alcance(e),nivel:nv,nivelReal:pk.nivel,stats:statsDe(pk,nv),ivSpeed:pk.ivs[5],baseSpeed:e.b[5],tipos:e.t,golpes:e.m||[],zmove:pk.zmove,fisico:pk.fisico,zInicial:!!pk.zmove&&pk.zInicial===true,desmoralizado:pk.desmoralizado===true,tiposZ:baseDaMega(e)?.t||null,passiva:PASSIVA.get(e.id)||null,bst:ehOuTemMega(e)?999:e.b.reduce((s,v)=>s+v,0)};
  }
  function fimDaSimulacao(){simulando=false;$('simular').textContent='Simular';$('simular').disabled=!pronto()||!!busca;botaoBusca();}
  let simulando=false;
@@ -1019,8 +1029,10 @@
  // escolhe e clica em "Usar esta". O resultado fica guardado no navegador e vale enquanto o time, a
  // faixa e a leitura dos adversários forem os mesmos.
  const CHAVE_POSICOES='simulador-posicoes-v1',LUTAS_POSICOES=1000;
+ // Sobe quando as regras do motor mudam: as posições guardadas com as regras de antes deixam de valer.
+ const VERSAO_MOTOR=3;
  let posicoes=null;
- const chavePosicoes=()=>[noCampo(0).map(p=>codPk(p.pk)).join('!'),alvo().k,String(adversarios?.lidoEm||'')].join('|');
+ const chavePosicoes=()=>[VERSAO_MOTOR,noCampo(0).map(p=>codPk(p.pk)).join('!'),alvo().k,String(adversarios?.lidoEm||'')].join('|');
  function guardarPosicoes(){try{if(posicoes)localStorage.setItem(CHAVE_POSICOES,JSON.stringify(posicoes));else localStorage.removeItem(CHAVE_POSICOES);}catch{}}
  function lerPosicoes(){try{const p=JSON.parse(localStorage.getItem(CHAVE_POSICOES));if(p&&typeof p.chave==='string'&&Array.isArray(p.pos)&&Array.isArray(p.advs)&&p.pos.every(x=>Array.isArray(x.casas)&&Array.isArray(x.taxas)&&x.taxas.length===p.advs.length))posicoes=p;}catch{}}
  // A taxa de vitória contra cada adversário, a partir dos pontos luta a luta (a luta i foi contra o (inicio+i) % nB).
@@ -1037,10 +1049,10 @@
  // vizinha e só acha posições parecidas. Ela roda também a partir da posição automática do Simulador (por papel), da
  // automática do jogo (por alcance) e da atual espelhada; as repetidas saem.
  function pontosDePartida(campo,inicial){
-  const bases=campo.map(p=>especie(p.pk).b),ch=x=>x.join(','),lista=[inicial];
+  const especies=campo.map(p=>especie(p.pk)),ch=x=>x.join(','),lista=[inicial];
   const poe=k=>{if(Array.isArray(k)&&k.length===inicial.length&&k.every(Number.isInteger)&&new Set(k).size===k.length&&!lista.some(x=>ch(x)===ch(k)))lista.push(k);};
-  try{poe(T.posicionar(campo.map(()=>null),bases));}catch{}
-  try{poe(T.automaticas(campo.map(()=>null),bases.map(T.alcance)));}catch{}
+  try{poe(T.posicionar(campo.map(()=>null),especies));}catch{}
+  try{poe(T.automaticas(campo.map(()=>null),especies.map(T.alcance)));}catch{}
   poe(inicial.map(k=>{const q=T.CASAS[k],f=T.FILEIRAS[q.fileira];return T.CASAS.findIndex(x=>x.fileira===q.fileira&&x.cx===f.de+f.ate-q.cx);}));
   return lista;
  }
@@ -1195,7 +1207,7 @@
  function timeDoTop(j){
   if(j.casas)return j.time.map((pk,i)=>praLuta(doTop(pk,j.nick),j.casas[i]));
   if(lados[1].jogador===j.nick&&lados[1].pecas.length&&lados[1].pecas.every(p=>p.casa!=null))return lados[1].pecas.map(p=>praLuta(p.pk,p.casa));
-  const pks=j.time.slice(0,MAX_TIME).map(pk=>doTop(pk,j.nick)),casas=T.posicionar(pks.map(()=>null),pks.map(pk=>especie(pk).b));
+  const pks=j.time.slice(0,MAX_TIME).map(pk=>doTop(pk,j.nick)),casas=T.posicionar(pks.map(()=>null),pks.map(pk=>especie(pk)));
   return pks.map((pk,i)=>praLuta(pk,casas[i]));
  }
  function simularTop(rolar=true){
