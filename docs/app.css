@@ -252,11 +252,11 @@ header.top{view-transition-name:topo}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Revisão visual de 30/11/2026. */
 /* Tendências: lista com folga da barra de rolagem, cabeçalhos numa linha, tabela que cabe no celular e sem rolagem dentro de rolagem. */
-.trendlist{padding-right:8px;scrollbar-gutter:stable}#lista th{white-space:nowrap}
+.trendlist{padding-right:8px;scrollbar-gutter:stable}#lista th{white-space:nowrap}#lista .mktwho span{white-space:normal}
 .trendsel label{flex:none;white-space:nowrap;margin:0}.trendsel select{flex:1;min-width:0;margin:0}
 @media (min-width:901px){#painel{position:sticky;top:16px}}
 @media (max-width:900px){.trendlist{max-height:none;overflow:visible;padding-right:0}}
-@media (max-width:420px){#lista table.mkt td,#lista table.mkt th{padding:4px}#lista .mktwho span{white-space:normal}#lista .sprite.small,#lista .nosprite.small{width:24px;height:24px}}
+@media (max-width:420px){#lista table.mkt td,#lista table.mkt th{padding:4px}#lista .sprite.small,#lista .nosprite.small{width:24px;height:24px}}
 /* Cabeçalho com a mesma altura nas duas páginas. */
 @media (min-width:701px){.top{min-height:64px}}
 /* Ficha aberta (no começo ou de novo depois de um preço): caixa de texto alta e botão de largura normal. */

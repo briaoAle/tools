@@ -138,7 +138,7 @@
  document.addEventListener('pi-estado',e=>{const {modo:m,jogador,faixa:f}=e.detail;
   {const t=Math.max(1,e.detail.times||1);if(t!==times){times=t;desenharPrecisao();}}
   if(m==='adv'&&modo!=='um')mostrarModo('um',false);
-  if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);faixa={de:f.de,ate:f.ate};marcarAtalhos();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
+  if(m==='top'){if(f&&document.activeElement!==de&&document.activeElement!==ate){de.value=String(f.de);ate.value=String(f.ate);const outra=f.de!==faixa.de||f.ate!==faixa.ate;faixa={de:f.de,ate:f.ate};marcarAtalhos();if(outra)desenharPrecisao();}if(modo!=='faixa')mostrarModo('faixa',false);contar();}
   if(m==='adv'){const j=jogadores.find(x=>x.nick===jogador);atualNick=jogador||'';atualPos=j?j.posicao:e.detail.posicao??null;if(document.activeElement!==inp){inp.value=atualNick;mostrarPos(atualPos);}}});
  jogadores=api()?.jogadores()||[];
  desenharPrecisao();

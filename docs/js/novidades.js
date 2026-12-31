@@ -5,7 +5,9 @@
  const NOVIDADES=[
   {data:'30/12/2026',itens:[
    'Simulador: atualizado para os novos alcances, a nova regra de alvo e as mudanças em Poison e Leech Seed.',
-   'Simulador: resultados ainda mais fiéis ao jogo.']},
+   'Simulador: resultados ainda mais fiéis ao jogo.',
+   'Simulador: os times agora entram na mesma posição automática do jogo.',
+   'Simulador: Melhor posição ainda melhor.']},
   {data:'21/12/2026',itens:[
    'Simulador: lutas otimizadas, um pouco mais rápidas.']},
   {data:'20/12/2026',itens:[
